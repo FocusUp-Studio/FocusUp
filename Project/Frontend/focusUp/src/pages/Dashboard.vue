@@ -54,10 +54,13 @@ use([CanvasRenderer, LineChart, GridComponent, TooltipComponent, LegendComponent
 
 const chartDayLength = ref<number>(14)
 
-watchEffect(async () => {
-  if (chartDayLength.value) {
-    prodInfoInd.value = await getProductivity(chartDayLength.value)
-  }
+watchEffect((onCleanup) => {
+  const days = chartDayLength.value
+  let active = true
+  onCleanup(() => { active = false })
+  void getProductivity(days).then((data) => {
+    if (active) prodInfoInd.value = data
+  })
 })
 
 const labels = computed(() => {
@@ -178,8 +181,6 @@ onMounted(async () => {
     await statsStore.productivity(weekLength.value)
     prodInfoWeek.value = statsStore.productivityData
 
-    await statsStore.productivity(chartDayLength.value)
-    prodInfoInd.value = statsStore.productivityData
 
     await taskStore.getAllTasks()
 
@@ -201,8 +202,7 @@ onUnmounted(() => {
 })
 
 async function getProductivity(lengthDay: number) {
-  await statsStore.productivity(lengthDay)
-  return statsStore.productivityData
+  return await statsStore.productivity(lengthDay)
 }
 
 // show pop-up task

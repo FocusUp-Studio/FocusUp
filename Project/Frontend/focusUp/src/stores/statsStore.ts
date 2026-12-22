@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/stores/authStore'
 import { defineStore} from 'pinia'
 import { dashboardApi, getProductivityApi, getStatsApi } from '@/api/stats.api.ts'
 import { ref } from 'vue'
@@ -16,13 +17,14 @@ export const useStatsStore = defineStore('stats', () => {
   const taskStore = useTaskStore();
 
   async function dashboard(taskLimit: string) {
+    const version = useAuthStore().sessionVersion
     loading.value = true
     error.value = null
 
     try{
       const data = await dashboardApi(taskLimit)
 
-      dashboardData.value = {
+      const mapped = {
         ...data,
         lastCompletedTasks: await Promise.all(
           data.lastCompletedTasks.map(async (t) => {
@@ -36,6 +38,8 @@ export const useStatsStore = defineStore('stats', () => {
           }),
         )
       }
+      if (version !== useAuthStore().sessionVersion) return
+      dashboardData.value = mapped
 
     }catch(e){
       error.value = e instanceof Error ? e.message : 'Unable to fetch dashboard'
@@ -57,23 +61,31 @@ export const useStatsStore = defineStore('stats', () => {
     }
   }
 
+  let productivityRequest = 0
+
   async function productivity(rangeInDay?: number, from?: Date, to?: Date ){
+    const request = ++productivityRequest
     loading.value = true
     error.value = null
 
     try{
       const data = await getProductivityApi(rangeInDay, from, to)
 
-      productivityData.value = data.map(t => ({
+      const mapped = data.map(t => ({
         ...t,
         // The API date identifies a calendar day, independent of the browser time zone.
         date: new Date(`${t.date.slice(0, 10)}T00:00:00`)
       }))
+      if (request === productivityRequest) productivityData.value = mapped
+      return mapped
 
     }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to fetch stats'
+      if (request === productivityRequest) {
+        error.value = e instanceof Error ? e.message : 'Unable to fetch stats'
+      }
+      return null
     } finally {
-      loading.value = false
+      if (request === productivityRequest) loading.value = false
     }
   }
 
