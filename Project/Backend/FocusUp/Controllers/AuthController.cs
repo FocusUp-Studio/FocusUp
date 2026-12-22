@@ -80,25 +80,28 @@ namespace FocusUp.Controllers
             }
         }
 
+        [Authorize]
         [HttpGet("me")]
         public IActionResult Me()
         {
             var userIdClaim = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
 
-            if (userIdClaim == null) throw new UnauthorizedAccessException();
+            if (!int.TryParse(userIdClaim, out int userId)) return Unauthorized();
 
-            User? user = _userRepository.GetById(int.Parse(userIdClaim));
+            User? user = _userRepository.GetById(userId);
             if (user == null) return NotFound();
 
             return StatusCode(200, new { user.Id, user.Email, user.Username });
         }
 
+        [Authorize]
         [HttpDelete("me")]
         public IActionResult DeleteUser()
         {
-            var userIdClaim = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? throw new UnauthorizedAccessException();
+            var userIdClaim = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+            if (!int.TryParse(userIdClaim, out int userId)) return Unauthorized();
 
-            User? user = _userRepository.GetById(int.Parse(userIdClaim));
+            User? user = _userRepository.GetById(userId);
             if (user == null) return NotFound();
 
             try
