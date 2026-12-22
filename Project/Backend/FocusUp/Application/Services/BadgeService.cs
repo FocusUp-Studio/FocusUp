@@ -1,4 +1,4 @@
-﻿using FocusUp.Application.Strategies;
+using FocusUp.Application.Strategies;
 using FocusUp.Application.Strategies.Interfaces;
 using FocusUp.Common.Exceptions;
 using FocusUp.Domain.Enums;
@@ -69,12 +69,15 @@ namespace FocusUp.Application.Services
             return awardedBadges;
         }
 
-        public List<Badge> CheckAndAwardBadges(int userId, SqliteConnection connection, SqliteTransaction transaction)
+        public List<Badge> CheckAndAwardBadges(int userId, SqliteConnection connection, SqliteTransaction transaction, DateTime? lastActiveBeforeCompletion = null)
         {
             DateTime awardedAt = DateTime.Now;
 
             var badges = GetAvailableBadges();
             UserStats? userStats = _userStatsRepository.GetByUserId(userId, connection, transaction) ?? throw new UserStatsNotFoundException(userId);
+
+            // Badge evaluation needs the previous activity, before completion updated the database.
+            userStats.LastActiveAt = lastActiveBeforeCompletion ?? userStats.LastActiveAt;
 
             var tasks = _taskRepository.GetAllByUserId(userId) ?? throw new Exception("Tasks not found");
 

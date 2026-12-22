@@ -42,6 +42,7 @@ namespace FocusUp.Application.Services
             UserStats? userStats = _userStatsRepository.GetByUserId(userId) ?? throw new UserStatsNotFoundException(userId);
             
             int streakCountBefore = userStats.StreakCount;
+            DateTime? lastActiveBeforeCompletion = userStats.LastActiveAt;
 
             Task? task = _taskRepository.GetById(taskId) ?? throw new TaskNotFoundException(taskId);
             taskCompleteDto.Task = task;
@@ -79,7 +80,7 @@ namespace FocusUp.Application.Services
 
                 _taskLogRepository.Insert(taskLog, connection, transaction);
                 _userStatsRepository.Update(userStats, connection, transaction);
-                taskCompleteDto.Badges = _badgeService.CheckAndAwardBadges(userId, connection, transaction);
+                taskCompleteDto.Badges = _badgeService.CheckAndAwardBadges(userId, connection, transaction, lastActiveBeforeCompletion);
 
                 transaction.Commit();
                 return taskCompleteDto;
