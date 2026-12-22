@@ -28,9 +28,12 @@ namespace FocusUp.Infrastructure.Repositories
         }
 
         public List<Badge> GetAll()
+            => GetAll(_dbConnection.GetConnection(), null);
+
+        internal List<Badge> GetAll(SqliteConnection connection, SqliteTransaction? transaction)
         {
-            var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
+            cmd.Transaction = transaction;
 
             cmd.CommandText = $"SELECT * FROM {_tableName}";
 

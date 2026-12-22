@@ -12,9 +12,12 @@ namespace FocusUp.Infrastructure.Repositories
         }
 
         public override Task? GetById(int id)
+            => GetById(id, _dbConnection.GetConnection(), null);
+
+        internal Task? GetById(int id, SqliteConnection connection, SqliteTransaction? transaction)
         {
-            var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
+            cmd.Transaction = transaction;
 
             cmd.CommandText = $@"SELECT * FROM {_tableName}
                                 WHERE id = @id";
@@ -30,9 +33,12 @@ namespace FocusUp.Infrastructure.Repositories
         }
 
         public List<Task> GetAllByUserId(int userId)
+            => GetAllByUserId(userId, _dbConnection.GetConnection(), null);
+
+        internal List<Task> GetAllByUserId(int userId, SqliteConnection connection, SqliteTransaction? transaction)
         {
-            var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
+            cmd.Transaction = transaction;
 
             cmd.CommandText = $@"SELECT * FROM {_tableName}
                                 WHERE user_id = @user_id";
