@@ -47,6 +47,35 @@ jobs:
         working-directory: Project/Frontend/focusUp
         run: npm run build
 
+  e2e:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Project/Frontend/focusUp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Project/Frontend/focusUp/package-lock.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx tsc -p tsconfig.e2e.json
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-results
+          path: |
+            Project/Frontend/focusUp/playwright-report/
+            Project/Frontend/focusUp/test-results/
+          retention-days: 7
+          
   backend:
     timeout-minutes: 10
     runs-on: ubuntu-22.04
