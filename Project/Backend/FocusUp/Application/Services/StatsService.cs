@@ -43,15 +43,20 @@ namespace FocusUp.Application.Services
         {
             if (rangeInDays != null)
             {
+                if (rangeInDays.Value <= 0)
+                    throw new ArgumentException("Range must contain at least one day.");
+
                 DateTime today = DateTime.Today;
 
-                DateTime beginPeriod = today.AddDays(-rangeInDays.Value);
+                DateTime beginPeriod = today.AddDays(1 - rangeInDays.Value);
                 DateTime endPeriod = today.AddDays(1).AddTicks(-1);
                 return (beginPeriod, endPeriod);
             }
             else
             {
                 if (from == null || to == null) throw new ArgumentException("Range or from/to must be provided.");
+                if (from.Value.Date > to.Value.Date)
+                    throw new ArgumentException("From must not be after to.");
                 return (from.Value.Date, to.Value.Date.AddDays(1).AddTicks(-1));
             }
         }
