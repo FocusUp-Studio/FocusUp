@@ -2,7 +2,6 @@
 import NavAuth from '@/components/layout/NavAuth.vue'
 import GreetingsSection from '@/components/ui/GreetingsSection.vue'
 import StatsCard from '@/components/ui/StatsCard.vue'
-import InsightCard from '@/components/ui/InsightCard.vue'
 import Tag from '@/components/ui/Tag.vue'
 import type { Stats } from '@/types/stats.ts'
 import VChart from 'vue-echarts'
@@ -24,11 +23,12 @@ import { useStatsStore } from '@/stores/statsStore.ts'
 import { formatTime, GetTimeFromNow } from '@/utils/date.ts'
 import { useCategoryStore } from '@/stores/categoryStore.ts'
 import type { Productivity } from '@/types/productivity.ts'
-import categories from '@/components/ui/Categories.vue'
 import InsightCardList from '@/components/ui/InsightCardList.vue'
 import { applyUIMode } from '@/utils/modeUI.ts'
 import Loading from '@/components/ui/Loading.vue'
 import { activityHeatmapDays, buildActivityHeatmap } from '@/utils/activityHeatmap'
+
+defineOptions({ name: 'StatsPage' })
 
 use([
   CanvasRenderer,
@@ -404,7 +404,7 @@ const taskPerDayTrend = computed(() => {
 })
 
 // last completed tasks
-const lastCompletedTasks = ref<any[]>([])
+const lastCompletedTasks = ref<Awaited<ReturnType<typeof getLastCompletedTasks>>>([])
 
 watchEffect(async () => {
   if (!statsStore.dashboardData) return

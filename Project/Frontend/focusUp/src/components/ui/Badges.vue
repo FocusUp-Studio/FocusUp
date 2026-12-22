@@ -1,13 +1,12 @@
 <script lang="ts" setup>
-  import { onMounted } from 'vue'
-  import { applyUIMode } from '@/utils/modeUI.ts'
+defineOptions({ name: 'AppBadges' })
 
   const props = defineProps<{
     checked: boolean,
-    name: String,
-    svg: String,
-    colorHex: String,
-    svgColorHex: String,
+    name: string,
+    svg: string,
+    colorHex: string,
+    svgColorHex: string,
   }>();
 </script>
 

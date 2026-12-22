@@ -11,10 +11,11 @@ import type { Dashboard } from '@/types/dashboard.ts'
 import { useBadgeStore } from '@/stores/badgeStore.ts'
 import type { Badge } from '@/types/badge.ts'
 import { useRouter } from 'vue-router'
-import DeleteTask from '@/components/ui/DeleteTask.vue'
 import DeleteUser from '@/components/ui/DeleteUser.vue'
-import { applyUIMode, setUIMode, toggleUIMode } from '@/utils/modeUI.ts'
+import { applyUIMode, toggleUIMode } from '@/utils/modeUI.ts'
 import Loading from '@/components/ui/Loading.vue'
+
+defineOptions({ name: 'ProfilePage' })
 
 const authStore = useAuthStore()
 const statsStore = useStatsStore()

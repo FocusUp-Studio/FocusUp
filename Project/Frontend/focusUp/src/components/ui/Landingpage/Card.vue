@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import { onMounted, onUnmounted, ref } from 'vue'
 
+defineOptions({ name: 'LandingCard' })
+
 const props = defineProps<{
   svg: string
   title: string

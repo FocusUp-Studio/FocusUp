@@ -1,6 +1,6 @@
 import { defineStore} from 'pinia'
 import { dashboardApi, getProductivityApi, getStatsApi } from '@/api/stats.api.ts'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import type { Dashboard } from '@/types/dashboard.ts'
 import type { Stats } from '@/types/stats.ts'
 import type { Productivity } from '@/types/productivity.ts'

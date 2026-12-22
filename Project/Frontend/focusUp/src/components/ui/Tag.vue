@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+defineOptions({ name: 'AppTag' })
+
 const props = defineProps<{
   name: string,
   colorHex: string,

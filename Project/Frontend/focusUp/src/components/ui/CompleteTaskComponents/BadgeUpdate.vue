@@ -1,14 +1,13 @@
 <script lang="ts" setup>
 import PopUpTaskCompletion from '@/components/ui/CompleteTaskComponents/PopUpTaskCompletion.vue'
-import { computed } from 'vue'
 
 const props = defineProps<{
   badgeName: string
   badgeDescription: string
-  svgColor: String
-  backgroundBadgeColor: String
-  badgeIcon: String
-  rarity: String
+  svgColor: string
+  backgroundBadgeColor: string
+  badgeIcon: string
+  rarity: string
 }>()
 
 const emit = defineEmits<{

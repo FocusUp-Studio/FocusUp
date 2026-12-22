@@ -27,6 +27,8 @@ import Loading from '@/components/ui/Loading.vue'
 import { formatTime } from '@/utils/date.ts'
 import CreateCategory from '@/components/ui/CreateCategory.vue'
 
+defineOptions({ name: 'TasksPage' })
+
 // date
 const date = new Date()
 const day = new Intl.DateTimeFormat('de-CH', { weekday: 'long' }).format(date)
@@ -513,36 +515,37 @@ const filterAndSort = ref<boolean>(false)
             <div
               class="deactivate-scrollbar! flex flex-1 flex-col justify-start mt-4 pr-0 lg:pr-2 gap-3 overflow-y-auto overflow-x-hidden min-h-[450px] lg:min-h-0"
             >
-              <TasksComponent
-                v-if="!taskStore.loading"
-                v-for="task in filteredTaskData"
-                :key="task.id"
-                :task-title="task.title"
-                :task-description="task.description"
-                :timeMin="task.durationMin"
-                :date="task.dueDate"
-                :xp="task.xp"
-                :completed="task.status === 3"
-                :difficulty="task.difficulty"
-                :is-checked="isTaskChecked(task.id)"
-                :is-completed="task.status === 3"
-                @update="showUpdateTask(task)"
-                @delete="showDeleteTask(task.id)"
-                @checked="changeCheckedTasks(task.id)"
-              >
-                <Tag
-                  v-if="task.category !== null && task.status !== 3 && !isTaskChecked(task.id)"
-                  :name="task.category.name"
-                  :color-hex="task.category.color"
-                  text-color-hex="#FFFFFF"
-                ></Tag>
-                <Tag
-                  v-if="task.category !== null && (task.status === 3 || isTaskChecked(task.id))"
-                  :name="task.category.name"
-                  color-hex="#d1d5dc"
-                  text-color-hex="#FFFFFF"
-                ></Tag>
-              </TasksComponent>
+              <template v-if="!taskStore.loading">
+                <TasksComponent
+                  v-for="task in filteredTaskData"
+                  :key="task.id"
+                  :task-title="task.title"
+                  :task-description="task.description"
+                  :timeMin="task.durationMin"
+                  :date="task.dueDate"
+                  :xp="task.xp"
+                  :completed="task.status === 3"
+                  :difficulty="task.difficulty"
+                  :is-checked="isTaskChecked(task.id)"
+                  :is-completed="task.status === 3"
+                  @update="showUpdateTask(task)"
+                  @delete="showDeleteTask(task.id)"
+                  @checked="changeCheckedTasks(task.id)"
+                >
+                  <Tag
+                    v-if="task.category !== null && task.status !== 3 && !isTaskChecked(task.id)"
+                    :name="task.category.name"
+                    :color-hex="task.category.color"
+                    text-color-hex="#FFFFFF"
+                  ></Tag>
+                  <Tag
+                    v-if="task.category !== null && (task.status === 3 || isTaskChecked(task.id))"
+                    :name="task.category.name"
+                    color-hex="#d1d5dc"
+                    text-color-hex="#FFFFFF"
+                  ></Tag>
+                </TasksComponent>
+              </template>
 
               <div
                 v-if="taskStore.loading || filteredTaskData.length === 0"
@@ -843,36 +846,37 @@ const filterAndSort = ref<boolean>(false)
         <section>
           <!-- Tasks-->
           <div class="flex flex-col gap-3">
-            <TasksComponent
-              v-if="!taskStore.loading"
-              v-for="task in filteredTaskData"
-              :key="task.id"
-              :task-title="task.title"
-              :task-description="task.description"
-              :timeMin="task.durationMin"
-              :date="task.dueDate"
-              :xp="task.xp"
-              :completed="task.status === 3"
-              :difficulty="task.difficulty"
-              :is-checked="isTaskChecked(task.id)"
-              :is-completed="task.status === 3"
-              @update="showUpdateTask(task)"
-              @delete="showDeleteTask(task.id)"
-              @checked="changeCheckedTasks(task.id)"
-            >
-              <Tag
-                v-if="task.category !== null && task.status !== 3 && !isTaskChecked(task.id)"
-                :name="task.category.name"
-                :color-hex="task.category.color"
-                text-color-hex="#FFFFFF"
-              ></Tag>
-              <Tag
-                v-if="task.category !== null && (task.status === 3 || isTaskChecked(task.id))"
-                :name="task.category.name"
-                color-hex="#d1d5dc"
-                text-color-hex="#FFFFFF"
-              ></Tag>
-            </TasksComponent>
+            <template v-if="!taskStore.loading">
+              <TasksComponent
+                v-for="task in filteredTaskData"
+                :key="task.id"
+                :task-title="task.title"
+                :task-description="task.description"
+                :timeMin="task.durationMin"
+                :date="task.dueDate"
+                :xp="task.xp"
+                :completed="task.status === 3"
+                :difficulty="task.difficulty"
+                :is-checked="isTaskChecked(task.id)"
+                :is-completed="task.status === 3"
+                @update="showUpdateTask(task)"
+                @delete="showDeleteTask(task.id)"
+                @checked="changeCheckedTasks(task.id)"
+              >
+                <Tag
+                  v-if="task.category !== null && task.status !== 3 && !isTaskChecked(task.id)"
+                  :name="task.category.name"
+                  :color-hex="task.category.color"
+                  text-color-hex="#FFFFFF"
+                ></Tag>
+                <Tag
+                  v-if="task.category !== null && (task.status === 3 || isTaskChecked(task.id))"
+                  :name="task.category.name"
+                  color-hex="#d1d5dc"
+                  text-color-hex="#FFFFFF"
+                ></Tag>
+              </TasksComponent>
+            </template>
 
             <div
               v-if="taskStore.loading || filteredTaskData.length === 0"

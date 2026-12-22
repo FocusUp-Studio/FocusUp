@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+defineOptions({ name: 'AppLogo' })
+
   const props = defineProps<{
     link: string
   }>()

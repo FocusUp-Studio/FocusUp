@@ -7,6 +7,8 @@ import type { Category } from '@/types/category.ts'
 import { status } from '@/utils/status.ts'
 import { difficulty } from '@/utils/difficulty.ts'
 
+defineOptions({ name: 'TaskFilter' })
+
 const props = defineProps<{
   isShown: boolean
   tasks: Task[]
@@ -44,7 +46,7 @@ const filter = reactive({
   toDate: selectedToDate,
 })
 
-watch(filter, (newValue, oldValue) => {
+watch(filter, () => {
   isActive.value = ''
 })
 

@@ -4,6 +4,8 @@ import Logo from '@/components/ui/Logo.vue'
 import { ref } from 'vue'
 import { setUIMode } from '@/utils/modeUI.ts'
 
+defineOptions({ name: 'AppHeader' })
+
 const activeMode = ref<number>(0)
 function changeMode(modeNumber: number) {
   activeMode.value = modeNumber

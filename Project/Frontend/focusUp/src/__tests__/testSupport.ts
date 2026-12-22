@@ -1,6 +1,6 @@
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, expect, vi } from 'vitest'
+import { afterEach, beforeEach, assert, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import App from '@/App.vue'
 import router from '@/router'
@@ -185,7 +185,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
-  expect(unexpectedRequests.splice(0), 'Unerwartete HTTP-Anfragen').toEqual([])
+  assert.deepEqual(unexpectedRequests.splice(0), [], 'Unerwartete HTTP-Anfragen')
 })
 
 export async function openPage(path: string, authenticated = false) {

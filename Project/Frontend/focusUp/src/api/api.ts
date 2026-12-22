@@ -19,7 +19,7 @@ export async function apiFetch<T>(endpoint: string, options?: RequestInit): Prom
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
-      ...(options?.headers || {}),
+      ...options?.headers,
       ...(authStore.token && !isAuthEndpoint
         ? { Authorization: `Bearer ${authStore.token}` } : {}),
     },
@@ -34,7 +34,7 @@ export async function apiFetch<T>(endpoint: string, options?: RequestInit): Prom
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          ...(options?.headers || {}),
+          ...options?.headers,
           ...(authStore.token
             ? { Authorization: `Bearer ${authStore.token}` }
             : {}),

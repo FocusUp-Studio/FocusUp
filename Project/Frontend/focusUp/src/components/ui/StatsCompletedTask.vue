@@ -4,7 +4,7 @@ import { GetTimeFromNow } from '@/utils/date.ts'
 const props = defineProps<{
   title: string
   date: Date
-  xp: Number
+  xp: number
 }>()
 </script>
 

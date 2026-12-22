@@ -22,8 +22,10 @@ import CreateTask from '@/components/ui/CreateTask.vue'
 import type { CreateTaskType } from '@/types/createTaskType.ts'
 import { useTaskStore } from '@/stores/taskStore.ts'
 import PlaceholderLastComplTask from '@/components/ui/PlaceholderLastComplTask.vue'
-import { applyUIMode, getUIMode, setUIMode } from '@/utils/modeUI.ts'
+import { applyUIMode } from '@/utils/modeUI.ts'
 import Loading from '@/components/ui/Loading.vue'
+
+defineOptions({ name: 'DashboardPage' })
 
 // today
 const date = computed(() => {
@@ -331,20 +333,22 @@ const successRate = computed(() => {
 
         <!-- Tasks -->
         <div class="grid grid-cols-1 grid-rows-5 gap-3 mt-4">
-          <StatsCompletedTask
-            v-if="!taskStore.loading"
-            v-for="task in lastCompletedTasks.slice(0, 5)"
-            :key="task.id"
-            :title="task.title"
-            :date="task.createdAt"
-            :xp="task.xpAwarded"
-          />
+          <template v-if="!taskStore.loading">
+            <StatsCompletedTask
+              v-for="task in lastCompletedTasks.slice(0, 5)"
+              :key="task.id"
+              :title="task.title"
+              :date="task.createdAt"
+              :xp="task.xpAwarded"
+            />
+          </template>
 
-          <PlaceholderLastComplTask
-            v-if="taskStore.loading || lastCompletedTasks.length === 0"
-            v-for="i in 5"
-            :key="i"
-          />
+          <template v-if="taskStore.loading || lastCompletedTasks.length === 0">
+            <PlaceholderLastComplTask
+              v-for="i in 5"
+              :key="i"
+            />
+          </template>
         </div>
       </div>
 

@@ -2,7 +2,6 @@
 import Tag from '@/components/ui/Tag.vue'
 import { formatTime } from '@/utils/date.ts'
 import { computed, ref } from 'vue'
-import { updateTaskApi } from '@/api/task.api.ts'
 
 const props = defineProps<{
   taskTitle: string

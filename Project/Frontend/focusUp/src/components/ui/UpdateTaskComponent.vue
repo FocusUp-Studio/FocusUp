@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import type { CreateTaskType } from '@/types/createTaskType.ts'
 import { onMounted, ref, watch } from 'vue'
 import { useCategoryStore } from '@/stores/categoryStore.ts'
 import type { Category } from '@/types/category.ts'

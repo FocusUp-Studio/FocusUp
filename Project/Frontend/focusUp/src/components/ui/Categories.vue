@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+defineOptions({ name: 'TaskCategories' })
+
   const props = defineProps<{
     id: number,
     text: string,

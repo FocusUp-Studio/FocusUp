@@ -104,7 +104,7 @@ router.beforeEach(async (to) => {
   if (!authStore.user && authStore.token) {
     try{
         await authStore.me()
-      }catch(err){
+      }catch{
         return '/login'
       }
   }

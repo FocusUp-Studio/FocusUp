@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import type { Badge } from '@/types/badge.ts'
 import {
   getAllBadgesApi,
-  getBadgeByIdApi, getBadgeImgByIdApi,
+  getBadgeImgByIdApi,
   getLockedBadgesApi,
   getUnlockedBadgesApi,
 } from '@/api/badge.api.ts'
@@ -30,20 +30,6 @@ export const useBadgeStore = defineStore('badge', () => {
     }
     catch(e){
       error.value = e instanceof Error ? e.message : 'Unable to fetch badges'
-    } finally {
-      loading.value = false
-    }
-  }
-
-  async function badgesById(id:number){
-    loading.value = true
-    error.value = null
-
-    try{
-      return await getBadgeByIdApi(id)
-
-    }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to fetch badge by id'
     } finally {
       loading.value = false
     }

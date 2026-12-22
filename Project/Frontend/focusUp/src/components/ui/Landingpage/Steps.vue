@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import { onMounted, onUnmounted, ref } from 'vue'
 
+defineOptions({ name: 'LandingSteps' })
+
 const props = defineProps<{
   number: number
   title: string

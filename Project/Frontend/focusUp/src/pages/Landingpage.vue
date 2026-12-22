@@ -1,14 +1,16 @@
-<script lang="ts" setup xmlns="http://www.w3.org/1999/html">
+<script lang="ts" setup>
 import Logo from '@/components/ui/Logo.vue'
 import SectionStruct from '@/components/ui/Landingpage/SectionStruct.vue'
 import Steps from '@/components/ui/Landingpage/Steps.vue'
 import Footer from '@/components/layout/Footer.vue'
 import Card from '@/components/ui/Landingpage/Card.vue'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { useElementVisible } from '@/utils/elementVisible.ts'
 import { applyUIMode, setUIMode } from '@/utils/modeUI.ts'
 import type { Effect } from '@/types/effect.ts'
 import type { EffectType } from '@/types/effectType.ts'
+
+defineOptions({ name: 'LandingPage' })
 
 const prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
 

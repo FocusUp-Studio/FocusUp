@@ -6,6 +6,7 @@ import LevelIncrease from '@/components/ui/CompleteTaskComponents/LevelIncrease.
 import BadgeUpdate from '@/components/ui/CompleteTaskComponents/BadgeUpdate.vue'
 import { useStatsStore } from '@/stores/statsStore.ts'
 import type { TaskCompleteType } from '@/types/taskComplete.ts'
+import type { Badge } from '@/types/badge'
 import { useBadgeStore } from '@/stores/badgeStore.ts'
 
 const props = defineProps<{
@@ -28,7 +29,7 @@ const newBadges = computed(() =>
 )
 
 const badgeStore = useBadgeStore()
-const badgesWithImg = ref<any[]>([])
+const badgesWithImg = ref<Badge[]>([])
 
 async function getBadges() {
   badgesWithImg.value = await Promise.all(
@@ -121,7 +122,7 @@ const nextLevelXP = computed(() => statsStore.dashboardData?.xpNext ?? 0)
       :badge-name="badgesWithImg[badgeUpdateCount]!.name"
       :badge-description="badgesWithImg[badgeUpdateCount]!.description"
       :svg-color="badgesWithImg[badgeUpdateCount]!.primaryColor"
-      :badge-icon="badgesWithImg[badgeUpdateCount]!.img"
+      :badge-icon="badgesWithImg[badgeUpdateCount]!.img ?? ''"
       :rarity="badgesWithImg[badgeUpdateCount]!.rarity"
       :background-badge-color="badgesWithImg[badgeUpdateCount]!.secondaryColor"
     ></BadgeUpdate>

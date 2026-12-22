@@ -12,7 +12,7 @@ const statsStore = useStatsStore()
 const tasksStore = useTaskStore()
 const categoryStore = useCategoryStore()
 
-const lastCompletedTasks = ref<any | null>(null)
+const lastCompletedTasks = ref<Awaited<ReturnType<typeof getLastCompletedTasks>> | null>(null)
 
 onMounted(async () => {
   await statsStore.dashboard('200')

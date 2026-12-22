@@ -6,6 +6,8 @@ import { useRouter } from 'vue-router'
 import { applyUIMode } from '@/utils/modeUI.ts'
 import { getUserError } from '@/utils/userError.ts'
 
+defineOptions({ name: 'LoginPage' })
+
 const isPasswordVisible = ref<boolean>(false)
 function showPassword() {
   return isPasswordVisible.value
