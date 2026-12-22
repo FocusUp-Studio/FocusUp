@@ -27,7 +27,7 @@ public class TaskServiceTests
         var userStatsRepository = new UserStatsRepository(db);
         userStatsRepository.Insert(new UserStats(userId));
 
-        var service = new TaskService(taskRepository, userStatsRepository);
+        var service = new TaskService(taskRepository, userStatsRepository, new CategoryRepository(db));
 
         var task = new Task(
             userId,
@@ -76,7 +76,7 @@ public class TaskServiceTests
         var userStatsRepository = new UserStatsRepository(db);
         userStatsRepository.Insert(new UserStats(userId));
 
-        var service = new TaskService(taskRepository, userStatsRepository);
+        var service = new TaskService(taskRepository, userStatsRepository, new CategoryRepository(db));
 
         var task = new Task(
             userId,
@@ -119,7 +119,7 @@ public class TaskServiceTests
         var userStatsRepository = new UserStatsRepository(db);
         userStatsRepository.Insert(new UserStats(userId));
 
-        var service = new TaskService(taskRepository, userStatsRepository);
+        var service = new TaskService(taskRepository, userStatsRepository, new CategoryRepository(db));
 
         var task = new Task(
             userId,
@@ -177,7 +177,7 @@ public class TaskServiceTests
             FocusUp.Domain.Enums.TaskStatus.Open
         ));
 
-        var service = new TaskService(taskRepository, userStatsRepository);
+        var service = new TaskService(taskRepository, userStatsRepository, new CategoryRepository(db));
 
         var result = service.GetTaskByUserId(userId);
 

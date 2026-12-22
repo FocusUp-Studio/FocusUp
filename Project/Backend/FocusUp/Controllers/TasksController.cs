@@ -140,6 +140,14 @@ namespace FocusUp.Controllers
                 int taskId = _taskService.CreateTask(task);
                 return StatusCode(201, taskId );
             }
+            catch (UnauthorizedAccessException)
+            {
+                return Forbid();
+            }
+            catch (ArgumentException exception)
+            {
+                return BadRequest(exception.Message);
+            }
             catch(Exception)
             {
                 return StatusCode(500, "An unexpected error has occurred.");
@@ -178,6 +186,14 @@ namespace FocusUp.Controllers
                 
                 _taskService.UpdateTask(updatedTask);
                 return Ok(new { updatedTask.Title, updatedTask.Description, updatedTask.Difficulty, updatedTask.DurationMin, updatedTask.CategoryId, updatedTask.DueDate, updatedTask.Status });
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Forbid();
+            }
+            catch (ArgumentException exception)
+            {
+                return BadRequest(exception.Message);
             }
             catch (Exception ex)
             {

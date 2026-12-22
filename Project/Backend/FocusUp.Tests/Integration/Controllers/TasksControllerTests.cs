@@ -230,7 +230,8 @@ public class TasksControllerTests
 
         var taskService = new TaskService(
             taskRepo,
-            userStatsRepo
+            userStatsRepo,
+            new CategoryRepository(db)
         );
 
         var userStatsService = new UserStatsService(userStatsRepo);
