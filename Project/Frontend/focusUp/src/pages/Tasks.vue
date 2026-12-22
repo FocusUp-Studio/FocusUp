@@ -239,24 +239,48 @@ function isTaskChecked(taskId: number) {
 }
 
 const isTaskCompleteHandlerVisible = ref<boolean>(false)
+const completing = ref(false)
+const completionError = ref<string | null>(null)
 const taskCompleteKey = ref<number>(0)
 const tasksForCompleteHandler = ref<TaskCompleteType[] | undefined>(undefined)
 
 async function completeTask() {
+  if (completing.value) return
   getCheckedTasks()
+  const selected = [...checkedTasks.value]
+  if (selected.length === 0) return
 
-  const taskComplete: TaskCompleteType[] = []
+  const sessionVersion = authStore.sessionVersion
+  const selectionKey = `checkedTasks_${authStore.user?.id}`
+  const completed: TaskCompleteType[] = []
+  const failed: number[] = []
+  completing.value = true
+  completionError.value = null
 
-  for (const task of checkedTasks.value) {
-    taskComplete.push((await taskStore.completeTask(task)) as TaskCompleteType)
+  try {
+    for (const id of selected) {
+      const result = await taskStore.completeTask(id)
+      if (authStore.sessionVersion !== sessionVersion) return
+      if (result) completed.push(result)
+      else failed.push(id)
+    }
+
+    checkedTasks.value = failed
+    if (failed.length) {
+      localStorage.setItem(selectionKey, JSON.stringify(failed))
+      completionError.value = 'Einige Tasks konnten nicht abgeschlossen werden. Bitte erneut versuchen.'
+    } else {
+      localStorage.removeItem(selectionKey)
+    }
+
+    if (completed.length) {
+      tasksForCompleteHandler.value = completed
+      taskCompleteKey.value++
+      isTaskCompleteHandlerVisible.value = true
+    }
+  } finally {
+    completing.value = false
   }
-
-  localStorage.removeItem(`checkedTasks_${authStore.user?.id}`)
-  checkedTasks.value = []
-
-  tasksForCompleteHandler.value = taskComplete
-  taskCompleteKey.value++
-  isTaskCompleteHandlerVisible.value = true
 }
 
 async function closeTaskCompleteHandler() {
@@ -335,6 +359,8 @@ const filterAndSort = ref<boolean>(false)
 </script>
 
 <template>
+  <p v-if="completionError" role="alert" class="text-[var(--error-color)]">{{ completionError }}</p>
+
   <Filter
     :is-shown="filterShown"
     :tasks="taskStore.allTasksData ?? []"
@@ -631,6 +657,7 @@ const filterAndSort = ref<boolean>(false)
             <button
               v-if="checkedTasks.length > 0"
               @click="completeTask"
+              :disabled="completing"
               class="scale-animation-sm border-2 flex items-center justify-center gap-2 uppercase border-b-gray-200 font-semibold text-sm cursor-pointer base-element mt-4 w-full text-[var(--text-color-white)] !bg-linear-to-r from-[var(--primary-color)] to-[var(--secondary-color)]"
             >
               <div class="flex items-center justify-center w-[25px] h-[25px] text-xl">
@@ -817,6 +844,7 @@ const filterAndSort = ref<boolean>(false)
               <button
                 v-if="checkedTasks.length > 0"
                 @click="completeTask"
+              :disabled="completing"
                 class="scale-animation-sm flex items-center justify-center gap-2 uppercase font-semibold text-sm cursor-pointer base-element w-full text-[var(--text-color-white)] !bg-linear-to-r from-[var(--primary-color)] to-[var(--secondary-color)]"
               >
                 <div class="flex items-center justify-center w-[25px] h-[25px] text-xl">

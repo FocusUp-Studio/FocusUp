@@ -21,7 +21,9 @@ const categoryId = ref<number | null>(null)
 const dueDate = ref<string | null | undefined>(null)
 
 const error = ref<string | null>(null)
+const submitting = ref(false)
 async function submit(){
+  if (submitting.value) return
   if(difficulty.value === null )
     return error.value = 'Schwierigkeit nicht festgelegt.'
 
@@ -47,15 +49,22 @@ async function submit(){
     dueDate: dueDate.value ?? undefined,
   }
 
-  const success = await props.onSubmit(task)
-  error.value = success ? null : 'Die Task konnte nicht gespeichert werden.'
-  if(success){
-    title.value = ''
-    description.value = ''
-    difficulty.value = null
-    duration.value = null
-    categoryId.value = null
-    dueDate.value = undefined
+  submitting.value = true
+  try {
+    const success = await props.onSubmit(task)
+    error.value = success ? null : 'Die Task konnte nicht gespeichert werden.'
+    if(success){
+      title.value = ''
+      description.value = ''
+      difficulty.value = null
+      duration.value = null
+      categoryId.value = null
+      dueDate.value = undefined
+    }
+  } catch {
+    error.value = 'Die Task konnte nicht gespeichert werden.'
+  } finally {
+    submitting.value = false
   }
 }
 
@@ -132,7 +141,7 @@ onMounted(async () => {
           <!-- submit & cancel-->
           <div class="w-full flex flex-col-reverse sm:flex-row justify-end items-stretch sm:items-center gap-2 sm:gap-3">
             <button type="button" @click="cancel" class="w-full sm:w-auto hover:border-[var(--primary-color)] hover:text-[var(--primary-color)] transition duration-200 cursor-pointer px-4 py-2 bg-transparent border border-[var(--border-color)] rounded-lg text-[var(--text-color-light)] font-semibold text-sm sm:text-base">Cancel</button>
-            <button type="submit" class="w-full sm:w-auto scale-animation-sm cursor-pointer px-4 py-2 bg-linear-to-r from-[var(--primary-color)] to-[var(--secondary-color)] border rounded-lg text-[var(--text-color-white)] font-semibold text-sm sm:text-base">Task erstellen</button>
+            <button type="submit" :disabled="submitting" class="w-full sm:w-auto scale-animation-sm cursor-pointer px-4 py-2 bg-linear-to-r from-[var(--primary-color)] to-[var(--secondary-color)] border rounded-lg text-[var(--text-color-white)] font-semibold text-sm sm:text-base">Task erstellen</button>
           </div>
         </form>
 
