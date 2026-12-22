@@ -1,0 +1,24 @@
+#!/bin/sh
+
+# Validate the subject; optional commit bodies remain unrestricted.
+if [ "$#" -ne 1 ] || [ ! -r "$1" ]; then
+  printf '%s\n' 'Die Commit-Nachricht konnte nicht gelesen werden.' >&2
+  exit 1
+fi
+
+subject=$(head -n 1 "$1")
+pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([^)]+\))?!?: [^[:space:]].*$'
+
+if printf '%s\n' "$subject" | LC_ALL=C grep -Eq "$pattern"; then
+  exit 0
+fi
+
+printf '%s\n' \
+  'Commit abgebrochen: Die Nachricht entspricht nicht den Commit-Regeln.' \
+  'Format: typ: Beschreibung oder typ(bereich): Beschreibung' \
+  'Beispiele:' \
+  '  feat: Kategorien hinzufügen' \
+  '  fix(stats): Heatmap korrigieren' \
+  '  test: Statistiktest korrigieren' \
+  'Typen: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert' >&2
+exit 1
