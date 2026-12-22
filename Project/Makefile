@@ -46,7 +46,7 @@ rh: dv bh
 test-front: utest-front itest-front
 
 utest-front:
-	cd ./Frontend/focusUp && npm run test:unit -- --run
+	cd ./Frontend/focusUp && npm run test:unit -- --run --maxWorkers=2
 
 itest-front:
 
