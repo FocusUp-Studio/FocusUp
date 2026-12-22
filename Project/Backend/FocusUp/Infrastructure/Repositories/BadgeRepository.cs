@@ -72,7 +72,7 @@ namespace FocusUp.Infrastructure.Repositories
             cmd.Parameters.AddWithValue("@description", badge.Description);
             cmd.Parameters.AddWithValue("@rule_type", badge.RuleType.ToString());
             cmd.Parameters.AddWithValue("@rule_value", badge.RuleValue);
-            cmd.Parameters.AddWithValue("@rarity", badge.Rarity);
+            cmd.Parameters.AddWithValue("@rarity", badge.Rarity.ToString());
             cmd.Parameters.AddWithValue("@primary_color", badge.PrimaryColor);
             cmd.Parameters.AddWithValue("@secondary_color", badge.SecondaryColor);
             cmd.Parameters.AddWithValue("@created_at", badge.CreatedAt);
@@ -95,7 +95,7 @@ namespace FocusUp.Infrastructure.Repositories
             cmd.Parameters.AddWithValue("@description", badge.Description);
             cmd.Parameters.AddWithValue("@rule_type", badge.RuleType.ToString());
             cmd.Parameters.AddWithValue("@rule_value", badge.RuleValue);
-            cmd.Parameters.AddWithValue("@rarity", badge.Rarity);
+            cmd.Parameters.AddWithValue("@rarity", badge.Rarity.ToString());
             cmd.Parameters.AddWithValue("@primary_color", badge.PrimaryColor);
             cmd.Parameters.AddWithValue("@secondary_color", badge.SecondaryColor);
 
