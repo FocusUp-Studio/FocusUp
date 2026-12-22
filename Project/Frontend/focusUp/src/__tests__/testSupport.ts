@@ -188,7 +188,7 @@ afterEach(() => {
   assert.deepEqual(unexpectedRequests.splice(0), [], 'Unerwartete HTTP-Anfragen')
 })
 
-export async function openPage(path: string, authenticated = false) {
+export async function openPage(path: string, authenticated = false, attachToDocument = false) {
   if (authenticated) {
     localStorage.setItem('token', 'test-token')
     useAuthStore(pinia).$patch({ token: 'test-token', user })
@@ -197,6 +197,7 @@ export async function openPage(path: string, authenticated = false) {
   await router.push(path)
 
   const wrapper = mount(App, {
+    attachTo: attachToDocument ? document.body : undefined,
     global: { plugins: [pinia, router], stubs: { Echarts: chartStub } },
   })
   await flushPromises()
