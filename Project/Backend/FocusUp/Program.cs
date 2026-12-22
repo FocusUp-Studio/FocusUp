@@ -38,7 +38,20 @@ builder.Services.AddTransient<IResend, ResendClient>();
 var databaseConnection = DatabaseConnection.GetInstance(connectionString);
 
 
-Directory.CreateDirectory("/app/Data");
+var sqliteConfig = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString);
+
+if (!string.IsNullOrWhiteSpace(sqliteConfig.DataSource)
+    && sqliteConfig.DataSource != ":memory:"
+    && sqliteConfig.Mode != Microsoft.Data.Sqlite.SqliteOpenMode.Memory)
+{
+    var directory = Path.GetDirectoryName(
+        Path.GetFullPath(sqliteConfig.DataSource)
+    );
+
+    if (directory is not null)
+        Directory.CreateDirectory(directory);
+}
+
 new DatabaseMigrationRunner(databaseConnection).Run();
 
 builder.Services.AddSingleton(databaseConnection);
