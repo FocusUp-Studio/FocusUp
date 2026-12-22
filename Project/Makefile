@@ -43,12 +43,13 @@ r: dv b
 rh: dv bh 
 
  
-test-front: utest-front itest-front
+test-front: utest-front e2etest-front
 
 utest-front:
 	cd ./Frontend/focusUp && npm run test:unit -- --run --maxWorkers=2
 
-itest-front:
+e2etest-front:
+	cd ./Frontend/focusUp && npm run test:e2e -- --headed
 
 lint-front:
 	cd ./Frontend/focusUp && npx oxlint . && npx eslint .
