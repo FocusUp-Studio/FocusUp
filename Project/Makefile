@@ -42,10 +42,7 @@ r: dv b
 # restart hidden
 rh: dv bh 
 
- 
-test-front: utest-front e2etest-front
-
-utest-front:
+test-front:
 	cd ./Frontend/focusUp && npm run test:unit -- --run --maxWorkers=2
 
 e2etest-front:
