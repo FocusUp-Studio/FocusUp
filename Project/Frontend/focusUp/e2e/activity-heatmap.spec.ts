@@ -23,7 +23,7 @@ async function openStatistics(page: Page, baseURL: string, heatmap: HeatmapRespo
   await page.addInitScript(() => localStorage.setItem('token', 'test-session'))
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url())
-    if (url.origin !== baseURL) {
+    if (url.origin !== new URL(baseURL).origin) {
       await route.abort()
       return
     }
@@ -92,12 +92,26 @@ async function findCellPixel(canvas: Locator, rgb: [number, number, number]) {
   }, rgb)
 }
 
+// The chart now follows the active theme instead of the old fixed green palette.
+async function themeColor(page: Page, variable: string): Promise<[number, number, number]> {
+  return page.evaluate((name) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 1
+    const context = canvas.getContext('2d')!
+    context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+    context.fillRect(0, 0, 1, 1)
+    const [red, green, blue] = context.getImageData(0, 0, 1, 1).data
+    return [red!, green!, blue!] as [number, number, number]
+  }, variable)
+}
+
 test('zeichnet die XP-Farben und zeigt Datum und XP beim Überfahren', async ({ page, baseURL }) => {
   const heatmap = await openStatistics(page, baseURL!, 'activity')
   const canvas = heatmap.locator('canvas')
-  const maxColor: [number, number, number] = [15, 118, 110]
+  const maxColor = await themeColor(page, '--primary-color')
+  const emptyColor = await themeColor(page, '--surface-color')
   await expect(heatmap).toBeVisible()
-  await expect.poll(() => findCellPixel(canvas, [243, 244, 246])).not.toBeNull()
+  await expect.poll(() => findCellPixel(canvas, emptyColor)).not.toBeNull()
   await expect.poll(() => findCellPixel(canvas, maxColor)).not.toBeNull()
 
   const point = await findCellPixel(canvas, maxColor)
@@ -126,7 +140,7 @@ test.describe('kleiner Touchscreen', () => {
     await heatmap.evaluate((element) => {
       element.scrollLeft = element.scrollWidth
     })
-    const point = await findCellPixel(canvas, [15, 118, 110])
+    const point = await findCellPixel(canvas, await themeColor(page, '--primary-color'))
     expect(point).not.toBeNull()
     const bounds = await canvas.boundingBox()
     const region = await heatmap.boundingBox()
