@@ -840,7 +840,7 @@ const filterAndSort = ref<boolean>(false)
               </div>
             </div>
 
-            <div class="hidden sm:flex gap-4 items-center justify-center">
+            <div class="flex gap-4 items-center justify-center">
               <button
                 v-if="checkedTasks.length > 0"
                 @click="completeTask"
@@ -853,7 +853,7 @@ const filterAndSort = ref<boolean>(false)
                 <span>Tasks abschliessen</span>
               </button>
 
-              <div class="base-element text-sm text-[var(--text-color-light)] shrink-0">
+              <div class="hidden sm:block base-element text-sm text-[var(--text-color-light)] shrink-0">
                 <div class="flex items-center justify-between w-full gap-2">
                   <span>Lv. {{ dashboardData?.level }}</span>
                   <span class="text-[var(--text-color)] font-semibold text-right"
