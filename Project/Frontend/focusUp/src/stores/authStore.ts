@@ -1,4 +1,8 @@
 import { defineStore } from 'pinia'
+import { useTaskStore } from '@/stores/taskStore'
+import { useCategoryStore } from '@/stores/categoryStore'
+import { useStatsStore } from '@/stores/statsStore'
+import { useBadgeStore } from '@/stores/badgeStore'
 import { deleteUserApi, ForgotPasswordApi, loginApi, logoutApi, meApi, RefreshApi, registerApi, ResetPasswordApi } from '@/api/auth.api.ts'
 import { computed, ref } from 'vue'
 import type { User } from '@/types/user.ts'
@@ -11,6 +15,8 @@ export const useAuthStore = defineStore('auth', () => {
   const userData = ref<User | null>(null)
   const error = ref<string | null>(null)
   const token = ref<string | null>(localStorage.getItem('token'))
+
+  const sessionVersion = ref(0)
 
   const isAuth = computed(() => !!token.value)
 
@@ -45,6 +51,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function me() {
+    const version = sessionVersion.value
     if(token.value == null) {
       return
     }
@@ -52,12 +59,13 @@ export const useAuthStore = defineStore('auth', () => {
     error.value = null
 
     try{
-      userData.value = await meApi(token.value)
+      const user = await meApi(token.value)
+      if (version !== sessionVersion.value) return
+      userData.value = user
     }catch(e){
+      if (version !== sessionVersion.value) return
+      clearSession()
       error.value = e instanceof Error ? e.message : 'Unable to get user informations'
-      token.value = null
-      userData.value = null
-      localStorage.removeItem('token')
     }finally {
       loading.value = false
     }
@@ -78,6 +86,11 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function clearSession() {
+    sessionVersion.value++
+    useTaskStore().$patch({ allTasksData: null, loading: false, error: null })
+    useCategoryStore().$patch({ categoriesData: null, loading: false, error: null })
+    useStatsStore().$patch({ dashboardData: null, statsData: null, productivityData: null, loading: false, error: null })
+    useBadgeStore().$patch({ badgeData: null, badgeUnlockedData: null, badgeLockedData: null, loading: false, error: null })
     userData.value = null
     token.value = null
     localStorage.removeItem('token')
@@ -99,11 +112,15 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function refresh(){
+    const version = sessionVersion.value
     try {
       const res = await RefreshApi()
-      token.value = res?.newAccessToken ? res.newAccessToken : ''
+      if (version !== sessionVersion.value) throw new Error('Die Sitzung wurde beendet.')
+      if (!res?.newAccessToken) throw new Error('Ungültige Antwort bei der Token-Erneuerung.')
+      token.value = res.newAccessToken
       localStorage.setItem('token', token.value ?? '')
     }catch (e){
+      if (version !== sessionVersion.value) throw e
       await logout()
       error.value = e instanceof Error ? e.message : 'Unable to refresh'
 
@@ -129,5 +146,5 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { token, loading, error, login, me, user: userData, isAuth, register, logout, deleteUser, refresh, forgotPassword, resetPassword}
+  return { sessionVersion, token, loading, error, login, me, user: userData, isAuth, register, logout, deleteUser, refresh, forgotPassword, resetPassword}
 });

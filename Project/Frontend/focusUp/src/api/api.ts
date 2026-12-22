@@ -11,6 +11,12 @@ const AUTH_ENDPOINTS = [
 
 export async function apiFetch<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const authStore = useAuthStore()
+  const sessionVersion = authStore.sessionVersion
+  function ensureCurrentSession() {
+    if (authStore.sessionVersion !== sessionVersion) {
+      throw new Error('Die Sitzung wurde beendet.')
+    }
+  }
 
   const isAuthEndpoint = AUTH_ENDPOINTS.includes(endpoint)
 
@@ -25,9 +31,12 @@ export async function apiFetch<T>(endpoint: string, options?: RequestInit): Prom
     },
   })
 
+  ensureCurrentSession()
+
   if ((res.status === 401 || res.status === 403) && !isAuthEndpoint) {
     try {
       await authStore.refresh()
+      ensureCurrentSession()
 
       res = await fetch(`${API_URL}${endpoint}`, {
         ...options,
@@ -41,10 +50,12 @@ export async function apiFetch<T>(endpoint: string, options?: RequestInit): Prom
         },
       })
     } catch {
-      await authStore.logout()
+      if (authStore.sessionVersion === sessionVersion) await authStore.logout()
       throw new Error('Session abgelaufen. Bitte erneut einloggen.')
     }
   }
+
+  ensureCurrentSession()
 
   if (!res.ok) {
     const text = await res.text()
@@ -52,5 +63,6 @@ export async function apiFetch<T>(endpoint: string, options?: RequestInit): Prom
   }
 
   const body = await res.text()
+  ensureCurrentSession()
   return body.trim() ? (JSON.parse(body) as T) : (undefined as T)
 }
