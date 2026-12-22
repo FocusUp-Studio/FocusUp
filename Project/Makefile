@@ -1,35 +1,39 @@
-.PHONY: b bh d dv r backend-build frontend-build
+.PHONY: b bh d dv r backend-build frontend-build docker-ready test-db
+
+# check if docker desktop is active
+docker-ready:
+	@powershell.exe -NoProfile -Command "docker info *> $$null; if ($$LASTEXITCODE -ne 0) { docker desktop start --timeout 120; if ($$LASTEXITCODE -ne 0) { exit $$LASTEXITCODE } }; docker info *> $$null; exit $$LASTEXITCODE"
 
 # compose build
-b: 
+b: docker-ready
 	docker compose -f compose.yml -f compose.dev.yml up --build
 
 # compose build hidden
-bh:
+bh: docker-ready
 	docker compose -f compose.yml -f compose.dev.yml up --build -d
 
 # build backend
-back-build:
-	docker compose -f compose.yml up -d --force-recreate backend
+build-back:
+	docker build --target production -t focusup-backend:test ./Backend/FocusUp
 
 # build frontend
-front-build:
+build-front: docker-ready
 	docker compose -f compose.yml up -d --force-recreate frontend
 
 # up
-u: 
+u: docker-ready
 	docker compose -f compose.dev.yml up
 
 # stop
-s:
+s: docker-ready
 	docker compose stop
 
 # down
-d: 
+d: docker-ready
 	docker compose down
 
 # down with volume
-dv:
+dv: docker-ready
 	docker compose down -v
 
 # restart
@@ -42,9 +46,15 @@ rh: dv bh
 test-front: utest-front itest-front
 
 utest-front:
-	cd ./Frontend && npm run test:unit
+	cd ./Frontend/focusUp && npm run test:unit -- --run
 
 itest-front:
 
+lint-front:
+	cd ./Frontend/focusUp && npx oxlint . && npx eslint .
+	
 utest-back:
 	cd ./Backend/FocusUp.Tests && dotnet test
+
+test-db:
+	powershell.exe -NoProfile -ExecutionPolicy Bypass -File Database/run-tests.ps1
