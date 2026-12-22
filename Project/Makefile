@@ -9,16 +9,16 @@ bh:
 	docker compose -f compose.yml -f compose.dev.yml up --build -d
 
 # build backend
-backend-build:
+back-build:
 	docker compose -f compose.yml up -d --force-recreate backend
 
 # build frontend
-frontend-build:
+front-build:
 	docker compose -f compose.yml up -d --force-recreate frontend
 
 # up
 u: 
-	docker compose up
+	docker compose -f compose.dev.yml up
 
 # stop
 s:
@@ -37,3 +37,14 @@ r: dv b
 
 # restart hidden
 rh: dv bh 
+
+ 
+test-front: utest-front itest-front
+
+utest-front:
+	cd ./Frontend && npm run test:unit
+
+itest-front:
+
+utest-back:
+	cd ./Backend/FocusUp.Tests && dotnet test
