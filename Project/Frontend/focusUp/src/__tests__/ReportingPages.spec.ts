@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import CreateTask from '@/components/ui/CreateTask.vue'
 import CurrentWeekStats from '@/components/ui/CurrentWeekStats.vue'
 import Loading from '@/components/ui/Loading.vue'
@@ -145,7 +145,15 @@ describe('Dashboard', () => {
 })
 
 describe('Statistik', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('lädt Vergleichszeiträume, berechnet Trends und übergibt Diagrammdaten', async () => {
+    // Das 91-Tage-Fenster beginnt am Montag, 5. Januar 2026.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-04-05T12:00:00'))
+
     const requests = mockHttp({
       ...historyRoutes,
       'GET /api/stats': ({ url }) =>
@@ -260,3 +268,4 @@ describe('Verlauf erledigter Tasks', () => {
     },
   )
 })
+
