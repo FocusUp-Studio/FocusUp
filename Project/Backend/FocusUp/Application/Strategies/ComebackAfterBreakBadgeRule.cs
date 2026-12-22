@@ -7,15 +7,18 @@ public class ComebackAfterBreakBadgeRule : IBadgeRule
 {
     private readonly BadgeRuleType _ruleType = BadgeRuleType.comeback_after_break;
 
-    public ComebackAfterBreakBadgeRule()
+    private readonly TimeProvider _timeProvider;
+
+    public ComebackAfterBreakBadgeRule(TimeProvider? timeProvider = null)
     {
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public bool IsUnlocked(BadgeContext context, Badge badge)
     {
         if(context.Stats.LastActiveAt == null) return false;
 
-        int gap = new DateTime().Day - context.Stats.LastActiveAt.Value.Day;
+        int gap = (_timeProvider.GetLocalNow().Date - context.Stats.LastActiveAt.Value.Date).Days;
         return gap >= badge.RuleValue;
     }
 
