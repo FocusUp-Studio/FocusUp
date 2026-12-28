@@ -17,59 +17,68 @@ export const useBadgeStore = defineStore('badge', () => {
   const badgeUnlockedData = ref<Badge[] | null>(null)
   const badgeLockedData = ref<Badge[] | null>(null)
 
-  async function allBadge(){
+  async function allBadge() {
     loading.value = true
     error.value = null
 
-    try{
+    try {
       const data = await getAllBadgesApi()
 
       badgeData.value = data.map((t) => ({
         ...t,
         createdAt: new Date(t.createdAt),
       }))
-    }
-    catch(e){
+    } catch (e) {
       error.value = getUserError(e)
     } finally {
       loading.value = false
     }
   }
 
-  async function badgeUnlocked(){
+  async function badgeUnlocked() {
     loading.value = true
     error.value = null
 
-    try{
+    try {
       badgeUnlockedData.value = await getUnlockedBadgesApi()
-    }catch(e){
+    } catch (e) {
       error.value = getUserError(e)
     } finally {
       loading.value = false
     }
   }
 
-  async function badgeLocked(){
+  async function badgeLocked() {
     loading.value = true
     error.value = null
 
-    try{
+    try {
       badgeLockedData.value = await getLockedBadgesApi()
-    }catch(e){
+    } catch (e) {
       error.value = getUserError(e)
     } finally {
       loading.value = false
     }
   }
 
-  async function badgeImgByName(name: string) : Promise<string | undefined> {
+  async function badgeImgByName(name: string): Promise<string | undefined> {
     const nameSlug = slug(name)
-    try{
+    try {
       return await getBadgeImgByIdApi(nameSlug)
-    }catch(e){
+    } catch (e) {
       error.value = getUserError(e)
     }
   }
 
-  return { allBadges: allBadge,loading,error,badgeData, badgeUnlocked, badgeUnlockedData, badgeLocked, badgeLockedData, badgeImgById: badgeImgByName}
+  return {
+    allBadges: allBadge,
+    loading,
+    error,
+    badgeData,
+    badgeUnlocked,
+    badgeUnlockedData,
+    badgeLocked,
+    badgeLockedData,
+    badgeImgById: badgeImgByName,
+  }
 })

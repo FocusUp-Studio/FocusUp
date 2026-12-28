@@ -21,17 +21,18 @@ const insights = computed<InsightType[]>(() => {
     })
   }
 
-  if(props.stats.tasksOpen > props.stats.tasksDone) {
+  if (props.stats.tasksOpen > props.stats.tasksDone) {
     result.push({
       title: 'Task-Stau',
       svg: 'fa-solid fa-triangle-exclamation',
       cardValue: `${props.stats.tasksOpen} Offen`,
-      description: 'Du hast mehr offene als erledigte Tasks. Versuche heute ein paar abzuschliessen.',
+      description:
+        'Du hast mehr offene als erledigte Tasks. Versuche heute ein paar abzuschliessen.',
       type: 'warning',
     })
   }
 
-  if(props.stats.totalXp > 1000){
+  if (props.stats.totalXp > 1000) {
     result.push({
       title: 'Guter Fortschritt',
       svg: 'fa-solid fa-chart-line',
@@ -41,17 +42,18 @@ const insights = computed<InsightType[]>(() => {
     })
   }
 
-  if(props.stats.tasksDone === 0){
+  if (props.stats.tasksDone === 0) {
     result.push({
       title: 'Der Start wartet',
       svg: '',
       cardValue: '',
-      description: 'Du hast noch keine Task abgeschlossen. Die erste erledigte Task bringt dich ins System.',
+      description:
+        'Du hast noch keine Task abgeschlossen. Die erste erledigte Task bringt dich ins System.',
       type: 'info',
     })
   }
 
-  if(props.stats.tasksDone >= 1){
+  if (props.stats.tasksDone >= 1) {
     result.push({
       title: 'Erster Fortschritt',
       svg: 'fa-regular fa-circle-play',
@@ -61,7 +63,7 @@ const insights = computed<InsightType[]>(() => {
     })
   }
 
-  if(props.stats.tasksDone >= 10){
+  if (props.stats.tasksDone >= 10) {
     result.push({
       title: 'Task-Maschine',
       svg: 'fa-solid fa-shoe-prints',
@@ -71,7 +73,7 @@ const insights = computed<InsightType[]>(() => {
     })
   }
 
-  if(props.stats.tasksDone > 0 && props.stats.tasksOpen === 0){
+  if (props.stats.tasksDone > 0 && props.stats.tasksOpen === 0) {
     result.push({
       title: 'Cleaner des Monats',
       svg: 'fa-solid fa-broom',
@@ -81,7 +83,7 @@ const insights = computed<InsightType[]>(() => {
     })
   }
 
-  if(props.stats.totalXp > 500){
+  if (props.stats.totalXp > 500) {
     result.push({
       title: 'XP-Sammler',
       svg: 'fa-solid fa-coins',
@@ -91,7 +93,7 @@ const insights = computed<InsightType[]>(() => {
     })
   }
 
-  if(props.stats.totalXp > 2000){
+  if (props.stats.totalXp > 2000) {
     result.push({
       title: 'Level-Grinder',
       svg: 'fa-solid fa-arrow-up-right-dots',
@@ -101,7 +103,7 @@ const insights = computed<InsightType[]>(() => {
     })
   }
 
-  if(props.stats.totalTimeMin > 60){
+  if (props.stats.totalTimeMin > 60) {
     result.push({
       title: 'Eine Stunde investiert',
       svg: 'fa-regular fa-clock',
@@ -111,7 +113,7 @@ const insights = computed<InsightType[]>(() => {
     })
   }
 
-  if(props.stats.totalTimeMin > 1000){
+  if (props.stats.totalTimeMin > 1000) {
     result.push({
       title: 'Deep Work Veteran',
       svg: 'fa-solid fa-brain',
@@ -121,7 +123,7 @@ const insights = computed<InsightType[]>(() => {
     })
   }
 
-  if(props.stats.streakCount >= 3){
+  if (props.stats.streakCount >= 3) {
     result.push({
       title: 'Konstanz aufgebaut',
       svg: 'fa-solid fa-fire',
@@ -131,7 +133,7 @@ const insights = computed<InsightType[]>(() => {
     })
   }
 
-  if(props.stats.streakCount === 0 && props.stats.bestStreak > 0){
+  if (props.stats.streakCount === 0 && props.stats.bestStreak > 0) {
     result.push({
       title: 'Wann kommt das Comeback',
       svg: 'fa-solid fa-rotate-left',
@@ -141,7 +143,7 @@ const insights = computed<InsightType[]>(() => {
     })
   }
 
-  if((props.stats.streakCount === props.stats.bestStreak) && props.stats.streakCount > 0){
+  if (props.stats.streakCount === props.stats.bestStreak && props.stats.streakCount > 0) {
     result.push({
       title: 'Beste Streak jemals!',
       svg: 'fa-solid fa-trophy',
@@ -151,12 +153,13 @@ const insights = computed<InsightType[]>(() => {
     })
   }
 
-  if(props.stats.tasksDone > 0 && props.stats.bestStreak > 0){
+  if (props.stats.tasksDone > 0 && props.stats.bestStreak > 0) {
     result.push({
       title: 'Potenzial verschenkt!',
       svg: 'fa-solid fa-battery-quarter',
       cardValue: '0 Streak',
-      description: 'Du hast schon Tasks erledigt, aber aktuell keine Streak. Eine Task heute könnte den Neustart bringen.',
+      description:
+        'Du hast schon Tasks erledigt, aber aktuell keine Streak. Eine Task heute könnte den Neustart bringen.',
       type: 'danger',
     })
   }
@@ -176,7 +179,7 @@ const insights = computed<InsightType[]>(() => {
       :description="insight.description"
       :svg="insight.svg"
       :type="insight.type"
-      >
+    >
     </InsightCard>
   </div>
 </template>

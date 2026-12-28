@@ -1,6 +1,5 @@
 using System.Reflection;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 
 namespace FocusUp.Infrastructure.Health;
@@ -74,11 +73,20 @@ public sealed class DeploymentReadiness
         using var doc = JsonDocument.Parse(File.ReadAllText(_metadataPath));
         var revision = doc.RootElement.GetProperty("revision").GetString();
         var versionValue = doc.RootElement.GetProperty("version").GetString();
-        if (revision is null || (revision != "development" && !Regex.IsMatch(revision, "^[0-9a-f]{40}$"))
-            || versionValue is null || !Regex.IsMatch(versionValue, "^[A-Za-z0-9.+-]{1,80}$"))
+        if (revision is null || !IsValidRevision(revision) || versionValue is null || !IsValidVersion(versionValue))
             throw new InvalidOperationException("Invalid build metadata.");
         return (revision, versionValue);
     }
+
+    // Baked identity is strictly ASCII with fixed maximum lengths. Checking
+    // directly avoids regex evaluation and rejects trailing newlines.
+    private static bool IsValidRevision(string revision) =>
+        revision == "development" || (revision.Length == 40 && revision.All(character =>
+            character is >= '0' and <= '9' or >= 'a' and <= 'f'));
+
+    private static bool IsValidVersion(string version) =>
+        version.Length is >= 1 and <= 80 && version.All(character =>
+            char.IsAsciiLetterOrDigit(character) || character is '.' or '+' or '-');
 
     private static IResult Unavailable() =>
         Results.Json(new { status = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable);

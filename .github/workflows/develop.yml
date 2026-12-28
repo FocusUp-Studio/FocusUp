@@ -69,6 +69,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -76,13 +77,30 @@ jobs:
           cache-dependency-path: Project/Frontend/focusUp/package-lock.json
       - run: npm ci
         working-directory: Project/Frontend/focusUp
-      - name: Run frontend tests
-        run: make test-front
-      - name: Run linting tests
+      - name: Check Prettier formatting (read-only)
+        run: make format-check-front
+      - name: Check ESLint and Oxlint (read-only)
         run: make lint-front
+      - name: Check Vue and E2E TypeScript
+        run: make type-check-front
       - name: Run build test
         working-directory: Project/Frontend/focusUp
         run: npm run build
+      - name: Run frontend tests with coverage
+        run: make test-front-coverage
+      - name: Enforce frontend coverage policy
+        env:
+          COVERAGE_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python3 -B -m unittest discover -s security/coverage -p 'test_*.py'
+          python3 -B security/coverage/coverage_gate.py frontend --report Frontend/focusUp/coverage/lcov.info --output Frontend/focusUp/coverage/gate.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: frontend-coverage
+          path: Project/Frontend/focusUp/coverage/
+          retention-days: 7
+          if-no-files-found: error
 
   e2e:
     runs-on: ubuntu-24.04
@@ -124,11 +142,37 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
-      - name: Run backend tests
-        run: make utest-back
+      - name: Check dotnet formatting (read-only)
+        run: make format-check-back
+      - name: Run backend tests with coverage
+        env:
+          VSTEST_ARTIFACTS_DIRECTORY: ${{ runner.temp }}/focusup-vstest-artifacts
+        run: |
+          mkdir -p "$VSTEST_ARTIFACTS_DIRECTORY"
+          make utest-back-coverage
+      - name: Enforce backend coverage policy
+        env:
+          COVERAGE_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t reports < <(find coverage/backend -type f -name coverage.opencover.xml)
+          if [[ ${#reports[@]} != 1 ]]; then
+            echo 'Expected exactly one OpenCover report.' >&2
+            exit 2
+          fi
+          python3 -B security/coverage/coverage_gate.py backend --report "${reports[0]}" --output coverage/backend/gate.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: backend-coverage
+          path: Project/coverage/backend/
+          retention-days: 7
+          if-no-files-found: error
       # Production container builds are performed once in container-security.
 
   database:

@@ -1,26 +1,29 @@
 <script lang="ts" setup>
-  const props = defineProps<{
-    title: string,
-    cardValue: string,
-    description: string,
-    svg: string,
-    type: string,
-  }>()
+const props = defineProps<{
+  title: string
+  cardValue: string
+  description: string
+  svg: string
+  type: string
+}>()
 </script>
 
 <template>
   <div :class="type" class="select-none base-element w-full">
     <div class="flex items-center justify-start gap-3">
-
       <!-- svg-->
-      <div class="svgEl flex items-center justify-center rounded-lg w-[35px] h-[35px] bg-[var(--primary-color-light)] border border-[var(--primary-color)] text-[var(--primary-color)]">
+      <div
+        class="svgEl flex items-center justify-center rounded-lg w-[35px] h-[35px] bg-[var(--primary-color-light)] border border-[var(--primary-color)] text-[var(--primary-color)]"
+      >
         <i :class="props.svg"></i>
       </div>
 
       <!-- title and value-->
       <div class="flex flex-col items-start justify-center">
-        <span class="title uppercase text-[var(--text-color-light)] text-xs font-semibold">{{ props.title }}</span>
-        <span class="font-semibold text-lg">{{ props.cardValue}}</span>
+        <span class="title uppercase text-[var(--text-color-light)] text-xs font-semibold">{{
+          props.title
+        }}</span>
+        <span class="font-semibold text-lg">{{ props.cardValue }}</span>
       </div>
     </div>
 
@@ -52,18 +55,28 @@
   --insight-color: var(--secondary-color);
 }
 
-.success, .warning, .danger, .info {
+.success,
+.warning,
+.danger,
+.info {
   border-color: color-mix(in srgb, var(--insight-color) 40%, var(--border-color));
   background-color: color-mix(in srgb, var(--insight-color) 8%, var(--surface-color));
 }
 
-.success:hover, .warning:hover, .danger:hover, .info:hover {
+.success:hover,
+.warning:hover,
+.danger:hover,
+.info:hover {
   border-color: var(--insight-color);
 }
 
 .svgEl {
   border-color: var(--insight-color, var(--primary-color));
-  background-color: color-mix(in srgb, var(--insight-color, var(--primary-color)) 12%, var(--surface-color));
+  background-color: color-mix(
+    in srgb,
+    var(--insight-color, var(--primary-color)) 12%,
+    var(--surface-color)
+  );
   color: var(--insight-color, var(--primary-color));
 }
 </style>

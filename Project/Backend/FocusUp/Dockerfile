@@ -2,7 +2,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS base
 
 WORKDIR /app
 
-COPY FocusUp.csproj ./
+COPY FocusUp.csproj Directory.Build.props ./
 RUN dotnet restore
 
 COPY Program.cs ./

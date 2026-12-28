@@ -1,6 +1,14 @@
 <script lang="ts" setup>
 import { getUserError } from '@/utils/userError'
-import { EMAIL_MAX, NEW_PASSWORD_MIN, NEW_PASSWORD_MAX, USERNAME_MAX, passwordLengthMessage, validEmail, validNewPassword } from '@/utils/authValidation'
+import {
+  EMAIL_MAX,
+  NEW_PASSWORD_MIN,
+  NEW_PASSWORD_MAX,
+  USERNAME_MAX,
+  passwordLengthMessage,
+  validEmail,
+  validNewPassword,
+} from '@/utils/authValidation'
 import Logo from '@/components/ui/Logo.vue'
 import { onMounted, ref } from 'vue'
 import { useAuthStore } from '@/stores/authStore.ts'

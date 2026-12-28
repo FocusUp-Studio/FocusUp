@@ -119,9 +119,7 @@ describe('Registrierung', () => {
     await fillRegistration(page)
     await submit(page)
 
-    expect(page.text()).toContain(
-      registrationFailureMessage,
-    )
+    expect(page.text()).toContain(registrationFailureMessage)
     expect(router.currentRoute.value.path).toBe('/register')
   })
 })
@@ -170,19 +168,22 @@ describe('Passwort vergessen', () => {
 })
 
 describe('Passwort zurücksetzen', () => {
-  it.each(['?token=', '#token='])('sendet den %s Token als JSON, entfernt ihn aber aus der URL', async delimiter => {
-    const requests = mockHttp({ 'POST /api/Auth/reset-password': () => noContent() })
-    const page = await openPage('/reset-password' + delimiter + resetToken)
-    expect(router.currentRoute.value.fullPath).toBe('/reset-password')
-    await fillReset(page)
-    await submit(page)
+  it.each(['?token=', '#token='])(
+    'sendet den %s Token als JSON, entfernt ihn aber aus der URL',
+    async (delimiter) => {
+      const requests = mockHttp({ 'POST /api/Auth/reset-password': () => noContent() })
+      const page = await openPage('/reset-password' + delimiter + resetToken)
+      expect(router.currentRoute.value.fullPath).toBe('/reset-password')
+      await fillReset(page)
+      await submit(page)
 
-    expect(requests('POST', '/api/Auth/reset-password').map((request) => request.body)).toEqual([
-      { token: resetToken, newPassword: password },
-    ])
-    expect(page.text()).toContain('Das Passwort konnte erfolgreich geändert werden.')
-    expect(page.find('a[href="/login"]').exists()).toBe(true)
-  })
+      expect(requests('POST', '/api/Auth/reset-password').map((request) => request.body)).toEqual([
+        { token: resetToken, newPassword: password },
+      ])
+      expect(page.text()).toContain('Das Passwort konnte erfolgreich geändert werden.')
+      expect(page.find('a[href="/login"]').exists()).toBe(true)
+    },
+  )
 
   it('sendet bei abweichender Bestätigung keine Anfrage', async () => {
     const page = await openPage('/reset-password#token=' + resetToken)
@@ -203,15 +204,17 @@ describe('Passwort zurücksetzen', () => {
     expect(requests('POST', '/api/Auth/reset-password')).toHaveLength(0)
   })
 
-  it.each(['/reset-password', '/reset-password?token=a&token=b', '/reset-password?token=' + resetToken + '#token=' + resetToken, '/reset-password#token=' + resetToken + '&token=' + resetToken])(
-    'verhindert das Absenden ohne eindeutigen Token bei %s',
-    async (path) => {
-      const page = await openPage(path)
-      await fillReset(page)
-      await submit(page)
-      expect(page.text()).toContain('Der Link ist ungültig oder abgelaufen.')
-    },
-  )
+  it.each([
+    '/reset-password',
+    '/reset-password?token=a&token=b',
+    '/reset-password?token=' + resetToken + '#token=' + resetToken,
+    '/reset-password#token=' + resetToken + '&token=' + resetToken,
+  ])('verhindert das Absenden ohne eindeutigen Token bei %s', async (path) => {
+    const page = await openPage(path)
+    await fillReset(page)
+    await submit(page)
+    expect(page.text()).toContain('Der Link ist ungültig oder abgelaufen.')
+  })
 
   it('zeigt bei abgelaufenem Link nur die lesbare Meldung aus der API', async () => {
     mockHttp({

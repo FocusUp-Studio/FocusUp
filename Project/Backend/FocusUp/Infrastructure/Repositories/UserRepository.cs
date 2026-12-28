@@ -21,7 +21,7 @@ namespace FocusUp.Infrastructure.Repositories
 
             using var reader = cmd.ExecuteReader();
 
-            if(!reader.Read())
+            if (!reader.Read())
                 return null;
             return MapToUser(reader);
         }
@@ -169,7 +169,7 @@ namespace FocusUp.Infrastructure.Repositories
             userParameter.Value = userId;
             cmd.Parameters.Add(userParameter);
 
-            if(cmd.ExecuteNonQuery() != 1)
+            if (cmd.ExecuteNonQuery() != 1)
             {
                 throw new InvalidOperationException("Benutzer konnte nicht geändert werden.");
             }

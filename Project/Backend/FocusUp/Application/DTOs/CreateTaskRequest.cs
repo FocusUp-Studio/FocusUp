@@ -13,7 +13,7 @@ namespace FocusUp.Application.DTOs
         public string Difficulty { get; set; } = string.Empty;
         [Range(0, 10080)]
         public int DurationMin { get; set; } = 0;
-        public int? CategoryId { get; set; } = null ;
+        public int? CategoryId { get; set; } = null;
         public DateTime? DueDate { get; set; } = null;
     }
 }

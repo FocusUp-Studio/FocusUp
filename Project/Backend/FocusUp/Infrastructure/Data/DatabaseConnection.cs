@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 
 public class DatabaseConnection
 {
-    private static DatabaseConnection _instance;
+    private static DatabaseConnection? _instance;
     private string _connectionString;
     private SqliteConnection _connection;
 
@@ -25,7 +25,7 @@ public class DatabaseConnection
     public void Close() => _connection.Close();
 
     public SqliteConnection GetConnection()
-    {   
+    {
         Open();
         return _connection;
     }

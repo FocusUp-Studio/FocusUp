@@ -21,7 +21,8 @@ namespace FocusUp.Application.Services
 
         public List<Task> GetTaskByUserId(int userId) => _taskRepository.GetAllByUserId(userId);
 
-        public int CreateTask(Task task) {
+        public int CreateTask(Task task)
+        {
             ValidateCategoryOwnership(task);
 
             var userStats = _userStatsRepository.GetByUserId(task.UserId) ?? throw new UserStatsNotFoundException(task.UserId);
@@ -30,7 +31,7 @@ namespace FocusUp.Application.Services
 
             return _taskRepository.Insert(task);
         }
-        
+
 
         public void UpdateTask(Task task)
         {
@@ -50,7 +51,8 @@ namespace FocusUp.Application.Services
                 throw new UnauthorizedAccessException("Category belongs to another user.");
         }
 
-        public void DeleteTask(int id) {
+        public void DeleteTask(int id)
+        {
 
             var task = GetTaskById(id) ?? throw new TaskNotFoundException(id);
 
@@ -59,7 +61,7 @@ namespace FocusUp.Application.Services
             _userStatsRepository.UpdateTaskCounters(userStats.UserId, userStats.TasksDone, userStats.TasksOpen);
 
             _taskRepository.Delete(id);
-        } 
+        }
 
         public List<Task> GetOpenTasksByUserId(int userId) => _taskRepository.GetOpenByUserId(userId);
 

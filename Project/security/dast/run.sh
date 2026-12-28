@@ -44,7 +44,7 @@ chmod 0777 "$scan_output"
 
 # Build the existing E2EHost without copying local, untracked configuration.
 # Runtime traffic is isolated; the build step may fetch public NuGet packages.
-git -C "$project/.." archive HEAD Project/Backend/FocusUp Project/Backend/FocusUp.E2EHost Project/Database \
+git -C "$project/.." archive HEAD Project/Backend/Directory.Build.props Project/Backend/FocusUp Project/Backend/FocusUp.E2EHost Project/Database \
     | tar -x -C "$scratch"
 docker build --pull --tag "$image" --file "$here/Dockerfile.api" "$scratch/Project"
 docker pull "$nginx_image"

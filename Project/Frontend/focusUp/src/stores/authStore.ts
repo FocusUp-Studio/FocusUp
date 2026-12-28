@@ -4,7 +4,14 @@ import { useCategoryStore } from '@/stores/categoryStore'
 import { useStatsStore } from '@/stores/statsStore'
 import { useBadgeStore } from '@/stores/badgeStore'
 import {
-  deleteUserApi, ForgotPasswordApi, loginApi, logoutApi, meApi, RefreshApi, registerApi, ResetPasswordApi,
+  deleteUserApi,
+  ForgotPasswordApi,
+  loginApi,
+  logoutApi,
+  meApi,
+  RefreshApi,
+  registerApi,
+  ResetPasswordApi,
 } from '@/api/auth.api.ts'
 import { computed, onScopeDispose, ref } from 'vue'
 import type { User } from '@/types/user.ts'
@@ -17,7 +24,11 @@ import type { ForgotPasswortRequest } from '@/types/forgotPasswortRequest.ts'
 export const SESSION_HINT = 'focusup-session'
 
 function readHint(key: string): string | null {
-  try { return localStorage.getItem(key) } catch { return null }
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
 }
 
 function writeHint(key: string, value: string | null) {
@@ -54,7 +65,10 @@ export const useAuthStore = defineStore('auth', () => {
     const result = cookieQueue.then(() =>
       navigator.locks ? navigator.locks.request('focusup-auth-cookie', action) : action(),
     )
-    cookieQueue = result.then(() => undefined, () => undefined)
+    cookieQueue = result.then(
+      () => undefined,
+      () => undefined,
+    )
     return result
   }
 
@@ -64,8 +78,20 @@ export const useAuthStore = defineStore('auth', () => {
     if (userId !== undefined) writeHint(`checkedTasks_${userId}`, null)
     useTaskStore().$patch({ allTasksData: null, loading: false, error: null })
     useCategoryStore().$patch({ categoriesData: null, loading: false, error: null })
-    useStatsStore().$patch({ dashboardData: null, statsData: null, productivityData: null, loading: false, error: null })
-    useBadgeStore().$patch({ badgeData: null, badgeUnlockedData: null, badgeLockedData: null, loading: false, error: null })
+    useStatsStore().$patch({
+      dashboardData: null,
+      statsData: null,
+      productivityData: null,
+      loading: false,
+      error: null,
+    })
+    useBadgeStore().$patch({
+      badgeData: null,
+      badgeUnlockedData: null,
+      badgeLockedData: null,
+      loading: false,
+      error: null,
+    })
     userData.value = null
     token.value = null
     loading.value = false
@@ -180,15 +206,17 @@ export const useAuthStore = defineStore('auth', () => {
       if (!res?.newAccessToken) throw new Error('Ungültige Antwort bei der Token-Erneuerung.')
       token.value = res.newAccessToken
       writeHint(SESSION_HINT, '1')
-    }).catch(async (e: unknown) => {
-      if (version !== sessionVersion.value) throw e
-      if (hadSession) await logout()
-      else clearSession()
-      error.value = getUserError(e)
-      throw e
-    }).finally(() => {
-      if (pendingRefresh?.promise === promise) pendingRefresh = undefined
     })
+      .catch(async (e: unknown) => {
+        if (version !== sessionVersion.value) throw e
+        if (hadSession) await logout()
+        else clearSession()
+        error.value = getUserError(e)
+        throw e
+      })
+      .finally(() => {
+        if (pendingRefresh?.promise === promise) pendingRefresh = undefined
+      })
     pendingRefresh = { version, promise }
     return promise
   }
@@ -226,7 +254,20 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   return {
-    sessionVersion, token, loading, error, login, me, user: userData, isAuth, register,
-    logout, deleteUser, refresh, restoreSession, forgotPassword, resetPassword,
+    sessionVersion,
+    token,
+    loading,
+    error,
+    login,
+    me,
+    user: userData,
+    isAuth,
+    register,
+    logout,
+    deleteUser,
+    refresh,
+    restoreSession,
+    forgotPassword,
+    resetPassword,
   }
 })
