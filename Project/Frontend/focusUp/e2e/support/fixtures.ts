@@ -11,7 +11,11 @@ export interface Account {
 
 export async function register(request: APIRequestContext): Promise<Account> {
   const username = 'e2e_' + randomUUID().replaceAll('-', '').slice(0, 14)
-  const account = { username, email: username + '@example.test', password: 'E2e-Password123!' }
+  const account = {
+    username,
+    email: username + '@example.test',
+    password: 'E2e-' + randomUUID() + '!aA1',
+  }
   const result = await request.post('/api/Auth/register', { data: account })
   expect(result.status(), await result.text()).toBe(201)
   return account
@@ -40,7 +44,7 @@ export const test = base.extend<{ account: Account }>({
       await page.context().addInitScript(() => {
         document.addEventListener('securitypolicyviolation', (event) => {
           const report = (
-            window as unknown as { recordCspViolation: (directive: string) => Promise<void> }
+            globalThis as unknown as { recordCspViolation: (directive: string) => Promise<void> }
           ).recordCspViolation
           void report(event.violatedDirective)
         })
@@ -67,7 +71,7 @@ export const test = base.extend<{ account: Account }>({
     expect(violations, 'Unexpected production CSP violations').toEqual([])
   },
 })
-export { expect }
+export { expect } from '@playwright/test'
 
 export async function login(page: Page, account: Account) {
   if (!page.url().endsWith('/login')) await page.goto('/login')
@@ -144,7 +148,7 @@ export async function finishRewards(
     await expect(page.getByText('Streak verlängert!', { exact: true })).toBeVisible()
     await next.click()
   }
-  for (let index = 0; index < results.length; index++) await next.click()
+  for (const _result of results) await next.click()
   await expect(page.getByText('Level Belohnung', { exact: true })).toBeVisible()
   if (expectedLevel)
     await expect(page.getByText(`Level ${expectedLevel}`, { exact: true })).toBeVisible()
