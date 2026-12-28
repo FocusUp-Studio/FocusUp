@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { useStatsStore } from '@/stores/statsStore'
 import StatsCard from '@/components/ui/StatsCard.vue'
 import Loading from '@/components/ui/Loading.vue'
 import { button, charts, json, mockHttp, openPage, productivity } from './testSupport'
@@ -33,6 +34,55 @@ describe('Asynchrone Daten und Teilausfälle', () => {
     await flushPromises()
     expect(charts(page)[0]?.series[0].data).toEqual([90])
   }, 15000)
+
+  it('zeigt einen neutralen Fehler für den aktuellen Zeitraum und erholt sich nach Auswahl eines anderen', async () => {
+    const server = scenario()
+    mockHttp({
+      ...server.routes,
+      'GET /api/stats/productivity': ({ url }) =>
+        url.searchParams.get('rangeInDays') === '30'
+          ? json({ message: 'Interne sensible Fehlerdetails' }, 503)
+          : json([productivity({ xpGained: 21 })]),
+    })
+    const page = await openPage('/dashboard', true, true)
+    await button(page, '1M').trigger('click')
+    await flushPromises()
+    expect(page.get('[role="alert"]').text()).toBe(
+      'Die Produktivitätsdaten konnten nicht geladen werden.',
+    )
+    expect(page.text()).not.toContain('Interne sensible Fehlerdetails')
+    expect(charts(page)[0]?.series[0].data).toBeUndefined()
+
+    await button(page, '3M').trigger('click')
+    await flushPromises()
+    expect(page.find('[role="alert"]').exists()).toBe(false)
+    expect(charts(page)[0]?.series[0].data).toEqual([21])
+  })
+
+  it('ignoriert eine abgelehnte ältere Anfrage und behandelt eine aktuelle Promise-Ablehnung', async () => {
+    const server = scenario()
+    mockHttp(server.routes)
+    const page = await openPage('/dashboard', true, true)
+    let rejectStale!: (reason: Error) => void
+    const stale = new Promise<ReturnType<typeof productivity>[]>((_resolve, reject) => {
+      rejectStale = reject
+    })
+    const spy = vi.spyOn(useStatsStore(), 'productivity').mockReturnValueOnce(stale)
+    await button(page, '1M').trigger('click')
+    await button(page, '3M').trigger('click')
+    await flushPromises()
+    rejectStale(new Error('Veraltete Antwort'))
+    await flushPromises()
+    expect(page.find('[role="alert"]').exists()).toBe(false)
+
+    spy.mockRejectedValueOnce(new Error('Interne Promise-Ablehnung'))
+    await button(page, '14T').trigger('click')
+    await flushPromises()
+    expect(page.get('[role="alert"]').text()).toBe(
+      'Die Produktivitätsdaten konnten nicht geladen werden.',
+    )
+    expect(page.text()).not.toContain('Interne Promise-Ablehnung')
+  })
 
   it('zeigt trotz fehlgeschlagener Heatmap Kennzahlen und andere Diagramme', async () => {
     const server = scenario()

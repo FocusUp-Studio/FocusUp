@@ -135,6 +135,13 @@ describe('Task-Filter', () => {
     ])
     await button(filter, 'Erweiterter Filter').trigger('click')
     const [from, to] = filter.findAll('input[type="date"]')
+    const labels = filter.findAll<HTMLLabelElement>('label.sr-only[for]')
+    expect(labels.map((label) => label.text())).toEqual(['Zeitraum von', 'Zeitraum bis'])
+    expect(labels.map((label) => label.element.htmlFor)).toEqual([
+      from!.attributes('id'),
+      to!.attributes('id'),
+    ])
+    expect(from!.attributes('id')).not.toBe(to!.attributes('id'))
     await from!.setValue('2026-01-05')
     await to!.setValue('2026-01-06')
     await button(filter, 'Anwenden').trigger('click')

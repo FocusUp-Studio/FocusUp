@@ -83,7 +83,9 @@ function collectPackageNotices(packagePath, license) {
     files.add(license.slice('SEE LICENSE IN '.length))
   }
   const notices = []
-  for (const file of [...files].sort()) {
+  // Explicit code-unit order is deterministic across locale/ICU versions and
+  // preserves the previous default string ordering.
+  for (const file of [...files].sort((left, right) => (left < right ? -1 : Number(left > right)))) {
     const path = resolve(packagePath, file)
     const content = readRegularFileWithin(path, packagePath)
     if (content !== null) notices.push(`--- ${basename(file)} ---\n${content}\n`)
