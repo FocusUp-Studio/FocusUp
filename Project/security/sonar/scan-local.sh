@@ -45,6 +45,9 @@ PY
 # is needed by Python or Node CLI coverage collection.
 env -u SONAR_TOKEN -u SONAR_ADMIN_TOKEN -u RAILWAY_TOKEN \
   bash Project/security/sonar/collect-utility-coverage.sh "$ARTIFACTS/utilities"
+# The validated exact test paths affect coverage only, never issue analysis.
+utility_test_exclusions=$(<"$ARTIFACTS/utilities/test-coverage-exclusions.txt")
+[[ -n "$utility_test_exclusions" ]] || { echo 'Missing utility test coverage scope.' >&2; exit 2; }
 # The source root includes .NET and Vue/TypeScript; do NOT use the JS scanner alone.
 REVISION=$(git rev-parse HEAD)
 VERSION=$(node -p "require('./Project/Frontend/focusUp/package.json').version")
@@ -57,7 +60,7 @@ dotnet-sonarscanner begin \
   /d:sonar.python.coverage.reportPaths="$ARTIFACTS/utilities/python.xml" \
   /d:sonar.nodejs.executable="$(command -v node)" \
   /d:sonar.exclusions='**/node_modules/**,**/dist/**,Project/Frontend/focusUp/coverage/**,Project/coverage/**,**/bin/**,**/obj/**,**/test-results/**,**/playwright-report/**' \
-  /d:sonar.coverage.exclusions='**/__tests__/**,**/e2e/**,**/FocusUp.Tests/**,**/FocusUp.E2EHost/**,**/*.spec.ts,**/*.test.ts' \
+  /d:sonar.coverage.exclusions="**/__tests__/**,**/e2e/**,**/FocusUp.Tests/**,**/FocusUp.E2EHost/**,**/*.spec.ts,**/*.test.ts,$utility_test_exclusions" \
   /d:sonar.qualitygate.ignoreSmallChanges=false /d:sonar.qualitygate.wait=true
 # Run real backend tests with an OpenCover report; failure prevents scanner completion.
 dotnet test Project/Backend/FocusUp.Tests/FocusUp.Tests.csproj --configuration Release \
