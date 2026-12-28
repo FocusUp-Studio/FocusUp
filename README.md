@@ -15,6 +15,17 @@
 [Einführungsvideo (nicht auf Github anzeigbar! Downloaden zum ansehen.)](Documentation/Video/Preview_FocusUp.mp4)
 
 
+## Security & Quality
+
+FocusUp orientiert sich an **OWASP ASVS 5.0 Level 2** als Verifikationsziel. Eine vollständige Konformität wird erst nach dokumentierter Prüfung aller anwendbaren Anforderungen bestätigt.
+
+- [Sicherheitskonzept, Standards und verbleibende Abnahmepunkte](Documentation/Security/README.md)
+- [Verantwortlicher Umgang mit Schwachstellen](SECURITY.md)
+- CI: Gitleaks, CodeQL, Dependency Review, Trivy inkl. SBOM/Lizenzprüfung, isolierter OWASP-ZAP-Scan sowie Frontend-, Backend-, DB- und E2E-Tests.
+- Versionsvertrag: Frontend und Backend verwenden SemVer, geprüft durch `python3 Project/security/version/check_version.py`. Release-Tags müssen `v<Version>` entsprechen.
+
+Nur nach erfolgreichem Security- und Quality-Gate wird der bestehende Deployment-Job freigegeben. Eine produktive Freigabe erfordert zusätzlich die dokumentierte Betriebs- und Datenschutzabnahme; die Signierung von Kandidaten-Images ist nicht gleichbedeutend mit einem signaturverifizierten Railway-Deployment.
+
 ## Preview
 
 ![Landingpage](./Documentation/Diagram/Pages/landingpage.png)
