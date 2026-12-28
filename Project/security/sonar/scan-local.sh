@@ -20,13 +20,20 @@ export no_proxy="$NO_PROXY"
 command -v dotnet-sonarscanner >/dev/null || { echo 'Install the official SonarScanner for .NET first.' >&2; exit 1; }
 ARTIFACTS=$(mktemp -d "${TMPDIR:-/tmp}/focusup-sonar-XXXXXX")
 echo "Coverage artifacts: $ARTIFACTS"
+# Only the fixed stage label is written; logs and task metadata stay runner-private.
+mark_stage() {
+  if [[ -n ${SONAR_STAGE_FILE:-} ]]; then printf '%s\n' "$1" > "$SONAR_STAGE_FILE"; fi
+}
 # Install exactly the checked-in frontend lockfile; do not modify project dependency versions.
 (
   cd Project/Frontend/focusUp
+  mark_stage frontend-install
   npm ci --no-audit --no-fund
   # Requires the matching pinned @vitest/coverage-v8 in the checked-in lockfile.
+  mark_stage frontend-coverage
   npm exec --offline -- vitest run --maxWorkers=2 --coverage --coverage.reporter=lcov --coverage.reporter=text-summary --coverage.reportsDirectory="$ARTIFACTS/frontend"
 )
+mark_stage lcov-normalization
 python3 - "$ARTIFACTS" "$ROOT" <<'PY'
 import pathlib,sys
 art=pathlib.Path(sys.argv[1]); frontend=pathlib.Path(sys.argv[2])/'Project/Frontend/focusUp'
@@ -49,7 +56,18 @@ if [[ -n ${SONAR_USER_HOME:-} ]]; then
   mkdir -p "$SONAR_USER_HOME"
   cache_args=(/d:sonar.userHome="$SONAR_USER_HOME")
 fi
-dotnet-sonarscanner begin "${cache_args[@]}" \
+# Official metadata property makes task location explicit even if scanner defaults change.
+metadata_args=()
+if [[ -n ${SONAR_TASK_METADATA:-} ]]; then
+  metadata_args=(/d:sonar.scanner.metadataFilePath="$SONAR_TASK_METADATA")
+fi
+jre_args=()
+if [[ ${SONAR_USE_HOST_JDK:-} == 1 ]]; then
+  java -version >/dev/null 2>&1
+  jre_args=(/d:sonar.scanner.skipJreProvisioning=true)
+fi
+mark_stage scanner-begin
+dotnet-sonarscanner begin "${cache_args[@]}" "${metadata_args[@]}" "${jre_args[@]}" \
   /k:"$SONAR_PROJECT_KEY" /v:"$VERSION" \
   /d:sonar.host.url="$SONAR_HOST_URL" /d:sonar.token="$SONAR_TOKEN" \
   /d:sonar.projectBaseDir="$ROOT" /d:sonar.scm.revision="$REVISION" /d:sonar.scanner.scanAll=true \
@@ -64,8 +82,12 @@ settings=()
 if [[ -f Project/Backend/FocusUp.Tests/coverage.runsettings ]]; then
   settings=(--settings Project/Backend/FocusUp.Tests/coverage.runsettings)
 fi
+mark_stage backend-coverage
 dotnet test Project/Backend/FocusUp.Tests/FocusUp.Tests.csproj --configuration Release "${settings[@]}" \
   --collect:'XPlat Code Coverage' --results-directory "$ARTIFACTS/backend" \
   -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+mark_stage opencover-validation
 find "$ARTIFACTS/backend" -name coverage.opencover.xml -print -quit | grep -q .
+mark_stage scanner-end
 dotnet-sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+mark_stage completed

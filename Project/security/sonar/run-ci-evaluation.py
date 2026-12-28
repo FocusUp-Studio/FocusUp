@@ -59,6 +59,7 @@ class SonarHttpError(RuntimeError):
     def __init__(self, path: str, status: int):
         super().__init__(f'{path}: HTTP {status}')
         self.status = status
+        self.path = path
 
 
 def api(path: str, *, token: str | None = None, basic: str | None = None,
@@ -229,28 +230,107 @@ def paginated(path, field, token, **parameters):
     raise RuntimeError('Report exceeded the evaluation pagination safety bound')
 
 
-def export_reports(directory, admin_token, scanner_exit, revision):
-    # Verify the exact completed analysis, not a leftover project or failed scanner.
-    reports = list((ROOT / '.sonarqube').rglob('report-task.txt'))
-    if len(reports) != 1:
-        raise RuntimeError('Expected one scanner CE task report')
-    task = dict(line.split('=', 1) for line in reports[0].read_text().splitlines() if '=' in line)
-    task_id = identifier(task['ceTaskId'])
-    if task['projectKey'] != PROJECT:
-        raise RuntimeError('Unexpected scanner project')
+SCAN_STAGES = frozenset({'frontend-install', 'frontend-coverage', 'lcov-normalization',
+                         'scanner-begin', 'backend-coverage', 'opencover-validation',
+                         'scanner-end', 'completed'})
+# Export only fixed labels, counts and compiler codes—not matched lines or raw logs.
+LOG_MARKERS = {
+    'frontend-tests': r'\bTest Files\s+[0-9]+ passed',
+    'frontend-tests-failed': r'\bTest Files\s+[0-9]+ failed|FAIL\s+src/',
+    'lcov-analysis': r'Sensor JavaScript/TypeScript Coverage|Analysing .{0,500}lcov\.info',
+    'backend-tests-passed': r'Passed!\s*-\s*Failed:\s*0,\s*Passed:\s*[0-9]+',
+    'backend-tests-failed': r'Failed!\s*-\s*Failed:\s*[1-9][0-9]*|Test Run Aborted',
+    'opencover-analysis': r'Parsing the OpenCover report|Coverage Report Statistics:',
+    'scanner-begin-success': r'Pre-processing succeeded',
+    'scanner-begin-failed': r'Pre-processing failed',
+    'scanner-end-success': r'Post-processing succeeded',
+    'scanner-end-failed': r'Post-processing failed',
+    'analysis-uploaded': r'Analysis report uploaded|ANALYSIS SUCCESSFUL',
+    'scanner-engine-failed': r'scanner engine did not complete successfully|Error during SonarScanner Engine execution',
+    'gate-failed': r'QUALITY GATE STATUS: (?:FAILED|ERROR)|Quality Gate failed',
+    'authorization-error': r'Not authorized|Unauthorized|HTTP (?:401|403)|status code (?:401|403)',
+    'connection-error': r'Connection refused|Connection reset|Read timed out|RemoteDisconnected',
+    'jre-provision-error': r'JRE provisioning failed|Failed to get JRE|Unable to download JRE',
+    'git-pr-unsupported': r'pull request analysis.*(?:not supported|requires)|sonar\.pullrequest.*(?:not supported|requires)',
+    'no-dotnet-project': r'No projectinfo files were found|could not collect the required information about your projects',
+    'no-coverage': r'No coverage report can be found|No report imported, no coverage information',
+    'npm-error': r'npm (?:error|ERR!)',
+    'dependency-restore-error': r'Failed to restore|Unable to load the service index',
+}
+
+
+class EvaluationFailure(RuntimeError):
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+def scanner_diagnostics(stage_file: Path, log_file: Path, scanner_exit: int,
+                        metadata_file: Path) -> dict:
+    stage = stage_file.read_text().strip() if stage_file.is_file() else 'not-started'
+    if stage not in SCAN_STAGES:
+        stage = 'not-started' if stage == 'not-started' else 'unrecognized'
+    log = log_file.read_text(errors='replace') if log_file.is_file() else ''
+    markers = {label: len(re.findall(pattern, log, re.IGNORECASE)) for label, pattern in LOG_MARKERS.items()}
+    compiler_codes = sorted(set(re.findall(r'\berror\s+((?:CS|MSB|NU|NETSDK)[0-9]{3,5})\b', log)))[:50]
+    return {'stage': stage, 'scannerExit': scanner_exit,
+            'explicitTaskMetadataPresent': metadata_file.is_file(),
+            'markers': markers, 'compilerErrorCodes': compiler_codes}
+
+
+def read_task_metadata(metadata_file: Path) -> tuple[str, str]:
+    # The official scanner property writes to our dedicated private path. Older
+    # scanner variants may disregard it, so accept exactly one known default file.
+    if metadata_file.is_file():
+        report, location = metadata_file, 'explicit'
+    else:
+        reports = list((ROOT / '.sonarqube').rglob('report-task.txt'))
+        if len(reports) != 1:
+            raise EvaluationFailure('missing-task-metadata' if not reports else 'ambiguous-task-metadata')
+        report, location = reports[0], 'scanner-default'
+    text = report.read_text()
+    if len(text) > 8192:
+        raise EvaluationFailure('invalid-task-metadata')
+    values = dict(line.split('=', 1) for line in text.splitlines() if '=' in line)
+    task_id = values.get('ceTaskId', '')
+    if not re.fullmatch(r'[A-Za-z0-9_-]{1,150}', task_id):
+        raise EvaluationFailure('invalid-task-id')
+    if values.get('projectKey') != PROJECT or values.get('serverUrl', '').rstrip('/') != HOST:
+        raise EvaluationFailure('unexpected-task-project-or-server')
+    return task_id, location
+
+
+def completed_analysis(task_id: str, admin_token: str, revision: str) -> str:
     for _ in range(120):
         ce = api('/api/ce/task', token=admin_token, id=task_id)['task']
-        if ce['status'] == 'SUCCESS' and ce.get('componentKey') == PROJECT:
+        if ce.get('id') != task_id or ce.get('componentKey') != PROJECT:
+            raise EvaluationFailure('unexpected-compute-task-scope')
+        if ce['status'] == 'SUCCESS':
             break
         if ce['status'] in ('FAILED', 'CANCELED'):
-            raise RuntimeError('Sonar compute-engine task failed')
+            raise EvaluationFailure('compute-task-' + ce['status'].lower())
+        if ce['status'] not in ('PENDING', 'IN_PROGRESS'):
+            raise EvaluationFailure('unknown-compute-task-status')
         time.sleep(2)
     else:
-        raise RuntimeError('Sonar compute-engine task did not finish')
+        raise EvaluationFailure('compute-task-timeout')
+    analysis_id = identifier(ce['analysisId'])
+    # Do not claim the checkout revision until the local server confirms the
+    # exact completed analysis. There is only one private project/snapshot.
+    analyses = api('/api/project_analyses/search', token=admin_token, project=PROJECT, ps=10)['analyses']
+    matches = [x for x in analyses if x.get('key') == analysis_id]
+    if len(matches) != 1 or matches[0].get('revision') != revision:
+        raise EvaluationFailure('analysis-revision-not-confirmed')
+    return analysis_id
+
+
+def export_reports(directory, admin_token, scanner_exit, revision, metadata_file):
+    task_id, location = read_task_metadata(metadata_file)
+    analysis_id = completed_analysis(task_id, admin_token, revision)
     save(directory, 'analysis.json', {'revision': revision, 'taskStatus': 'SUCCESS',
-                                     'analysisId': identifier(ce['analysisId'])})
+                                     'analysisId': analysis_id, 'taskMetadataLocation': location})
     gate = sanitized_gate(api('/api/qualitygates/project_status', token=admin_token,
-                             analysisId=ce['analysisId']))
+                             analysisId=analysis_id))
     save(directory, 'quality-gate.json', gate)
     assessment = assess_gate(gate, scanner_exit)
     save(directory, 'evaluation-status.json', assessment)
@@ -339,21 +419,36 @@ def main():
         stage = 'coverage-and-scanner'
         with tempfile.TemporaryDirectory(prefix='focusup-sonar-private-', dir=runner_temp) as private:
             # Raw scanner output and all coverage reports are private to this runner and deleted.
+            stage_file = Path(private) / 'stage.txt'
+            metadata_file = Path(private) / 'report-task.txt'
             env = {**common, 'SONAR_TOKEN': analysis_token, 'TMPDIR': private,
-                   'SONAR_USER_HOME': str(Path(private) / 'cache')}
+                   'SONAR_USER_HOME': str(Path(private) / 'cache'),
+                   'SONAR_STAGE_FILE': str(stage_file), 'SONAR_TASK_METADATA': str(metadata_file),
+                   'SONAR_USE_HOST_JDK': '1'}
             log = Path(private) / 'scan.log'
             with log.open('w', encoding='utf-8') as output:
                 scanner = subprocess.run(['bash', 'Project/security/sonar/scan-local.sh'], cwd=ROOT,
                                          env=env, stdout=output, stderr=subprocess.STDOUT, check=False)
             # A nonzero scanner code can indicate a properly failed quality gate. Export first.
+            diagnostics = scanner_diagnostics(stage_file, log, scanner.returncode, metadata_file)
+            save(directory, 'scanner-diagnostics.json', diagnostics)
+            print(f'Local scanner stage={diagnostics["stage"]}, exit={scanner.returncode}, '
+                  f'task-metadata={diagnostics["explicitTaskMetadataPresent"]}')
             stage = 'compute-engine-and-report-export'
-            passed = export_reports(directory, admin_token, scanner.returncode, revision)
+            passed = export_reports(directory, admin_token, scanner.returncode, revision, metadata_file)
         return 0 if passed else 1
     except Exception as error:
         # Do not print raw exception text from subprocess or API response bodies.
-        save(directory, 'incomplete.json', {'revision': revision, 'passed': False,
-                                           'stage': stage, 'reason': type(error).__name__})
-        print(f'Local Sonar evaluation incomplete at {stage} ({type(error).__name__}); no passing result claimed.', file=sys.stderr)
+        failure = {'revision': revision, 'passed': False, 'stage': stage,
+                   'reason': type(error).__name__}
+        if isinstance(error, EvaluationFailure):
+            failure['code'] = error.code
+        if isinstance(error, SonarHttpError):
+            failure['httpStatus'] = error.status
+            failure['apiPath'] = error.path
+        save(directory, 'incomplete.json', failure)
+        code = failure.get('code', failure['reason'])
+        print(f'Local Sonar evaluation incomplete at {stage} ({code}); no passing result claimed.', file=sys.stderr)
         return 1
 
 
