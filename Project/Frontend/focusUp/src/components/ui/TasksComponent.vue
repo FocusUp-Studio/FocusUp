@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import Tag from '@/components/ui/Tag.vue'
 import { formatTime } from '@/utils/date.ts'
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 
 const props = defineProps<{
   taskTitle: string
@@ -36,6 +36,7 @@ const month = computed(() => {
   return Intl.DateTimeFormat('de-CH', { month: 'short' }).format(props.date)
 })
 // task finished logic
+const checkboxId = useId()
 const isChecked = ref<boolean>(props.completed || props.isChecked)
 
 function changeChecked() {
@@ -54,10 +55,12 @@ function changeChecked() {
     ></div>
 
     <div class="sm:hidden flex items-center justify-start gap-3 w-full">
-      <label class="inline container -translate-y-2.5">
+      <label :for="`${checkboxId}-mobile`" class="inline container -translate-y-2.5">
+        <span class="sr-only">{{ props.taskTitle }} auswählen</span>
         <input
           @click="changeChecked"
           type="checkbox"
+          :id="`${checkboxId}-mobile`"
           :checked="isChecked"
           :disabled="props.isCompleted"
         />
@@ -75,10 +78,12 @@ function changeChecked() {
       </div>
     </div>
 
-    <label class="hidden sm:inline container -translate-y-2.5">
+    <label :for="`${checkboxId}-desktop`" class="hidden sm:inline container -translate-y-2.5">
+      <span class="sr-only">{{ props.taskTitle }} auswählen</span>
       <input
         @click="changeChecked"
         type="checkbox"
+        :id="`${checkboxId}-desktop`"
         :checked="isChecked"
         :disabled="props.isCompleted"
       />
@@ -236,6 +241,7 @@ function changeChecked() {
 /* When the checkbox is checked, add a blue background */
 .container input:checked ~ .checkmark {
   background-color: var(--accent-color);
+  border: none;
 }
 
 /* Create the checkmark/indicator (hidden when not checked) */
@@ -248,10 +254,6 @@ function changeChecked() {
 /* Show the checkmark when checked */
 .container input:checked ~ .checkmark:after {
   display: block;
-}
-
-.container input:checked ~ .checkmark {
-  border: none;
 }
 
 /* Style the checkmark/indicator */
