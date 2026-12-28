@@ -7,7 +7,7 @@
 | Anforderung | Umsetzung im Sicherheits-PR | Noch nachzuweisen / Restgrenze |
 |---|---|---|
 | SQL Injection | Benutzereingaben, LIMIT- und Statuswerte werden als SQL-Parameter gebunden; dynamische Tabellennamen stammen aus intern festgelegten Repository-Namen. | Vollständiger SAST-Lauf, Review sämtlicher neuer Query-Pfade. |
-| XSS | Vue-Textausgabe statt `v-html` für Badge-SVGs; nur erlaubte Vektorpfade als DOM-Geometrie; Content Security Policy in Nginx/API; Zugriffs-Token nicht persistent im Browser. | Echte Produktionsheader und DAST; Inline-Styles für Vue/ECharts weiterhin nötig, keine ausführbaren Inline-Skripte. |
+| XSS | Vue-Textausgabe statt `v-html` für Badge-SVGs; nur erlaubte Vektorpfade als DOM-Geometrie; Content Security Policy in Nginx/API; Zugriffs-Token nicht persistent im Browser. | Produktiver Proxy-Check ausstehend; CSP verbietet Inline-Skripte und Inline-Styles, dynamische CSSOM-Updates bleiben möglich. |
 | CSRF | Auth-POSTs prüfen Browser-Origin und Cookie-Mutationen zusätzlich auf nicht safelisted Request-Header. Secure/HttpOnly/Host-only Refresh-Cookie; kein globaler Origin-Wildcard. | Browser- und Proxy-Abnahme, besonders Cross-Site-Cookie-Kompatibilität. |
 | CORS | Explizite HTTPS-Origin für den Webclient; HTTP-Loopback nur im Entwicklungs-/Testmodus; Credentials nur für erlaubte Origins, Methoden/Request-Header auf erforderliche Werte begrenzt. | Tatsächliche Railway-Konfiguration und Abgleich weiterer freigegebener Origins. |
 | Passwort-Hashing | ASP.NET Core Identity PasswordHasher, IdentityV3 / PBKDF2-HMAC-SHA512 mit 220’000 Iterationen und individuellem Salt. Eindeutige Legacy-BCrypt-Hashes nach erfolgreicher Anmeldung migrieren; Legacy-Passwörter mit mehr als 72 UTF-8-Bytes oder NUL-Zeichen via Reset. | Reale Migration mit Backup/Restore; vollständige Passwortblockliste, MFA und risikobasierte ASVS-Abnahme offen. |
@@ -62,9 +62,9 @@ Die zusätzlichen HTTP-Integrationstests befinden sich in [SecurityHardeningTest
 | Backend xUnit (inkl. neue HTTP-Security-Tests) | 195/195 bestanden |
 | SQLite Schema + Migrationen 001–005 + SQL-Fälle | 134/134 bestanden (isolierte SQLite-Datenbank) |
 | Frontend Vitest | 149/149 bestanden |
-| Playwright E2E | 15/15 bestanden, echtes Chromium und separater ASP.NET-/SQLite-Testhost, keine Produktion |
+| Playwright E2E | 16/16 bestanden (15 bestehende Abläufe + CSP-Negativtest), Chromium, gebautes Frontend mit Nginx-Headern und separater ASP.NET-/SQLite-Testhost |
 | Frontend Type Checking, Build, ESLint/Oxlint | erfolgreich |
-| Produktionsbundle-CSP-Browserprobe | Login, Renewal, Logout und lokale Assets mit den vorgesehenen Nginx-Headern und synthetischer API erfolgreich; keine CSP-Verletzung beobachtet |
+| Produktionsbundle-CSP-Browserprobe | Login, Renewal, Logout sowie Tasks, Kategorien, Belohnungen und Heatmap mit strikter CSP erfolgreich; absichtlich eingeschleustes CSS blockiert, gezielte CSSOM-Updates erlaubt |
 | Dependency-Prüfung (NuGet und npm, inklusive Dev) | 0 HIGH/CRITICAL; npm 4 MODERATE in Entwicklungsabhängigkeiten; produktive npm-Abhängigkeiten 0 gemeldete Findings |
 | Trivy Quellabhängigkeiten | Backend 0 Vulnerabilities, Frontend 0 HIGH/CRITICAL und 3 MEDIUM; keine verbotenen Lizenzen erkannt, unbekannte/einzelne Lizenzpflichten manuell klären |
 | Security-Pipeline-Tests | Actionlint vollständig grün; 9 SARIF-, 9 Container-, 9 DAST-Policy- und 5 SemVer-Tests grün; Gitleaks-Fixtures grün |

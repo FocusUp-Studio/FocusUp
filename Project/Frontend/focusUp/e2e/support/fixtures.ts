@@ -25,6 +25,20 @@ export async function accessToken(page: Page) {
 export const test = base.extend<{ account: Account }>({
   account: async ({ request }, use) => { await use(await register(request)) },
   page: async ({ page, baseURL }, use) => {
+    const violations: string[] = []
+    if (process.env.FOCUSUP_E2E_PRODUCTION === '1') {
+      // Capture browser-enforced CSP violations across reloads and tabs.
+      await page.context().exposeBinding('recordCspViolation', (_source, directive: string) => {
+        violations.push(directive)
+      })
+      await page.context().addInitScript(() => {
+        document.addEventListener('securitypolicyviolation', event => {
+          const report = (window as unknown as { recordCspViolation: (directive: string) => Promise<void> })
+            .recordCspViolation
+          void report(event.violatedDirective)
+        })
+      })
+    }
     page.on('response', async response => {
       const url = new URL(response.url())
       if (url.origin !== new URL(baseURL!).origin || response.request().method() !== 'POST' || !response.ok()) return
@@ -38,6 +52,7 @@ export const test = base.extend<{ account: Account }>({
     })
     await use(page)
     tokens.delete(page)
+    expect(violations, 'Unexpected production CSP violations').toEqual([])
   },
 })
 export { expect }
