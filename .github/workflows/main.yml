@@ -1,0 +1,53 @@
+name: main
+
+on: 
+  push: 
+    branches: [main]
+  pull_request: 
+    branches: [main]
+  workflow_dispatch: 
+
+permissions: 
+  contents: read
+  
+concurrency:
+  group: main - ${{ github.workflow }} - ${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  develop:
+    name: Run CI Pipeline
+    uses: ./.github/workflows/develop.yml
+    
+  deploy:
+    name: Deploy to Railway
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    
+    needs: [develop]
+
+    if: |
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+      github.event_name == 'workflow_dispatch')
+
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+    
+    environment: production
+    
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install Railway CLI
+        run: npm install -g @railway/cli
+
+      - name: Deploy Backend
+        run: railway redeploy --service focusup-api --yes
+
+      - name: Deploy Frontend
+        run: railway redeploy --service focusup-frontend --yes
