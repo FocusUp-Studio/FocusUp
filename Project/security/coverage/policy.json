@@ -1,0 +1,106 @@
+{
+  "frontend": {
+    "source_root": "Project/Frontend/focusUp/src",
+    "overall": {
+      "lines": 75,
+      "branches": 65
+    },
+    "critical": {
+      "lines": 95,
+      "branches": 90
+    },
+    "changed": {
+      "lines": 85,
+      "branches": 80
+    },
+    "critical_directories": [
+      "pages/Auth/",
+      "components/ui/CompleteTaskComponents/"
+    ],
+    "critical_files": [
+      "api/api.ts",
+      "api/auth.api.ts",
+      "api/task.api.ts",
+      "api/badge.api.ts",
+      "stores/authStore.ts",
+      "stores/taskStore.ts",
+      "stores/badgeStore.ts",
+      "router/index.ts",
+      "utils/authValidation.ts",
+      "utils/badgeIcon.ts",
+      "components/layout/NavAuth.vue",
+      "App.vue",
+      "pages/Tasks.vue",
+      "pages/Profile.vue",
+      "components/ui/DeleteUser.vue"
+    ]
+  },
+  "backend": {
+    "source_root": "Project/Backend/FocusUp",
+    "overall": {
+      "lines": 80,
+      "branches": 75
+    },
+    "critical": {
+      "lines": 95,
+      "branches": 90
+    },
+    "changed": {
+      "lines": 85,
+      "branches": 80
+    },
+    "critical_directories": [
+      "Application/Services/Auth/",
+      "Application/Strategies/"
+    ],
+    "critical_files": [
+      "Application/Services/PasswordResetService.cs",
+      "Application/Services/UserService.cs",
+      "Application/Services/XPService.cs",
+      "Application/Services/LevelService.cs",
+      "Application/Services/StreakService.cs",
+      "Application/Services/BadgeService.cs",
+      "Application/Services/TaskCompletionService.cs",
+      "Application/Services/TaskService.cs",
+      "Application/Services/XpEventService.cs",
+      "Application/Services/UserStatsService.cs",
+      "Application/Services/TaskLogService.cs",
+      "Application/Services/CategoryService.cs",
+      "Controllers/AuthController.cs",
+      "Controllers/TasksController.cs",
+      "Controllers/CategoriesController.cs",
+      "Controllers/BadgesController.cs",
+      "Controllers/DashboardController.cs",
+      "Controllers/StatsController.cs",
+      "Domain/Models/Task.cs",
+      "Domain/Models/UserStats.cs",
+      "Domain/Models/User.cs",
+      "Infrastructure/Repositories/PasswordResetTokenRepository.cs",
+      "Infrastructure/Repositories/UserRefreshTokenRepository.cs",
+      "Infrastructure/Repositories/TaskRepository.cs",
+      "Infrastructure/Repositories/UserRepository.cs",
+      "Infrastructure/Repositories/UserStatsRepository.cs",
+      "Infrastructure/Repositories/TaskLogRepository.cs",
+      "Infrastructure/Repositories/XPEventRepository.cs",
+      "Infrastructure/Repositories/BadgeRepository.cs",
+      "Infrastructure/Repositories/UserBadgeRepository.cs",
+      "Infrastructure/Queue/PasswordResetQueue.cs",
+      "Infrastructure/Workers/PasswordResetWorkers.cs",
+      "Program.cs"
+    ],
+    "unmeasurable_declarations": {
+      "Application/Interfaces/IEmailService.cs": "0eae8b166ccf55aa100bc5b439fa22b44dd2f8d777fab554e3be9073599b2eeb",
+      "Application/Strategies/Interfaces/IBadgeRule.cs": "28b7611ef452fb63cc1c649d178e015df59d66062fc423e0dd14803ccb5ba40f",
+      "Application/Strategies/Interfaces/ILevelStrategy.cs": "cd74818c8b552efb01898162de01b8968da20df1027864e13c7709631adf5cfe",
+      "Application/Strategies/Interfaces/IStreakRuleStrategy.cs": "cb64c8d8d715e59572b12cdc1f63429e4ddad19c4f2b02bfccd7deaa79018e54",
+      "Application/Strategies/Interfaces/IXpCalculationStrategy.cs": "27f157b272826cd989b70a912d020b980664ed8325860bacc3c888a491574e6e",
+      "Domain/Enums/BadgeRarity.cs": "75561a35fbdb1c9446878077014d5479808927152a14f5da7f0d1681b6ea4b95",
+      "Domain/Enums/BadgeRuleType.cs": "2a9058c5b8c959f01ea8c62afbedcb3be3f067784ed7d5396318fffec9852ebf",
+      "Domain/Enums/RewardReason.cs": "53ac7c963474a047fbc56307c283e6170476e7f08f6b3fde62372caf51522c4d",
+      "Domain/Enums/StatsRange.cs": "14dd6ebbbe1383a1c92acee9cbc47d8c9641806ce58457d34bd03fbd2acd1c57",
+      "Domain/Enums/TaskDifficultyType.cs": "6cb3bfad0a8cd2b3a4171eb44cf7a029855f206565c3cc13934f3c0dbeb24b6a",
+      "Domain/Enums/TaskStatus.cs": "ed6d79347ab450344e30df498a29d94ec1e64d40a3d4612c56eaed4e75abb2ce",
+      "Infrastructure/Repositories/IRepository.cs": "e05b2e1d17e20692c2d540e1070b43b415f8251d04369dd567233efa5e7c90ba"
+    }
+  }
+}

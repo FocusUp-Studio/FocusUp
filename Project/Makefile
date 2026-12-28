@@ -1,4 +1,4 @@
-.PHONY: b bh d dv r backend-build frontend-build docker-ready test-db
+.PHONY: b bh d dv r backend-build frontend-build docker-ready test-db test-front-coverage utest-back-coverage
 
 # check if docker desktop is active
 docker-ready:
@@ -45,6 +45,9 @@ rh: dv bh
 test-front:
 	cd ./Frontend/focusUp && npm run test:unit -- --run --maxWorkers=2
 
+test-front-coverage:
+	cd ./Frontend/focusUp && npm run test:coverage
+
 e2etest-front:
 	cd ./Frontend/focusUp && npm run test:e2e -- --headed
 
@@ -53,6 +56,9 @@ lint-front:
 	
 utest-back:
 	cd ./Backend/FocusUp.Tests && dotnet test
+
+utest-back-coverage:
+	cd ./Backend/FocusUp.Tests && dotnet test --settings coverage.runsettings --collect "XPlat Code Coverage" --results-directory ../../coverage/backend
 
 test-db:
 	powershell.exe -NoProfile -ExecutionPolicy Bypass -File Database/run-tests.ps1
