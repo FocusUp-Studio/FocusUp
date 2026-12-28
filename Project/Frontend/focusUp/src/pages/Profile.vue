@@ -248,18 +248,18 @@ onMounted(async () => {
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div class="flex items-start sm:items-center justify-start gap-4">
             <div
-              class="shrink-0 flex items-center justify-center w-[40px] h-[40px] rounded-lg bg-red-100 text-red-500"
+              class="shrink-0 flex items-center justify-center w-[40px] h-[40px] rounded-lg bg-red-100 text-red-700"
             >
               <i class="fa-solid fa-arrow-right-from-bracket"></i>
             </div>
             <div class="flex flex-col items-start justify-center gap-1">
-              <span class="font-semibold text-md text-md text-red-500">Konto verlassen</span>
+              <span class="font-semibold text-md text-md text-red-700">Konto verlassen</span>
               <span class="text-[var(--text-color-light)] text-sm"
               >Melde dich von diesem Konto ab.</span
               >
             </div>
           </div>
-          <div @click="logout" class="hover:bg-red-500 hover:text-white hover:border-red-500 text-red-500 w-full sm:w-fit transition duration-200 flex items-center justify-center border-2 border-red-300 bg-red-100 rounded-xl">
+          <div @click="logout" class="hover:bg-red-700 hover:text-white hover:border-red-500 text-red-700 w-full sm:w-fit transition duration-200 flex items-center justify-center border-2 border-red-300 bg-red-100 rounded-xl">
             <button class="w-full sm:w-auto px-4 py-2 text-sm font-semibold cursor-pointer">Logout</button>
           </div>
         </div>
@@ -269,12 +269,12 @@ onMounted(async () => {
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div class="flex items-start sm:items-center justify-start gap-4">
             <div
-              class="shrink-0 flex items-center justify-center w-[40px] h-[40px] rounded-lg bg-red-100 text-red-500"
+              class="shrink-0 flex items-center justify-center w-[40px] h-[40px] rounded-lg bg-red-100 text-red-700"
             >
               <i class="fa-solid fa-trash-can"></i>
             </div>
             <div class="flex flex-col items-start justify-center gap-1">
-              <span class="font-bold text-md text-red-500">Account löschen</span>
+              <span class="font-bold text-md text-red-700">Account löschen</span>
               <span class="text-[var(--text-color-light)] text-sm"
                 >Account wird dauerhaft gelöscht - kann nicht rückgängig gemacht werden!</span
               >
@@ -282,7 +282,7 @@ onMounted(async () => {
           </div>
           <div
             @click="isDeleteUserShown = true"
-            class="w-full sm:w-fit hover:bg-red-500 hover:text-white hover:border-red-500 text-red-500 transition duration-200 scale-animation-sm flex items-center justify-center border-2 border-red-300 rounded-xl bg-red-100"
+            class="w-full sm:w-fit hover:bg-red-700 hover:text-white hover:border-red-500 text-red-700 transition duration-200 scale-animation-sm flex items-center justify-center border-2 border-red-300 rounded-xl bg-red-100"
           >
             <button class="w-full sm:w-auto cursor-pointer px-4 py-2 text-sm font-semibold">
               Löschen

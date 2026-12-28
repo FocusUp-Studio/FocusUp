@@ -24,6 +24,7 @@ html.dark {
   --primary-color: #14B8A6;
   --primary-color-light: #12332F;
   --text-on-primary: #0F0F0F;
+  --text-on-brand: #0F172A;
 
   --secondary-color: #0EA5E9;
   --secondary-color-light: #142D3C;
@@ -188,3 +189,13 @@ button {
   opacity: 1;
 }
 
+
+/* Visible focus remains available to keyboard users regardless of theme. */
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--text-color);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

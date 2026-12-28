@@ -1,9 +1,9 @@
 
 :root{
-  --primary-color: #14B8A6;
+  --primary-color: #0F766E;
   --primary-color-light: #ebf8f7;
 
-  --secondary-color: #0EA5E9;
+  --secondary-color: #0369A1;
   --secondary-color-light: rgba(189, 234, 255, 0.63);
 
   --background-color: #F1F5F9;
@@ -11,17 +11,18 @@
 
   --text-color: #0F172A;
   --text-color-white: #FFFFFF;
-  --text-color-light: #94a0af;
+  --text-on-brand: #FFFFFF;
+  --text-color-light: #475569;
 
-  --accent-color: #84CC16;
+  --accent-color: #3F6212;
   --warning-color: #A16207;
-  --streak-color: #C2410C;
+  --streak-color: #9A3412;
 
   --border-color: var(--color-gray-200);
 
   --hover-light-color: var(--color-gray-100);
 
-  --error-color: #F44336;
+  --error-color: #B91C1C;
 
   --font-family: "Figtree Variable", sans-serif;
 }
