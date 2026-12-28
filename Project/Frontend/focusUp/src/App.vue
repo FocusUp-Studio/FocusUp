@@ -6,9 +6,9 @@ import router from '@/router'
 const auth = useAuthStore()
 watch(
   () => auth.isAuth,
-  (authenticated) => {
+  async (authenticated) => {
     if (!authenticated && router.currentRoute.value.meta.requiresAuth) {
-      void router.replace('/login')
+      await router.replace('/login')
     }
   },
 )
@@ -17,5 +17,3 @@ watch(
 <template>
   <RouterView></RouterView>
 </template>
-
-<style scoped></style>

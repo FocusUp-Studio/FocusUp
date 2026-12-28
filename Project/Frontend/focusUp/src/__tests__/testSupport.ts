@@ -175,8 +175,12 @@ beforeEach(() => {
   vi.stubGlobal(
     'IntersectionObserver',
     class {
-      observe() {}
-      disconnect() {}
+      observe() {
+        // jsdom has no layout; tests trigger visibility explicitly.
+      }
+      disconnect() {
+        // No native observer resources were allocated.
+      }
     },
   )
   mockHttp()

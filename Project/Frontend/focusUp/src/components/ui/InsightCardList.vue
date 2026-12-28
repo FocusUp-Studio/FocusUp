@@ -8,41 +8,41 @@ const props = defineProps<{
   stats: Stats
 }>()
 
-const insights = computed<InsightType[]>(() => {
+function primaryInsights(stats: Stats): InsightType[] {
   const result: InsightType[] = []
 
-  if (props.stats.bestStreak > 7) {
+  if (stats.bestStreak > 7) {
     result.push({
       title: 'Starke Streak',
       svg: 'fa-solid fa-fire',
-      cardValue: `${props.stats.streakCount} Tage`,
-      description: `Du hast bereits ${props.stats.streakCount} Tage in Folge gearbeitet.`,
+      cardValue: `${stats.streakCount} Tage`,
+      description: `Du hast bereits ${stats.streakCount} Tage in Folge gearbeitet.`,
       type: 'success',
     })
   }
 
-  if (props.stats.tasksOpen > props.stats.tasksDone) {
+  if (stats.tasksOpen > stats.tasksDone) {
     result.push({
       title: 'Task-Stau',
       svg: 'fa-solid fa-triangle-exclamation',
-      cardValue: `${props.stats.tasksOpen} Offen`,
+      cardValue: `${stats.tasksOpen} Offen`,
       description:
         'Du hast mehr offene als erledigte Tasks. Versuche heute ein paar abzuschliessen.',
       type: 'warning',
     })
   }
 
-  if (props.stats.totalXp > 1000) {
+  if (stats.totalXp > 1000) {
     result.push({
       title: 'Guter Fortschritt',
       svg: 'fa-solid fa-chart-line',
-      cardValue: `${props.stats.totalXp} XP`,
+      cardValue: `${stats.totalXp} XP`,
       description: 'Du hast schon über 1000 XP gesammelt.',
       type: 'info',
     })
   }
 
-  if (props.stats.tasksDone === 0) {
+  if (stats.tasksDone === 0) {
     result.push({
       title: 'Der Start wartet',
       svg: '',
@@ -53,27 +53,27 @@ const insights = computed<InsightType[]>(() => {
     })
   }
 
-  if (props.stats.tasksDone >= 1) {
+  if (stats.tasksDone >= 1) {
     result.push({
       title: 'Erster Fortschritt',
       svg: 'fa-regular fa-circle-play',
       cardValue: '0 Tasks',
-      description: `Du hast bereits ${props.stats.tasksDone} Tasks abgeschlossen. Dein Produktivitätslauf hat begonnen.`,
+      description: `Du hast bereits ${stats.tasksDone} Tasks abgeschlossen. Dein Produktivitätslauf hat begonnen.`,
       type: 'success',
     })
   }
 
-  if (props.stats.tasksDone >= 10) {
+  if (stats.tasksDone >= 10) {
     result.push({
       title: 'Task-Maschine',
       svg: 'fa-solid fa-shoe-prints',
-      cardValue: `${props.stats.tasksDone} erledigt`,
-      description: `Mit ${props.stats.tasksDone} erledigten Tasks zeigst du starke Konstanz.`,
+      cardValue: `${stats.tasksDone} erledigt`,
+      description: `Mit ${stats.tasksDone} erledigten Tasks zeigst du starke Konstanz.`,
       type: 'success',
     })
   }
 
-  if (props.stats.tasksDone > 0 && props.stats.tasksOpen === 0) {
+  if (stats.tasksDone > 0 && stats.tasksOpen === 0) {
     result.push({
       title: 'Cleaner des Monats',
       svg: 'fa-solid fa-broom',
@@ -83,77 +83,82 @@ const insights = computed<InsightType[]>(() => {
     })
   }
 
-  if (props.stats.totalXp > 500) {
+  return result
+}
+
+function additionalInsights(stats: Stats): InsightType[] {
+  const result: InsightType[] = []
+  if (stats.totalXp > 500) {
     result.push({
       title: 'XP-Sammler',
       svg: 'fa-solid fa-coins',
-      cardValue: `${props.stats.totalXp} XP`,
-      description: `Du hast bereits ${props.stats.totalXp} XP gesammelt. Dein Fortschritt ist klar sichtbar.`,
+      cardValue: `${stats.totalXp} XP`,
+      description: `Du hast bereits ${stats.totalXp} XP gesammelt. Dein Fortschritt ist klar sichtbar.`,
       type: 'success',
     })
   }
 
-  if (props.stats.totalXp > 2000) {
+  if (stats.totalXp > 2000) {
     result.push({
       title: 'Level-Grinder',
       svg: 'fa-solid fa-arrow-up-right-dots',
-      cardValue: `${props.stats.totalXp} XP`,
-      description: `${props.stats.totalXp} XP zeigen, dass du langfristig aktiv bist.`,
+      cardValue: `${stats.totalXp} XP`,
+      description: `${stats.totalXp} XP zeigen, dass du langfristig aktiv bist.`,
       type: 'success',
     })
   }
 
-  if (props.stats.totalTimeMin > 60) {
+  if (stats.totalTimeMin > 60) {
     result.push({
       title: 'Eine Stunde investiert',
       svg: 'fa-regular fa-clock',
-      cardValue: `${Math.round(props.stats.totalTimeMin / 60)} h`,
-      description: `Du hast bereits ${Math.round(props.stats.totalTimeMin / 60)} Stunden produktive Zeit gesammelt.`,
+      cardValue: `${Math.round(stats.totalTimeMin / 60)} h`,
+      description: `Du hast bereits ${Math.round(stats.totalTimeMin / 60)} Stunden produktive Zeit gesammelt.`,
       type: 'success',
     })
   }
 
-  if (props.stats.totalTimeMin > 1000) {
+  if (stats.totalTimeMin > 1000) {
     result.push({
       title: 'Deep Work Veteran',
       svg: 'fa-solid fa-brain',
-      cardValue: `${Math.round(props.stats.totalTimeMin / 60)} h`,
-      description: `Über ${Math.round(props.stats.totalTimeMin / 60)} Stunden Fokuszeit sind ein starkes Zeichen für Disziplin.`,
+      cardValue: `${Math.round(stats.totalTimeMin / 60)} h`,
+      description: `Über ${Math.round(stats.totalTimeMin / 60)} Stunden Fokuszeit sind ein starkes Zeichen für Disziplin.`,
       type: 'success',
     })
   }
 
-  if (props.stats.streakCount >= 3) {
+  if (stats.streakCount >= 3) {
     result.push({
       title: 'Konstanz aufgebaut',
       svg: 'fa-solid fa-fire',
-      cardValue: `${props.stats.streakCount} Tage`,
-      description: `Du bist seit ${props.stats.streakCount} Tagen aktiv. Genau so entsteht Routine.`,
+      cardValue: `${stats.streakCount} Tage`,
+      description: `Du bist seit ${stats.streakCount} Tagen aktiv. Genau so entsteht Routine.`,
       type: 'success',
     })
   }
 
-  if (props.stats.streakCount === 0 && props.stats.bestStreak > 0) {
+  if (stats.streakCount === 0 && stats.bestStreak > 0) {
     result.push({
       title: 'Wann kommt das Comeback',
       svg: 'fa-solid fa-rotate-left',
-      cardValue: `${props.stats.bestStreak} Rekord`,
-      description: `Deine beste Streak war ${props.stats.bestStreak} Tage. Du kannst sie wieder aufbauen.`,
+      cardValue: `${stats.bestStreak} Rekord`,
+      description: `Deine beste Streak war ${stats.bestStreak} Tage. Du kannst sie wieder aufbauen.`,
       type: 'warning',
     })
   }
 
-  if (props.stats.streakCount === props.stats.bestStreak && props.stats.streakCount > 0) {
+  if (stats.streakCount === stats.bestStreak && stats.streakCount > 0) {
     result.push({
       title: 'Beste Streak jemals!',
       svg: 'fa-solid fa-trophy',
-      cardValue: `${props.stats.bestStreak} Tage`,
-      description: `Deine aktuelle Streak ist gleichzeitig dein Rekord: ${props.stats.bestStreak} Tage.`,
+      cardValue: `${stats.bestStreak} Tage`,
+      description: `Deine aktuelle Streak ist gleichzeitig dein Rekord: ${stats.bestStreak} Tage.`,
       type: 'success',
     })
   }
 
-  if (props.stats.tasksDone > 0 && props.stats.bestStreak > 0) {
+  if (stats.tasksDone > 0 && stats.bestStreak > 0) {
     result.push({
       title: 'Potenzial verschenkt!',
       svg: 'fa-solid fa-battery-quarter',
@@ -165,7 +170,12 @@ const insights = computed<InsightType[]>(() => {
   }
 
   return result
-})
+}
+
+const insights = computed(() => [
+  ...primaryInsights(props.stats),
+  ...additionalInsights(props.stats),
+])
 </script>
 
 <template>

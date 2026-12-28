@@ -13,9 +13,7 @@ const props = defineProps<{
   tasksCompleteArr: TaskCompleteType[]
 }>()
 
-const emit = defineEmits<{
-  (e: 'close'): void
-}>()
+const emit = defineEmits<(e: 'close') => void>()
 
 function onStreakSubmit() {
   step.value = 2

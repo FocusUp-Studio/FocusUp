@@ -12,7 +12,7 @@ import type { EffectType } from '@/types/effectType.ts'
 
 defineOptions({ name: 'LandingPage' })
 
-const prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
+const prefersDarkMode = globalThis.matchMedia('(prefers-color-scheme: dark)').matches
 
 const isVisible = ref<boolean>(false)
 const isAtNextSection = ref(false)
@@ -54,7 +54,7 @@ const handleScroll = () => {
   const nextSection = document.querySelector<HTMLElement>('.next-section')
   if (!nextSection) return
 
-  isAtNextSection.value = window.scrollY >= nextSection.offsetTop - 80
+  isAtNextSection.value = globalThis.scrollY >= nextSection.offsetTop - 80
 }
 
 const effects = ref<Effect[]>([])
@@ -207,7 +207,7 @@ onMounted(() => {
   updateRandomHeight()
   intervalRandomUIId = setInterval(updateRandomHeight, 2000)
 
-  window.addEventListener('scroll', handleScroll)
+  globalThis.addEventListener('scroll', handleScroll)
   intervalId = setInterval(spawnEffect, 500)
   handleScroll()
 
@@ -227,7 +227,7 @@ const { isVisible: isVisibleProcessSection } = useElementVisible(sectionProcessE
 const { isVisible: isVisibleCTASection } = useElementVisible(sectionCTAElement)
 
 onUnmounted(() => {
-  window.removeEventListener('scroll', handleScroll)
+  globalThis.removeEventListener('scroll', handleScroll)
   if (intervalId !== null) {
     clearInterval(intervalId)
     intervalId = null

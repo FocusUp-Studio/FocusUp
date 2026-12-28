@@ -6,9 +6,7 @@ const props = defineProps<{
   modelValue: string | null
 }>()
 
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: string): void
-}>()
+const emit = defineEmits<(e: 'update:modelValue', value: string) => void>()
 </script>
 
 <template>
