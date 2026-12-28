@@ -1,5 +1,5 @@
 # Node 24 matches current CI and remains supported.
-FROM node:24-alpine AS base
+FROM node:26-alpine AS base
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY scripts/install-git-hooks.mjs scripts/collect-license-notices.mjs ./scripts/
