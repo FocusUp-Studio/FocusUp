@@ -714,6 +714,7 @@ const filterAndSort = ref<boolean>(false)
             <select
               @change="handleCategoryChange"
               name="categories"
+              aria-label="Nach Kategorie filtern"
               class="outline-0 hidden md:flex select-none hover:text-[var(--primary-color)] hover:border-[var(--primary-color)] transition duration-200 border border-[var(--border-color)] cursor-pointer items-center justify-center text-nowrap gap-2 rounded-lg text-[var(--text-color)] bg-[var(--surface-color)] px-4 py-2"
             >
               <option value="">Alle Kategorien</option>
@@ -766,6 +767,7 @@ const filterAndSort = ref<boolean>(false)
             <select
               @change="handleCategoryChange"
               name="categories"
+              aria-label="Nach Kategorie filtern"
               class="outline-0 flex select-none hover:text-[var(--primary-color)] hover:border-[var(--primary-color)] transition duration-200 border border-[var(--border-color)] cursor-pointer items-center justify-center text-nowrap gap-2 rounded-lg text-[var(--text-color)] bg-[var(--surface-color)] px-4 py-2"
             >
               <option value="">Alle Kategorien</option>

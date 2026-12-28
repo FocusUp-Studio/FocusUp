@@ -90,7 +90,7 @@ async function sendForgotPassword() {
 
             <button
               type="submit"
-              class="cursor-pointer scale-animation-sm flex items-center justify-center gap-2 w-full bg-[var(--primary-color)] rounded-xl text-[var(--text-color-white)] px-4 py-3 mt-2"
+              class="cursor-pointer scale-animation-sm flex items-center justify-center gap-2 w-full bg-[var(--primary-color)] rounded-xl text-[var(--text-on-brand)] px-4 py-3 mt-2"
             >
               <span>Reset-Link senden</span>
               <div class="flex items-center justify-center">
@@ -98,8 +98,10 @@ async function sendForgotPassword() {
               </div>
             </button>
 
-            <span v-if="error" class="text-[var(--error-color)] text-sm mt-1">{{ error }}</span>
-            <span v-if="success" class="text-[var(--accent-color)] text-sm mt-1">{{
+            <span v-if="error" role="alert" class="text-[var(--error-color)] text-sm mt-1">{{
+              error
+            }}</span>
+            <span v-if="success" role="status" class="text-[var(--accent-color)] text-sm mt-1">{{
               success
             }}</span>
 

@@ -171,15 +171,19 @@ function changeChecked() {
       </div>
       <div
         v-if="!props.isCompleted"
-        class="group group-hover:opacity-100 opacity-0 flex duration-200 transition items-center justify-center gap-2"
+        class="group group-hover:opacity-100 group-focus-within:opacity-100 opacity-0 flex duration-200 transition items-center justify-center gap-2"
       >
         <button
+          type="button"
+          :aria-label="props.taskTitle + ' bearbeiten'"
           @click="updateTask"
           class="hover:bg-[var(--hover-light-color)] transition duration-200 cursor-pointer flex items-center justify-center text-[var(--text-color)] border-[var(--border-color)] border w-[35px] h-[35px] rounded-lg"
         >
           <i class="fa-solid fa-pencil"></i>
         </button>
         <button
+          type="button"
+          :aria-label="props.taskTitle + ' löschen'"
           @click="deleteTask"
           class="hover:border-[var(--error-color)] hover:text-[var(--error-color)] transition duration-200 border-1 border-transparent cursor-pointer flex items-center justify-center text-[var(--error-color)] bg-[color-mix(in_srgb,var(--error-color)_12%,var(--surface-color))] w-[35px] h-[35px] rounded-lg"
         >
@@ -225,6 +229,11 @@ function changeChecked() {
   cursor: pointer;
   height: 0;
   width: 0;
+}
+
+.container input:focus-visible ~ .checkmark {
+  outline: 2px solid var(--text-color);
+  outline-offset: 3px;
 }
 
 /* Create a custom checkbox */
