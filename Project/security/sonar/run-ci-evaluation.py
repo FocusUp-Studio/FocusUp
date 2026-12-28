@@ -9,6 +9,7 @@ unassessed new-code condition cannot masquerade as a passing quality gate.
 from __future__ import annotations
 
 import base64
+from http.client import RemoteDisconnected, IncompleteRead
 import json
 import os
 import re
@@ -54,8 +55,14 @@ class NoRedirect(HTTPRedirectHandler):
 OPENER = build_opener(ProxyHandler({}), NoRedirect())
 
 
+class SonarHttpError(RuntimeError):
+    def __init__(self, path: str, status: int):
+        super().__init__(f'{path}: HTTP {status}')
+        self.status = status
+
+
 def api(path: str, *, token: str | None = None, basic: str | None = None,
-        method: str = 'GET', **parameters):
+        method: str = 'GET', request_timeout: float = 30, **parameters):
     if not path.startswith('/api/') or '//' in path:
         raise ValueError('Invalid API path')
     query = urlencode(parameters)
@@ -68,33 +75,51 @@ def api(path: str, *, token: str | None = None, basic: str | None = None,
     req = Request(url, method=method, headers=headers,
                   data=query.encode() if method == 'POST' else None)
     try:
-        with OPENER.open(req, timeout=30) as reply:
+        with OPENER.open(req, timeout=request_timeout) as reply:
             content = reply.read()
             return json.loads(content) if content else None
     except HTTPError as error:
         # Never print a raw HTTP response (it may contain sensitive data).
-        raise RuntimeError(f'{path}: HTTP {error.code}') from None
+        raise SonarHttpError(path, error.code) from None
 
 
-def wait_ready(expected: str) -> dict:
-    for attempt in range(180):
+def wait_ready(expected: str, *, timeout_seconds: float = 360,
+               max_attempts: int = 180, interval: float = 2) -> dict:
+    # The relay may accept TCP before Java's HTTP service listens. Retry only
+    # transient startup transport failures; never hide invalid API responses.
+    deadline = time.monotonic() + timeout_seconds
+    for attempt in range(max_attempts):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
         if attempt % 10 == 0:
             # The container may exit during bootstrap. Fail without dumping logs or API bodies.
             running = subprocess.run(['docker', 'inspect', '--format', '{{.State.Running}}',
-                                      'focusup-sonar-evaluation'], capture_output=True, text=True, check=False)
+                                      'focusup-sonar-evaluation'], capture_output=True, text=True, check=False,
+                                     timeout=min(5, remaining))
             if running.returncode != 0 or running.stdout.strip() != 'true':
                 raise RuntimeError('Disposable SonarQube container exited during startup')
         try:
-            result = api('/api/system/status')
+            result = api('/api/system/status', request_timeout=max(0.1, min(3, deadline - time.monotonic())))
+        except SonarHttpError as error:
+            if error.status not in (429, 502, 503, 504):
+                raise
+        except (URLError, TimeoutError, RemoteDisconnected, IncompleteRead,
+                ConnectionResetError, ConnectionAbortedError, BrokenPipeError, EOFError):
+            # Connection refused/reset/closed while the private listener initializes.
+            pass
+        else:
+            if not isinstance(result, dict) or result.get('status') not in (
+                    'UP', 'STARTING', 'DOWN', 'RESTARTING', 'DB_MIGRATION_RUNNING'):
+                raise RuntimeError('Unexpected SonarQube readiness response')
             if result['status'] == 'UP':
-                if result['version'] != expected:
+                if result.get('version') != expected:
                     raise RuntimeError('Unexpected SonarQube version')
                 return result
-        except (HTTPError, URLError, TimeoutError, RuntimeError) as error:
-            if str(error) == 'Unexpected SonarQube version':
-                raise
-        time.sleep(2)
-    raise RuntimeError('Disposable SonarQube did not become ready')
+        remaining = deadline - time.monotonic()
+        if remaining > 0:
+            time.sleep(min(interval, remaining))
+    raise RuntimeError('Disposable SonarQube did not become ready within its startup deadline')
 
 
 def mask(value: str):

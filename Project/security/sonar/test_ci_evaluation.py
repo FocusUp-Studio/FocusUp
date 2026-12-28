@@ -1,3 +1,5 @@
+from http.client import RemoteDisconnected
+from types import SimpleNamespace
 import importlib.util
 from pathlib import Path
 import unittest
@@ -13,6 +15,57 @@ def condition(metric, status='OK', actual='1'):
     op, threshold = sonar.REQUIRED_CONDITIONS[metric]
     return {'metricKey': metric, 'status': status, 'actualValue': actual,
             'comparator': op, 'errorThreshold': str(threshold)}
+
+
+class ReadinessTests(unittest.TestCase):
+    def test_transient_closed_connection_then_up(self):
+        with patch.object(sonar.subprocess, 'run', return_value=SimpleNamespace(returncode=0, stdout='true\n')), \
+             patch.object(sonar, 'api', side_effect=[RemoteDisconnected('not listening yet'),
+                                                     {'status': 'UP', 'version': 'test'}]) as request, \
+             patch.object(sonar.time, 'sleep'):
+            self.assertEqual(sonar.wait_ready('test', max_attempts=3)['status'], 'UP')
+            self.assertEqual(request.call_count, 2)
+
+    def test_startup_retry_is_bounded(self):
+        with patch.object(sonar.subprocess, 'run', return_value=SimpleNamespace(returncode=0, stdout='true\n')), \
+             patch.object(sonar, 'api', side_effect=RemoteDisconnected('not ready')) as request, \
+             patch.object(sonar.time, 'sleep'):
+            with self.assertRaisesRegex(RuntimeError, 'startup deadline'):
+                sonar.wait_ready('test', max_attempts=3, interval=0)
+            self.assertEqual(request.call_count, 3)
+
+    def test_deadline_stops_even_before_max_attempts(self):
+        with patch.object(sonar.time, 'monotonic', side_effect=[0, 0, 0, 5, 5]), \
+             patch.object(sonar.subprocess, 'run', return_value=SimpleNamespace(returncode=0, stdout='true')), \
+             patch.object(sonar, 'api', side_effect=RemoteDisconnected('not ready')) as request:
+            with self.assertRaisesRegex(RuntimeError, 'startup deadline'):
+                sonar.wait_ready('test', timeout_seconds=3, max_attempts=180)
+            self.assertEqual(request.call_count, 1)
+
+    def test_service_unavailable_then_up(self):
+        with patch.object(sonar.subprocess, 'run', return_value=SimpleNamespace(returncode=0, stdout='true')), \
+             patch.object(sonar, 'api', side_effect=[sonar.SonarHttpError('/api/system/status', 503),
+                                                     {'status': 'UP', 'version': 'test'}]) as request, \
+             patch.object(sonar.time, 'sleep'):
+            self.assertEqual(sonar.wait_ready('test', max_attempts=3)['status'], 'UP')
+            self.assertEqual(request.call_count, 2)
+
+    def test_auth_schema_and_wrong_version_fail_without_retry(self):
+        for invalid in [sonar.SonarHttpError('/api/system/status', 401), {'status': 'not valid'},
+                        {'status': 'UP', 'version': 'wrong'}]:
+            with self.subTest(invalid=invalid), \
+                 patch.object(sonar.subprocess, 'run', return_value=SimpleNamespace(returncode=0, stdout='true')), \
+                 patch.object(sonar, 'api', side_effect=[invalid]) as request:
+                with self.assertRaises(RuntimeError):
+                    sonar.wait_ready('test', max_attempts=3)
+                self.assertEqual(request.call_count, 1)
+
+    def test_stopped_container_fails_before_request(self):
+        with patch.object(sonar.subprocess, 'run', return_value=SimpleNamespace(returncode=0, stdout='false')), \
+             patch.object(sonar, 'api') as request:
+            with self.assertRaisesRegex(RuntimeError, 'exited during startup'):
+                sonar.wait_ready('test', max_attempts=3)
+            request.assert_not_called()
 
 
 class EvaluationPolicyTests(unittest.TestCase):
