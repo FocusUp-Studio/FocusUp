@@ -61,3 +61,11 @@ Project/Backend/FocusUp/appsettings.json
 # Python Security-Checks
 __pycache__/
 *.py[cod]
+
+# FocusUp backup artifacts (encrypted data, partials, lock, restored test copies)
+*.fubak
+*.fubak.partial
+.focusup-backup.lock
+.write-test-*
+focusup-restored-*/
+*.sqlite-journal

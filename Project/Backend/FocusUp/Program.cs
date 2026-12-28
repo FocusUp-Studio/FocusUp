@@ -11,11 +11,18 @@ using Microsoft.OpenApi;
 using static System.Threading.Tasks.Task;
 using System.Text;
 using FocusUp.Infrastructure.Data;
+using FocusUp.Infrastructure.Backups;
 using Microsoft.AspNetCore.StaticFiles;
 using FocusUp.Infrastructure.Workers;
 using System.Threading.RateLimiting;
 using FocusUp.Application.Interfaces;
 using Resend;
+
+if (BackupCommand.IsBackupCommand(args))
+{
+    Environment.ExitCode = BackupCommand.Execute(args);
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 256 * 1024);
@@ -85,6 +92,8 @@ if (!localEnvironment && (string.IsNullOrWhiteSpace(sqliteConfig.DataSource) ||
     sqliteConfig.Mode == Microsoft.Data.Sqlite.SqliteOpenMode.Memory ||
     !Path.IsPathFullyQualified(sqliteConfig.DataSource)))
     throw new InvalidOperationException("Production DefaultConnection must point to a persistent absolute SQLite file.");
+
+builder.AddFocusUpBackups(connectionString);
 
 var databaseConnection = DatabaseConnection.GetInstance(connectionString);
 
