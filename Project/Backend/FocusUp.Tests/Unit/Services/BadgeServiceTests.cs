@@ -18,7 +18,7 @@ public class BadgeServiceTests
     [Fact]
     public void HasBadge_WhenBadgeExists_ShouldReturnTrue()
     {
-        var service = new BadgeService(null!, null!, null!, []);
+        var service = new BadgeService(null!, null!, null!, [], null!);
 
         var badges = new List<UserBadge>
         {
@@ -34,7 +34,7 @@ public class BadgeServiceTests
     [Fact]
     public void HasBadge_WhenBadgeDoesNotExist_ShouldReturnFalse()
     {
-        var service = new BadgeService(null!, null!, null!, []);
+        var service = new BadgeService(null!, null!, null!, [], null!);
 
         var badges = new List<UserBadge>
         {
@@ -62,13 +62,13 @@ public class BadgeServiceTests
         userStatsRepo.Insert(stats);
         userStatsRepo.UpdateTotalXp(userId, 100);
 
-        var badgeId = badgeRepo.Insert(new Badge("XP Badge", "Earn XP", BadgeRuleType.xp_total, 50));
+        var badgeId = TestDatabaseHelper.InsertBadge(new Badge("XP Badge", "Earn XP", BadgeRuleType.xp_total, 50, BadgeRarity.Common, "#FFFFFF", "#000000"));
 
         var service = new BadgeService(
             userStatsRepo,
             badgeRepo,
             userBadgeRepo,
-            [new TotalXpBadgeRule()]
+            [new TotalXpBadgeRule()], new TaskRepository(db)
         );
 
         var result = service.CheckAndAwardBadges(userId);
@@ -96,14 +96,14 @@ public class BadgeServiceTests
         userStatsRepo.Insert(stats);
         userStatsRepo.UpdateTotalXp(userId, 100);
 
-        var badgeId = badgeRepo.Insert(new Badge("XP Badge", "Earn XP", BadgeRuleType.xp_total, 50));
+        var badgeId = TestDatabaseHelper.InsertBadge(new Badge("XP Badge", "Earn XP", BadgeRuleType.xp_total, 50, BadgeRarity.Common, "#FFFFFF", "#000000"));
         userBadgeRepo.Insert(new UserBadge(userId, badgeId, DateTime.Now));
 
         var service = new BadgeService(
             userStatsRepo,
             badgeRepo,
             userBadgeRepo,
-            [new TotalXpBadgeRule()]
+            [new TotalXpBadgeRule()], new TaskRepository(db)
         );
 
         var result = service.CheckAndAwardBadges(userId);
@@ -127,13 +127,13 @@ public class BadgeServiceTests
 
         userStatsRepo.Insert(new UserStats(userId));
 
-        badgeRepo.Insert(new Badge("XP Badge", "Earn XP", BadgeRuleType.xp_total, 500));
+        TestDatabaseHelper.InsertBadge(new Badge("XP Badge", "Earn XP", BadgeRuleType.xp_total, 500, BadgeRarity.Common, "#FFFFFF", "#000000"));
 
         var service = new BadgeService(
             userStatsRepo,
             badgeRepo,
             userBadgeRepo,
-            [new TotalXpBadgeRule()]
+            [new TotalXpBadgeRule()], new TaskRepository(db)
         );
 
         var result = service.CheckAndAwardBadges(userId);
@@ -160,14 +160,14 @@ public class BadgeServiceTests
         userStatsRepo.Insert(stats);
         userStatsRepo.UpdateTotalXp(userId, 100);
 
-        badgeRepo.Insert(new Badge("XP Badge", "Earn XP", BadgeRuleType.xp_total, 50));
-        badgeRepo.Insert(new Badge("Streak Badge", "Streak", BadgeRuleType.streak, 5));
+        TestDatabaseHelper.InsertBadge(new Badge("XP Badge", "Earn XP", BadgeRuleType.xp_total, 50, BadgeRarity.Common, "#FFFFFF", "#000000"));
+        TestDatabaseHelper.InsertBadge(new Badge("Streak Badge", "Streak", BadgeRuleType.streak, 5, BadgeRarity.Common, "#FFFFFF", "#000000"));
 
         var service = new BadgeService(
             userStatsRepo,
             badgeRepo,
             userBadgeRepo,
-            [new TotalXpBadgeRule(), new StreakBadgeRule()]
+            [new TotalXpBadgeRule(), new StreakBadgeRule()], new TaskRepository(db)
         );
 
         var result = service.CheckAndAwardBadges(userId);

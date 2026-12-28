@@ -81,13 +81,13 @@ const router = createRouter({
       path: '/legal-notice',
       component: LegalNotice,
       name: 'LegalNotice',
-      meta: {requireAuth: false},
+      meta: { requireAuth: false },
     },
     {
       path: '/privacy-policy',
       component: PrivacyPolicy,
       name: 'PrivacyPolicy',
-      meta: {requireAuth: false},
+      meta: { requireAuth: false },
     },
     {
       path: '/:pathMatch(.*)*',
@@ -101,15 +101,17 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const authStore = useAuthStore()
 
+  await authStore.restoreSession()
+
   if (!authStore.user && authStore.token) {
-    try{
-        await authStore.me()
-      }catch(err){
-        return '/login'
-      }
+    try {
+      await authStore.me()
+    } catch {
+      return '/login'
+    }
   }
 
-  if(to.path === '/' && authStore.isAuth){
+  if (to.path === '/' && authStore.isAuth) {
     return '/dashboard'
   }
 

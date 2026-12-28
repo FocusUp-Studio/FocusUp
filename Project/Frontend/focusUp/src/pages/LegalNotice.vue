@@ -10,7 +10,9 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="bg-linear-to-b min-h-screen from-[var(--surface-color)] to-[var(--secondary-color-light)] flex flex-col">
+  <div
+    class="bg-linear-to-b min-h-screen from-[var(--surface-color)] to-[var(--secondary-color-light)] flex flex-col"
+  >
     <!-- Header -->
     <div class="w-full h-fit">
       <nav class="flex items-center justify-between max-w-[1400px] mx-auto w-full py-5">
@@ -36,43 +38,29 @@ onMounted(async () => {
 
       <div class="space-y-8 text-[var(--text-color-light)] text-lg leading-8">
         <section>
-          <h2 class="text-2xl font-bold text-[var(--text-color)] mb-3">
-            Betreiber
-          </h2>
+          <h2 class="text-2xl font-bold text-[var(--text-color)] mb-3">Betreiber</h2>
           <p>
-            Sanjivan Selvarasa & Egor Biriukov <br>
+            Sanjivan Selvarasa & Egor Biriukov <br />
             FocusUp
           </p>
 
-          <h2 class="text-2xl font-bold text-[var(--text-color)] mb-3 mt-5">
-            Kontaktadresse
-          </h2>
+          <h2 class="text-2xl font-bold text-[var(--text-color)] mb-3 mt-5">Kontaktadresse</h2>
           <address class="not-italic">
-            Oberhofstrasse 41 <br>
-            6020 Emmenbrücke <br>
+            Oberhofstrasse 41 <br />
+            6020 Emmenbrücke <br />
             Schweiz
           </address>
 
-          <h2 class="text-2xl font-bold text-[var(--text-color)] mb-3 mt-5">
-            Kontakt
-          </h2>
-          <a href="mailto:kontakt@focusup.ch">
-            E-Mail: kontakt@focusup.ch
-          </a>
+          <h2 class="text-2xl font-bold text-[var(--text-color)] mb-3 mt-5">Kontakt</h2>
+          <a href="mailto:kontakt@focusup.ch"> E-Mail: kontakt@focusup.ch </a>
 
           <h2 class="text-2xl font-bold text-[var(--text-color)] mb-3 mt-5">
             Verantwortung für den Inhalt
           </h2>
-          <p>
-            Sanjivan Selvarasa & Egor Biriukov
-          </p>
+          <p>Sanjivan Selvarasa & Egor Biriukov</p>
 
-          <h2 class="text-2xl font-bold text-[var(--text-color)] mb-3 mt-5">
-            Hinweis
-          </h2>
-          <p>
-            FocusUp ist in der laufenden Entwicklung.
-          </p>
+          <h2 class="text-2xl font-bold text-[var(--text-color)] mb-3 mt-5">Hinweis</h2>
+          <p>FocusUp ist in der laufenden Entwicklung.</p>
         </section>
       </div>
     </main>

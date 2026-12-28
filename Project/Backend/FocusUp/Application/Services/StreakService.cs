@@ -1,4 +1,4 @@
-﻿using FocusUp.Application.Strategies.Interfaces;
+using FocusUp.Application.Strategies.Interfaces;
 using FocusUp.Infrastructure.Repositories;
 using System;
 using FocusUp.Common.Exceptions;
@@ -20,12 +20,8 @@ namespace FocusUp.Application.Services
         {
             var userStats = _userStatsRepository.GetByUserId(userId) ?? throw new UserStatsNotFoundException(userId);
 
-            if (_streakStrategy.ShouldResetStreak(userStats, completedAt))
-                userStats.ResetStreak();
-
-            else if(userStats.StreakLastDate.Value.Date != completedAt.Date)
-                userStats.IncrementStreak(completedAt);
-
+            var streak = CalculateNewStreak(userStats, completedAt);
+            userStats.SetStreak(streak, completedAt);
             _userStatsRepository.UpdateStreak(userId, userStats.StreakCount, userStats.BestStreak, completedAt);
         }
 

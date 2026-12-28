@@ -8,7 +8,7 @@ namespace FocusUp.Infrastructure.Repositories
 {
     public class PasswordResetTokenRepository : BaseRepository<PasswordResetToken>
     {
-        public PasswordResetTokenRepository(DatabaseConnection databaseConnection) : base(databaseConnection, "PasswordResetToken")
+        public PasswordResetTokenRepository(DatabaseConnection databaseConnection) : base(databaseConnection, RepositoryTable.PasswordResetToken)
         {
         }
 
@@ -18,9 +18,9 @@ namespace FocusUp.Infrastructure.Repositories
 
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT {_tableName}.id, user_id, token_hash, expires_at, used_at, {_tableName}.created_at FROM {_tableName} 
-                                INNER JOIN User ON {_tableName}.user_id = User.id
-                                WHERE {_tableName}.id = @id";
+            cmd.CommandText = @"SELECT PasswordResetToken.id, user_id, token_hash, expires_at, used_at, PasswordResetToken.created_at FROM PasswordResetToken
+                                INNER JOIN User ON PasswordResetToken.user_id = User.id
+                                WHERE PasswordResetToken.id = @id";
             cmd.Parameters.AddWithValue("@id", id);
 
             using var reader = cmd.ExecuteReader();
@@ -38,10 +38,10 @@ namespace FocusUp.Infrastructure.Repositories
 
             DateTime now = DateTime.UtcNow;
 
-            cmd.CommandText = $@"INSERT INTO {_tableName} (user_id, token_hash, created_at, expires_at) 
+            cmd.CommandText = @"INSERT INTO PasswordResetToken (user_id, token_hash, created_at, expires_at)
                                 SELECT @user_id, @token_hash, @created_at, @expires_at
                                 WHERE NOT EXISTS (
-                                    SELECT 1 FROM {_tableName}
+                                    SELECT 1 FROM PasswordResetToken
                                     WHERE user_id = @user_id AND created_at > @recent
                                 )
                                 RETURNING id;
@@ -67,8 +67,8 @@ namespace FocusUp.Infrastructure.Repositories
 
             using var claim = connection.CreateCommand();
             claim.Transaction = transaction;
-            claim.CommandText = $@"
-                                UPDATE {_tableName}
+            claim.CommandText = @"
+                                UPDATE PasswordResetToken
                                 SET used_at = @now
                                 WHERE token_hash = @token_hash AND used_at IS null AND expires_at > @now;
                                 ";
@@ -76,7 +76,7 @@ namespace FocusUp.Infrastructure.Repositories
             claim.Parameters.AddWithValue("@now", now);
             claim.Parameters.AddWithValue("@token_hash", tokenHash);
 
-            if(claim.ExecuteNonQuery() != 1)
+            if (claim.ExecuteNonQuery() != 1)
             {
                 transaction.Rollback();
                 return false;
@@ -84,8 +84,8 @@ namespace FocusUp.Infrastructure.Repositories
 
             using var lookup = connection.CreateCommand();
             lookup.Transaction = transaction;
-            lookup.CommandText = $@"
-                                    SELECT user_id FROM {_tableName}
+            lookup.CommandText = @"
+                                    SELECT user_id FROM PasswordResetToken
                                     WHERE token_hash = @token_hash;
                                     ";
 
@@ -98,8 +98,8 @@ namespace FocusUp.Infrastructure.Repositories
 
             using var invalidate = connection.CreateCommand();
             invalidate.Transaction = transaction;
-            invalidate.CommandText = $@"
-                                    UPDATE {_tableName}
+            invalidate.CommandText = @"
+                                    UPDATE PasswordResetToken
                                     SET used_at = @now
                                     WHERE user_id = @user_id AND used_at IS NULL;
                                     ";
@@ -108,6 +108,18 @@ namespace FocusUp.Infrastructure.Repositories
             invalidate.Parameters.AddWithValue("@user_id", userId);
 
             invalidate.ExecuteNonQuery();
+
+            // Password reset also terminates every browser session. This belongs in
+            // the same transaction so no old refresh/access token survives a reset.
+            using var revoke = connection.CreateCommand();
+            revoke.Transaction = transaction;
+            revoke.CommandText = """
+                UPDATE UserRefreshToken SET revoked_at = @now
+                WHERE user_id = @user_id AND revoked_at IS NULL;
+                """;
+            revoke.Parameters.AddWithValue("@now", now);
+            revoke.Parameters.AddWithValue("@user_id", userId);
+            revoke.ExecuteNonQuery();
 
             transaction.Commit();
             return true;

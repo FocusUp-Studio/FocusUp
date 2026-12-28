@@ -36,4 +36,38 @@ appsettings.json
 Project/Backend/FocusUp/bin/Debug/net10.0/appsettings.json
 Project/Backend/FocusUp/appsettings.json
 
+# Database
 *.sqlite
+/Project/Database/focusup-test.db
+
+**/node_modules/
+**/bin/
+**/obj/
+**/playwright-report/
+**/test-results/
+**/blob-report/
+**/playwright/.cache/
+# Lokale Konfiguration/Secrets und SQLite-Laufzeitdaten
+.env.*
+!.env.example
+**/appsettings.*.Local.json
+*.csproj.Backup.tmp
+*.db
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+
+# Python Security-Checks
+__pycache__/
+*.py[cod]
+
+# Local coverage measurement
+/Project/coverage/
+# FocusUp backup artifacts (encrypted data, partials, lock, restored test copies)
+*.fubak
+*.fubak.partial
+.focusup-backup.lock
+.write-test-*
+focusup-restored-*/
+*.sqlite-journal

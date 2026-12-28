@@ -51,6 +51,8 @@ public class TasksControllerTests
         var controller = CreateController(db, userId);
         SetUser(controller, userId);
 
+        new UserStatsRepository(db).Insert(new UserStats(userId));
+
         // Request invalid task id
         var result = controller.GetTaskById(999);
 
@@ -228,7 +230,8 @@ public class TasksControllerTests
 
         var taskService = new TaskService(
             taskRepo,
-            userStatsRepo
+            userStatsRepo,
+            new CategoryRepository(db)
         );
 
         var userStatsService = new UserStatsService(userStatsRepo);
@@ -247,14 +250,13 @@ public class TasksControllerTests
                 new TasksCompletedBadgeRule(),
                 new TimeLoggedBadgeRule(),
                 new StreakBadgeRule()
-            ]
+            ], taskRepo
         );
 
         var taskCompletionService = new TaskCompletionService(
             taskRepo,
             xpService,
             streakService,
-            null!,
             badgeService,
             userStatsRepo,
             xpEventRepo,

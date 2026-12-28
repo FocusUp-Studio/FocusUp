@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import { onMounted, onUnmounted, ref } from 'vue'
 
+defineOptions({ name: 'LandingCard' })
+
 const props = defineProps<{
   svg: string
   title: string
@@ -18,7 +20,7 @@ let observer: IntersectionObserver
 onMounted(() => {
   observer = new IntersectionObserver(
     ([entry]) => {
-      if(entry == undefined) return false
+      if (entry == undefined) return false
 
       if (entry.isIntersecting) {
         isVisible.value = true
@@ -41,7 +43,11 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="sectionRef" :class="!isVisible ? 'opacity-0 translate-y-[35px]' : 'opacity-100 translate-0' " class="transition-all duration-1000" >
+  <div
+    ref="sectionRef"
+    :class="!isVisible ? 'opacity-0 translate-y-[35px]' : 'opacity-100 translate-0'"
+    class="transition-all duration-1000"
+  >
     <div
       class="group hover:shadow-xl hover:border-[var(--primary-color)] transition duration-100 relative overflow-hidden min-h-[350px] flex flex-col gap-2 px-8 py-7 border border-[var(--border-color)] rounded-2xl shadow-sm bg-[var(--surface-color)]"
     >
@@ -50,8 +56,10 @@ onUnmounted(() => {
       ></div>
 
       <div class="flex items-center gap-4">
-        <div class="text-xl flex items-center justify-center min-w-[45px] w-[45px] h-[45px] rounded-xl bg-[var(--primary-color-light)] text-[var(--primary-color)]">
-        <i :class="props.svg"></i>
+        <div
+          class="text-xl flex items-center justify-center min-w-[45px] w-[45px] h-[45px] rounded-xl bg-[var(--primary-color-light)] text-[var(--primary-color)]"
+        >
+          <i :class="props.svg"></i>
         </div>
 
         <span class="font-bold text-[var(--text-color)] text-lg">{{ props.title }}</span>

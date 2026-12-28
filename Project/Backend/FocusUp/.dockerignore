@@ -35,3 +35,22 @@ appsettings.json
 
 Project/Backend/FocusUp/bin/Debug/net10.0/appsettings.json
 Project/Backend/FocusUp/appsettings.json
+
+# Never include local runtime data, credentials or IDE/cache artifacts
+**/.env
+**/.env.*
+**/appsettings.json
+**/appsettings.*.json
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+**/*.db
+**/*.db-*
+**/*.sqlite*
+**/*.tmp
+**/*.fubak
+**/*.fubak.partial
+**/.focusup-backup.lock
+**/.write-test-*
+**/focusup-restored-*/

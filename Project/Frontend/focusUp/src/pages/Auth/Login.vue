@@ -6,6 +6,8 @@ import { useRouter } from 'vue-router'
 import { applyUIMode } from '@/utils/modeUI.ts'
 import { getUserError } from '@/utils/userError.ts'
 
+defineOptions({ name: 'LoginPage' })
+
 const isPasswordVisible = ref<boolean>(false)
 function showPassword() {
   return isPasswordVisible.value
@@ -29,7 +31,7 @@ async function submit() {
       await router.push('/dashboard')
     }
   } catch (e) {
-    error.value = e instanceof Error ? getUserError(e.message) : 'Anmeldung ist fehlgeschlagen.'
+    error.value = getUserError(e)
   }
 }
 
@@ -156,7 +158,7 @@ onMounted(() => {
 
           <!-- Streak Visual-->
           <div
-            class="levitation-animation absolute top-[10px] right-[30px] text-xs flex items-center justify-center gap-1 border border-red-400 bg-red-100 rounded-lg px-2 py-1 text-red-400"
+            class="levitation-animation absolute top-[10px] right-[30px] text-xs flex items-center justify-center gap-1 border border-red-400 bg-red-100 rounded-lg px-2 py-1 text-red-700"
           >
             <span class="">12</span>
             <i class="fa-solid fa-fire"></i>
@@ -188,6 +190,8 @@ onMounted(() => {
                 placeholder="max@beispiel.ch"
                 required
                 v-model="usernameOrEmail"
+                maxlength="254"
+                autocomplete="username"
               />
             </div>
 
@@ -201,28 +205,26 @@ onMounted(() => {
               <input
                 class="input-hover-default bg-[var(--background-color)] w-full rounded-lg px-4 py-2 border border-gray-200 outline-[var(--primary-color)]"
                 id="password"
+                name="password"
                 :type="showPassword() ? 'text' : 'password'"
                 placeholder="••••••••"
                 required
                 v-model="password"
+                maxlength="1024"
+                autocomplete="current-password"
               />
 
               <button
                 type="button"
-                @click="isPasswordVisible = true"
-                v-if="!showPassword()"
+                @click="isPasswordVisible = !isPasswordVisible"
+                :aria-label="showPassword() ? 'Passwort verbergen' : 'Passwort anzeigen'"
+                :aria-pressed="showPassword()"
                 class="hover:text-[var(--primary-color)] transition duration-200 absolute right-0 top-4.5 px-3 py-3 text-[var(--text-color-light)] cursor-pointer"
               >
-                <i class="fa-solid fa-eye"></i>
-              </button>
-
-              <button
-                type="button"
-                @click="isPasswordVisible = false"
-                v-if="showPassword()"
-                class="hover:text-[var(--primary-color)] absolute right-0 top-4.5 px-3 py-3 text-[var(--text-color-light)] cursor-pointer"
-              >
-                <i class="fa-solid fa-xmark"></i>
+                <i
+                  :class="showPassword() ? 'fa-solid fa-xmark' : 'fa-solid fa-eye'"
+                  aria-hidden="true"
+                ></i>
               </button>
             </div>
 
@@ -234,13 +236,15 @@ onMounted(() => {
               >
             </div>
             <button
-              class="scale-animation-sm w-full mb-2 bg-[var(--primary-color)] text-[var(--text-color-white)] cursor-pointer font-semibold text-center py-3 rounded-2xl shadow-lg"
+              class="scale-animation-sm w-full mb-2 bg-[var(--primary-color)] text-[var(--text-on-brand)] cursor-pointer font-semibold text-center py-3 rounded-2xl shadow-lg"
               type="submit"
             >
               Anmelden
             </button>
 
-            <span v-if="error" class="text-[var(--error-color)] text-sm mt-10">{{ error }}</span>
+            <span v-if="error" role="alert" class="text-[var(--error-color)] text-sm mt-10">{{
+              error
+            }}</span>
           </form>
 
           <div class="flex justify-center items-center gap-1 my-4">
@@ -249,13 +253,11 @@ onMounted(() => {
             <div class="h-0.5 w-[100%] bg-gray-200 rounded-2xl"></div>
           </div>
 
-          <RouterLink to="/register">
-            <button
-              class="scale-animation-sm hover:bg-blue-50 transition duration-200 ease-in-out w-full text-[var(--secondary-color)] border-2 border-[var(--secondary-color)] cursor-pointer font-semibold text-center py-3 rounded-2xl"
-            >
-              Konto erstellen
-            </button>
-          </RouterLink>
+          <RouterLink
+            to="/register"
+            class="block scale-animation-sm hover:bg-blue-50 transition duration-200 ease-in-out w-full text-[var(--secondary-color)] border-2 border-[var(--secondary-color)] cursor-pointer font-semibold text-center py-3 rounded-2xl"
+            >Konto erstellen</RouterLink
+          >
         </div>
       </div>
     </div>

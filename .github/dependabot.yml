@@ -1,0 +1,49 @@
+# Version-update PRs go through develop. Native security updates still target
+# the default branch (main); enable Dependabot alerts/security updates there.
+# The configuration is activated only after it reaches the default branch.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /Project/Frontend/focusUp
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 4
+    groups:
+      npm-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: nuget
+    directories:
+      - /Project/Backend/FocusUp
+      - /Project/Backend/FocusUp.Tests
+      - /Project/Backend/FocusUp.E2EHost
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 4
+    groups:
+      nuget-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories:
+      - /Project/Frontend/focusUp
+      - /Project/Backend/FocusUp
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 4
+    groups:
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]

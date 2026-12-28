@@ -59,7 +59,7 @@ namespace FocusUp.Application.Services
             _logger.LogInformation(
                 "Passwort-Reset-Token erstellt; E-Mail-Versand wird gestartet.");
 
-            string link = $"https://www.focusup.ch/reset-password?token={rawToken}";
+            string link = $"https://www.focusup.ch/reset-password#token={rawToken}";
 
             await _emailService.SendEmailAsync(
                 user.Email,

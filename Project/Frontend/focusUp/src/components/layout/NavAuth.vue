@@ -29,15 +29,12 @@ const isMenuOpen = ref(false)
       <!-- Burger -->
       <button
         @click="isMenuOpen = !isMenuOpen"
+        type="button"
+        :aria-label="isMenuOpen ? 'Menü schliessen' : 'Menü öffnen'"
+        :aria-expanded="isMenuOpen"
         class="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-[var(--hover-light-color)] transition"
       >
-        <i
-          :class="
-            isMenuOpen
-              ? 'fa-solid fa-xmark text-lg'
-              : 'fa-solid fa-bars text-lg'
-          "
-        ></i>
+        <i :class="isMenuOpen ? 'fa-solid fa-xmark text-lg' : 'fa-solid fa-bars text-lg'"></i>
       </button>
 
       <!-- Logo centered -->
@@ -47,7 +44,7 @@ const isMenuOpen = ref(false)
 
       <!-- Avatar -->
       <p
-        class="text-sm bg-linear-to-br from-[var(--primary-color)] to-[var(--secondary-color)] text-[var(--text-color-white)] rounded-full w-[35px] h-[35px] flex justify-center items-center"
+        class="text-sm bg-linear-to-br from-[var(--primary-color)] to-[var(--secondary-color)] text-[var(--text-on-brand)] rounded-full w-[35px] h-[35px] flex justify-center items-center"
       >
         {{ nameInitials }}
       </p>
@@ -60,35 +57,19 @@ const isMenuOpen = ref(false)
         class="md:hidden border-t border-[var(--border-color)] bg-[var(--surface-color)]"
       >
         <div class="flex flex-col p-3 gap-2">
-          <RouterLink
-            @click="isMenuOpen = false"
-            to="/dashboard"
-            class="mobile-link"
-          >
+          <RouterLink @click="isMenuOpen = false" to="/dashboard" class="mobile-link">
             Dashboard
           </RouterLink>
 
-          <RouterLink
-            @click="isMenuOpen = false"
-            to="/tasks"
-            class="mobile-link"
-          >
+          <RouterLink @click="isMenuOpen = false" to="/tasks" class="mobile-link">
             Tasks
           </RouterLink>
 
-          <RouterLink
-            @click="isMenuOpen = false"
-            to="/stats"
-            class="mobile-link"
-          >
+          <RouterLink @click="isMenuOpen = false" to="/stats" class="mobile-link">
             Stats
           </RouterLink>
 
-          <RouterLink
-            @click="isMenuOpen = false"
-            to="/profile"
-            class="mobile-link"
-          >
+          <RouterLink @click="isMenuOpen = false" to="/profile" class="mobile-link">
             Profil
           </RouterLink>
         </div>
@@ -105,40 +86,48 @@ const isMenuOpen = ref(false)
         <ul
           class="flex items-center justify-between gap-5 font-semibold text-sm text-[var(--text-color-light)]"
         >
-          <RouterLink
-            to="/dashboard"
-            class="hover:bg-[var(--hover-light-color)] transition duration-200 px-2.5 py-1.5 rounded-xl cursor-pointer"
-          >
-            Dashboard
-          </RouterLink>
+          <li>
+            <RouterLink
+              to="/dashboard"
+              class="hover:bg-[var(--hover-light-color)] transition duration-200 px-2.5 py-1.5 rounded-xl cursor-pointer"
+            >
+              Dashboard
+            </RouterLink>
+          </li>
 
-          <RouterLink
-            to="/tasks"
-            class="hover:bg-[var(--hover-light-color)] transition duration-200 px-2 py-1.5 rounded-xl cursor-pointer"
-          >
-            Tasks
-          </RouterLink>
+          <li>
+            <RouterLink
+              to="/tasks"
+              class="hover:bg-[var(--hover-light-color)] transition duration-200 px-2 py-1.5 rounded-xl cursor-pointer"
+            >
+              Tasks
+            </RouterLink>
+          </li>
 
-          <RouterLink
-            to="/stats"
-            class="hover:bg-[var(--hover-light-color)] transition duration-200 px-2 py-1.5 rounded-xl cursor-pointer"
-          >
-            Stats
-          </RouterLink>
+          <li>
+            <RouterLink
+              to="/stats"
+              class="hover:bg-[var(--hover-light-color)] transition duration-200 px-2 py-1.5 rounded-xl cursor-pointer"
+            >
+              Stats
+            </RouterLink>
+          </li>
 
-          <RouterLink
-            to="/profile"
-            class="hover:bg-[var(--hover-light-color)] transition duration-200 px-2 py-1.5 rounded-xl cursor-pointer"
-          >
-            Profil
-          </RouterLink>
+          <li>
+            <RouterLink
+              to="/profile"
+              class="hover:bg-[var(--hover-light-color)] transition duration-200 px-2 py-1.5 rounded-xl cursor-pointer"
+            >
+              Profil
+            </RouterLink>
+          </li>
         </ul>
       </div>
 
       <div class="flex items-center justify-center gap-5">
         <div class="select-none">
           <p
-            class="text-sm bg-linear-to-br from-[var(--primary-color)] to-[var(--secondary-color)] text-[var(--text-color-white)] rounded-full w-[35px] h-[35px] flex justify-center items-center"
+            class="text-sm bg-linear-to-br from-[var(--primary-color)] to-[var(--secondary-color)] text-[var(--text-on-brand)] rounded-full w-[35px] h-[35px] flex justify-center items-center"
           >
             {{ nameInitials }}
           </p>

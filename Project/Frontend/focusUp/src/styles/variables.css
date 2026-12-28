@@ -1,28 +1,27 @@
-@import url('https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap');
-
-:root{
-  --primary-color: #14B8A6;
+:root {
+  --primary-color: #0f766e;
   --primary-color-light: #ebf8f7;
 
-  --secondary-color: #0EA5E9;
+  --secondary-color: #0369a1;
   --secondary-color-light: rgba(189, 234, 255, 0.63);
 
-  --background-color: #F1F5F9;
-  --surface-color: #FFFFFF;
+  --background-color: #f1f5f9;
+  --surface-color: #ffffff;
 
-  --text-color: #0F172A;
-  --text-color-white: #FFFFFF;
-  --text-color-light: #94a0af;
+  --text-color: #0f172a;
+  --text-color-white: #ffffff;
+  --text-on-brand: #ffffff;
+  --text-color-light: #475569;
 
-  --accent-color: #84CC16;
-  --warning-color: #A16207;
-  --streak-color: #C2410C;
+  --accent-color: #3f6212;
+  --warning-color: #a16207;
+  --streak-color: #9a3412;
 
   --border-color: var(--color-gray-200);
 
   --hover-light-color: var(--color-gray-100);
 
-  --error-color: #F44336;
+  --error-color: #b91c1c;
 
-  --font-family: "Figtree";
+  --font-family: 'Figtree Variable', sans-serif;
 }

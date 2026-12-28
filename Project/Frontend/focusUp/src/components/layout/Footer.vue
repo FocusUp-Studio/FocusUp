@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import Logo from '@/components/ui/Logo.vue'
 
+defineOptions({ name: 'AppFooter' })
+
 const date = new Date()
 </script>
 

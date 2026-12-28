@@ -14,7 +14,7 @@ namespace FocusUp.Application.Strategies
 
         public bool IsUnlocked(BadgeContext context, Badge badge)
         {
-            return context.Tasks.Count(t => t.Difficulty == TaskDifficultyType.Easy) > badge.RuleValue;
+            return context.Tasks.Count(t => t.Difficulty == TaskDifficultyType.Easy) >= badge.RuleValue;
         }
 
         public BadgeRuleType GetRuleType() => _ruleType;

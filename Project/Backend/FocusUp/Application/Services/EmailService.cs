@@ -19,7 +19,7 @@ namespace FocusUp.Application.Services
         {
             var message = new EmailMessage
             {
-                From = "FocusUp <noreply@focusup.ch>",  
+                From = "FocusUp <noreply@focusup.ch>",
                 Subject = subject,
                 TextBody = text
             };
@@ -29,11 +29,10 @@ namespace FocusUp.Application.Services
             var response = await _resend.EmailSendAsync(message);
 
             if (!response.Success)
-                throw response.Exception;
+                throw (Exception?)response.Exception ?? new InvalidOperationException("E-Mail-Versand fehlgeschlagen.");
 
-            _logger.LogInformation(
-                "Resend hat die E-Mail angenommen. E-Mail-ID: {EmailId}.",
-                response.Content);
+            // Do not log provider identifiers, recipient addresses or message bodies.
+            _logger.LogInformation("Resend hat die E-Mail angenommen.");
         }
     }
 }

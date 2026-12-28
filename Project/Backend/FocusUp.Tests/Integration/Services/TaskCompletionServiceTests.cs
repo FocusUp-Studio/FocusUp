@@ -80,8 +80,6 @@ public class TaskCompletionServiceTests : IDisposable
             new DefaultStreakRuleStrategy()
         );
 
-        LevelService levelService = null!;
-
         var badgeService = new BadgeService(
             _userStatsRepository,
             _badgeRepository,
@@ -91,14 +89,13 @@ public class TaskCompletionServiceTests : IDisposable
                 new TasksCompletedBadgeRule(),
                 new TimeLoggedBadgeRule(),
                 new StreakBadgeRule()
-            ]
+            ], _taskRepository
         );
 
         _taskCompletionService = new TaskCompletionService(
             _taskRepository,
             xpService,
             streakService,
-            levelService,
             badgeService,
             _userStatsRepository,
             _xpEventRepository,
@@ -113,6 +110,7 @@ public class TaskCompletionServiceTests : IDisposable
     public void Dispose()
     {
         TestDatabaseHelper.Clean();
+        GC.SuppressFinalize(this);
     }
 
     /// <summary>
@@ -276,7 +274,7 @@ public class TaskCompletionServiceTests : IDisposable
         _userStatsRepository.Insert(stats);
         _userStatsRepository.UpdateTotalXp(userId, 1000);
 
-        _badgeRepository.Insert(
+        TestDatabaseHelper.InsertBadge(
             new Badge(
                 "XP Badge",
                 "Earn XP",

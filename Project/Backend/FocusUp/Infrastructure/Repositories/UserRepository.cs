@@ -6,32 +6,32 @@ namespace FocusUp.Infrastructure.Repositories
 {
     public class UserRepository : BaseRepository<User>
     {
-        public UserRepository(DatabaseConnection databaseConnection) : base(databaseConnection, "User")
+        public UserRepository(DatabaseConnection databaseConnection) : base(databaseConnection, RepositoryTable.User)
         {
         }
 
         public override User? GetById(int id)
         {
-            var connection = _dbConnection.GetConnection();
+            using var connection = _dbConnection.CreateOpenConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM User
                                  WHERE id = @id";
             cmd.Parameters.AddWithValue("@id", id);
 
             using var reader = cmd.ExecuteReader();
 
-            if(!reader.Read())
+            if (!reader.Read())
                 return null;
             return MapToUser(reader);
         }
 
         public User? GetByUsername(string username)
         {
-            var connection = _dbConnection.GetConnection();
+            using var connection = _dbConnection.CreateOpenConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM User
                                  WHERE username = @username";
 
             cmd.Parameters.AddWithValue("@username", username);
@@ -45,10 +45,10 @@ namespace FocusUp.Infrastructure.Repositories
 
         public User? GetByEmail(string email)
         {
-            var connection = _dbConnection.GetConnection();
+            using var connection = _dbConnection.CreateOpenConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM User
                                  WHERE email = @email";
 
             cmd.Parameters.AddWithValue("@email", email);
@@ -65,7 +65,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"INSERT INTO {_tableName} (username, email, password_hash)
+            cmd.CommandText = @"INSERT INTO User (username, email, password_hash)
                                  VALUES (@username, @email, @password_hash);
                                  SELECT last_insert_rowid()";
 
@@ -84,7 +84,7 @@ namespace FocusUp.Infrastructure.Repositories
 
             cmd.Transaction = transaction;
 
-            cmd.CommandText = $@"INSERT INTO {_tableName} (username, email, password_hash)
+            cmd.CommandText = @"INSERT INTO User (username, email, password_hash)
                                  VALUES (@username, @email, @password_hash);
                                  SELECT last_insert_rowid()";
 
@@ -102,7 +102,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"UPDATE {_tableName}
+            cmd.CommandText = @"UPDATE User
                                  SET username = @username, email = @email, password_hash = @password_hash, updated_at = @updated_at
                                  WHERE id = @id";
 
@@ -117,10 +117,10 @@ namespace FocusUp.Infrastructure.Repositories
 
         public bool ExistsByUsername(string username)
         {
-            var connection = _dbConnection.GetConnection();
+            using var connection = _dbConnection.CreateOpenConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT 1 FROM {_tableName}
+            cmd.CommandText = @"SELECT 1 FROM User
                                  WHERE username = @username";
 
             cmd.Parameters.AddWithValue("@username", username);
@@ -134,10 +134,10 @@ namespace FocusUp.Infrastructure.Repositories
 
         public bool ExistsByEmail(string email)
         {
-            var connection = _dbConnection.GetConnection();
+            using var connection = _dbConnection.CreateOpenConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT 1 FROM {_tableName}
+            cmd.CommandText = @"SELECT 1 FROM User
                                  WHERE email = @email";
 
             cmd.Parameters.AddWithValue("@email", email);
@@ -155,7 +155,7 @@ namespace FocusUp.Infrastructure.Repositories
             using var cmd = connection.CreateCommand();
             cmd.Transaction = transaction;
 
-            cmd.CommandText = $@"UPDATE {_tableName}
+            cmd.CommandText = @"UPDATE User
                                  SET password_hash = @password_hash, updated_at = CURRENT_TIMESTAMP
                                  WHERE id = @user_id";
 
@@ -169,7 +169,7 @@ namespace FocusUp.Infrastructure.Repositories
             userParameter.Value = userId;
             cmd.Parameters.Add(userParameter);
 
-            if(cmd.ExecuteNonQuery() != 1)
+            if (cmd.ExecuteNonQuery() != 1)
             {
                 throw new InvalidOperationException("Benutzer konnte nicht geändert werden.");
             }

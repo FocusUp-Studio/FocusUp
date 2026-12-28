@@ -3,6 +3,7 @@ import { formatDate, formatTime, GetTimeFromNow } from '@/utils/date'
 import { applyUIMode, getUIMode, setUIMode, toggleUIMode } from '@/utils/modeUI'
 import { slug } from '@/utils/slug'
 import { getUserError } from '@/utils/userError'
+import { ApiClientError, ApiHttpError, registrationFailureMessage } from '@/utils/apiError'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -42,21 +43,29 @@ describe('Formatierung', () => {
   })
 })
 
-describe('Fehlermeldungen für die Anmeldung', () => {
+describe('Sichere Fehlermeldungen', () => {
   it.each([
-    ['ERROR: 401', 'E-Mail-Adresse oder Passwort ist falsch.'],
-    ['ERROR: 403', 'E-Mail-Adresse oder Passwort ist falsch.'],
-    ['ERROR: 409', 'Dieser Benutzername oder diese E-Mail-Adresse existiert bereits.'],
-    ['ERROR: 429', 'Zu viele Anmeldeversuche versuche es später nochmals.'],
-    ['ERROR: 500', 'Der Server hat ein Problem zurzeit versuche es später nochmals.'],
-    ['Failed to fetch', 'Keine Verbindung zum Server möglich.'],
-    ['Unerwarteter Fehler', 'Die Anmeldung ist fehlgeschlagen'],
-  ])('übersetzt %s in eine lesbare Meldung', (message, expected) => {
-    expect(getUserError(new Error(message))).toBe(expected)
+    [401, '/Auth/login', 'E-Mail-Adresse oder Passwort ist falsch.'],
+    [403, '/Auth/login', 'E-Mail-Adresse oder Passwort ist falsch.'],
+    [409, '/Auth/register', registrationFailureMessage],
+    [400, '/Auth/register', registrationFailureMessage],
+    [429, '/Auth/login', 'Zu viele Anfragen. Bitte warte und versuche es später erneut.'],
+    [500, '/Auth/login', 'Bitte versuche es später erneut.'],
+    [403, '/tasks', 'Du hast keine Berechtigung für diese Aktion.'],
+  ] as const)('übersetzt Status %s für %s ohne Serverdetails', (status, endpoint, expected) => {
+    expect(getUserError(new ApiHttpError(status, endpoint))).toBe(expected)
   })
 
-  it('liefert eine neutrale Meldung für unbekannte Fehlertypen', () => {
-    expect(getUserError(null)).toBe('Ein unbekannter Fehler ist aufgetreten.')
+  it('zeigt ausschliesslich bewusst sichere Clientfehler an', () => {
+    expect(getUserError(new ApiClientError('Keine Verbindung zum Server möglich.'))).toBe(
+      'Keine Verbindung zum Server möglich.',
+    )
+    expect(getUserError(new Error('Interner Ausnahmefehler mit privaten Daten'))).toBe(
+      'Ein unbekannter Fehler ist aufgetreten. Bitte versuche es später erneut.',
+    )
+    expect(getUserError(null)).toBe(
+      'Ein unbekannter Fehler ist aufgetreten. Bitte versuche es später erneut.',
+    )
   })
 })
 

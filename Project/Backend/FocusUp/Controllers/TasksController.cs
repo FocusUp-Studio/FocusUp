@@ -31,13 +31,14 @@ namespace FocusUp.Controllers
         }
 
         [HttpGet]
+        [ProducesResponseType(typeof(IEnumerable<TaskDto>), StatusCodes.Status200OK)]
         public IActionResult GetAllTasks()
         {
             if (!TryGetUserId(out int userId))
                 return Unauthorized();
 
             var userStats = _userStatsService.GetUserStats(userId);
-            if(userStats == null)
+            if (userStats == null)
                 return NotFound();
 
             try
@@ -67,13 +68,15 @@ namespace FocusUp.Controllers
             catch (TaskNotFoundException)
             {
                 return NotFound();
-            } catch (Exception)
+            }
+            catch (Exception)
             {
                 return BadRequest("An unexpected error has occurred.");
             }
         }
 
         [HttpGet("{id}")]
+        [ProducesResponseType(typeof(TaskDto), StatusCodes.Status200OK)]
         public IActionResult GetTaskById(int id)
         {
             if (!TryGetUserId(out int userId))
@@ -112,7 +115,7 @@ namespace FocusUp.Controllers
 
                 return Ok(taskDto);
             }
-            catch(Exception)
+            catch (Exception)
             {
                 return StatusCode(500, "An unexpected error has occurred.");
             }
@@ -121,13 +124,13 @@ namespace FocusUp.Controllers
         [HttpPost]
         public IActionResult CreateTask([FromBody] CreateTaskRequest createTaskRequest)
         {
-            if (createTaskRequest == null)
-                return BadRequest();
-
             if (!TryGetUserId(out int userId))
                 return Unauthorized();
 
-            if (!Enum.TryParse(createTaskRequest.Difficulty,true, out TaskDifficultyType taskDifficulty))
+            if (createTaskRequest == null)
+                return BadRequest();
+
+            if (!Enum.TryParse(createTaskRequest.Difficulty, true, out TaskDifficultyType taskDifficulty) || !Enum.IsDefined(taskDifficulty))
                 return BadRequest("Parsing to TaskDifficultyType failed.");
 
             try
@@ -138,27 +141,40 @@ namespace FocusUp.Controllers
                     return BadRequest();
 
                 int taskId = _taskService.CreateTask(task);
-                return StatusCode(201, taskId );
+                return StatusCode(201, taskId);
             }
-            catch(Exception)
+            catch (UnauthorizedAccessException)
+            {
+                return Forbid();
+            }
+            catch (TaskAlreadyCompletedException)
+            {
+                return Conflict();
+            }
+            catch (ArgumentException exception)
+            {
+                return BadRequest(exception.Message);
+            }
+            catch (Exception)
             {
                 return StatusCode(500, "An unexpected error has occurred.");
             }
         }
 
         [HttpPut("{id}")]
+        [ProducesResponseType(typeof(TaskUpdateResponse), StatusCodes.Status200OK)]
         public IActionResult UpdateTask(int id, [FromBody] UpdateTaskRequest updateTaskRequest)
         {
-            if (updateTaskRequest == null)
-                return BadRequest();
-
             if (!TryGetUserId(out int userId))
                 return Unauthorized();
 
-            if (!Enum.TryParse(updateTaskRequest.Difficulty,true, out TaskDifficultyType taskDifficulty))
+            if (updateTaskRequest == null)
+                return BadRequest();
+
+            if (!Enum.TryParse(updateTaskRequest.Difficulty, true, out TaskDifficultyType taskDifficulty) || !Enum.IsDefined(taskDifficulty))
                 return BadRequest("Parsing to TaskDifficultyType failed.");
 
-            if (!Enum.TryParse(updateTaskRequest.Status,true, out Domain.Enums.TaskStatus taskStatus))
+            if (!Enum.TryParse(updateTaskRequest.Status, true, out Domain.Enums.TaskStatus taskStatus) || !Enum.IsDefined(taskStatus))
                 return BadRequest("Parsing to TaskStatus failed.");
 
             try
@@ -168,21 +184,47 @@ namespace FocusUp.Controllers
                 if (task == null)
                     return NotFound();
 
-                if(task.UserId != userId)
+                if (task.UserId != userId)
                     return Forbid();
+
+                if (ValidateStateTransition(task, taskStatus) is { } invalidTransition)
+                    return invalidTransition;
 
                 var updatedTask = new Task(task.Id, task.UserId, updateTaskRequest.Title, updateTaskRequest.Description, taskDifficulty, updateTaskRequest.DurationMin, taskStatus, updateTaskRequest.CategoryId, updateTaskRequest.DueDate);
 
                 if (!updatedTask.ValidateData())
                     return BadRequest("Task data is invalid.");
-                
+
                 _taskService.UpdateTask(updatedTask);
-                return Ok(new { updatedTask.Title, updatedTask.Description, updatedTask.Difficulty, updatedTask.DurationMin, updatedTask.CategoryId, updatedTask.DueDate, updatedTask.Status });
+                return Ok(new TaskUpdateResponse(updatedTask.Title, updatedTask.Description, updatedTask.Difficulty, updatedTask.DurationMin, updatedTask.CategoryId, updatedTask.DueDate, updatedTask.Status));
             }
-            catch (Exception ex)
+            catch (UnauthorizedAccessException)
+            {
+                return Forbid();
+            }
+            catch (TaskAlreadyCompletedException)
+            {
+                return Conflict();
+            }
+            catch (ArgumentException exception)
+            {
+                return BadRequest(exception.Message);
+            }
+            catch (Exception)
             {
                 return StatusCode(500, "An unexpected error has occurred.");
             }
+        }
+
+        private IActionResult? ValidateStateTransition(Task task, Domain.Enums.TaskStatus requestedStatus)
+        {
+            // Reward-bearing completion is allowed only through /complete.
+            // Finished or archived tasks cannot be edited or reopened.
+            if (task.Status is Domain.Enums.TaskStatus.Completed or Domain.Enums.TaskStatus.Archived)
+                return Conflict();
+            return requestedStatus is not (Domain.Enums.TaskStatus.Open or Domain.Enums.TaskStatus.InProgress)
+                ? BadRequest("Task completion requires the completion endpoint.")
+                : null;
         }
 
         [HttpDelete("{id}")]
@@ -214,6 +256,7 @@ namespace FocusUp.Controllers
         }
 
         [HttpPost("{id}/complete")]
+        [ProducesResponseType(typeof(TaskCompleteDto), StatusCodes.Status200OK)]
         public IActionResult CompleteTask(int id)
         {
             if (!TryGetUserId(out int userId))
@@ -236,9 +279,9 @@ namespace FocusUp.Controllers
             {
                 return Forbid();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                return StatusCode(500, ex.Message);
+                return StatusCode(500, "An unexpected error has occurred.");
             }
         }
 
@@ -254,7 +297,7 @@ namespace FocusUp.Controllers
             if (string.IsNullOrWhiteSpace(userIdClaim))
                 return false;
 
-            return int.TryParse(userIdClaim, out userId);
+            return int.TryParse(userIdClaim, out userId) && userId > 0;
         }
     }
 }

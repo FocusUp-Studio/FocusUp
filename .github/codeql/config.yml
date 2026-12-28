@@ -1,0 +1,11 @@
+name: FocusUp security analysis
+queries:
+  - uses: security-extended
+# Ignore generated/cache artifacts only; scan all supported checked-in source,
+# including tests and Vue components. No query or finding is suppressed.
+paths-ignore:
+  - '**/bin/**'
+  - '**/obj/**'
+  - '**/.vs/**'
+  - '**/node_modules/**'
+  - '**/dist/**'

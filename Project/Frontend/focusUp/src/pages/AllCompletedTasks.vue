@@ -12,7 +12,7 @@ const statsStore = useStatsStore()
 const tasksStore = useTaskStore()
 const categoryStore = useCategoryStore()
 
-const lastCompletedTasks = ref<any | null>(null)
+const lastCompletedTasks = ref<Awaited<ReturnType<typeof getLastCompletedTasks>> | null>(null)
 
 onMounted(async () => {
   await statsStore.dashboard('200')
@@ -76,7 +76,9 @@ async function getLastCompletedTasks() {
               text-color-hex="#99a1af"
             ></Tag>
           </td>
-          <td class="text-[var(--text-color-light)] text-sm">{{ lastTask.task ? `${lastTask.task.durationMin} min` : '–' }}</td>
+          <td class="text-[var(--text-color-light)] text-sm">
+            {{ lastTask.task ? `${lastTask.task.durationMin} min` : '–' }}
+          </td>
           <td class="font-semibold text-[var(--primary-color)] text-sm">
             + {{ lastTask.xpAwarded }} XP
           </td>

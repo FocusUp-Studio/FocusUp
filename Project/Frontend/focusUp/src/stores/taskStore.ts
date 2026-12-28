@@ -1,3 +1,4 @@
+import { getUserError } from '@/utils/userError'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { Task } from '@/types/task.ts'
@@ -16,34 +17,34 @@ import type { TaskCompleteType } from '@/types/taskComplete.ts'
 export const useTaskStore = defineStore('task', () => {
   const loading = ref<boolean>(false)
   const error = ref<string | null>(null)
-  const allTasksData = ref<Task[] | null>(null);
+  const allTasksData = ref<Task[] | null>(null)
 
-  async function getAllTasks(){
+  async function getAllTasks() {
     loading.value = true
     error.value = null
 
-    try{
+    try {
       const data = await getAllTasksApi()
 
-      allTasksData.value = data.map( t => ({
+      allTasksData.value = data.map((t) => ({
         ...t,
         dueDate: t.dueDate ? new Date(t.dueDate) : undefined,
         createdAt: new Date(t.createdAt),
         updatedAt: new Date(t.updatedAt),
         completedAt: t.completedAt ? new Date(t.completedAt) : undefined,
       }))
-    }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to fetch tasks'
+    } catch (e) {
+      error.value = getUserError(e)
     } finally {
       loading.value = false
     }
   }
 
-  async function getTaskById(id:number) {
+  async function getTaskById(id: number) {
     loading.value = true
     error.value = null
 
-    try{
+    try {
       const data = await getTaskByIdApi(id)
 
       return {
@@ -53,59 +54,68 @@ export const useTaskStore = defineStore('task', () => {
         updatedAt: new Date(data.updatedAt),
         completedAt: data.completedAt ? new Date(data.completedAt) : undefined,
       }
-    }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to fetch task by id'
-    } finally{
+    } catch (e) {
+      error.value = getUserError(e)
+    } finally {
       loading.value = false
     }
   }
 
-  async function createTask(task: CreateTaskType){
+  async function createTask(task: CreateTaskType) {
     error.value = null
 
-    try{
+    try {
       const newTaskId = await createTaskApi(task)
       await getAllTasks()
       return newTaskId
-    }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to create task'
+    } catch (e) {
+      error.value = getUserError(e)
     }
   }
 
   async function updateTask(taskId: number, task: UpdateTask) {
     error.value = null
 
-    try{
+    try {
       return await updateTaskApi(taskId, task)
-    }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to update task'
+    } catch (e) {
+      error.value = getUserError(e)
     } finally {
-      if(!error.value){
+      if (!error.value) {
         await getAllTasks()
       }
     }
   }
 
-  async function completeTask(taskId: number) : Promise<TaskCompleteType | undefined> {
+  async function completeTask(taskId: number): Promise<TaskCompleteType | undefined> {
     error.value = null
-    try{
+    try {
       return await completeTaskApi(taskId)
-    }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to complete task'
+    } catch (e) {
+      error.value = getUserError(e)
     }
   }
 
-  async function deleteTask(id:number){
+  async function deleteTask(id: number) {
     error.value = null
 
-    try{
+    try {
       await deleteTaskApi(id)
-      allTasksData.value = allTasksData.value?.filter(t => t.id !== id) ?? []
-    }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to delete task'
+      allTasksData.value = allTasksData.value?.filter((t) => t.id !== id) ?? []
+    } catch (e) {
+      error.value = getUserError(e)
     }
   }
 
-
-  return {getAllTasks, loading, error, allTasksData, getTaskById, createTask, updateTask, deleteTask, completeTask}
+  return {
+    getAllTasks,
+    loading,
+    error,
+    allTasksData,
+    getTaskById,
+    createTask,
+    updateTask,
+    deleteTask,
+    completeTask,
+  }
 })

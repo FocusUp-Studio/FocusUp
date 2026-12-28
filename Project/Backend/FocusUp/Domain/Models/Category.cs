@@ -1,10 +1,12 @@
 using System;
 
+namespace FocusUp.Domain.Models;
+
 public class Category : BaseModel
 {
     public int UserId { get; }
-    public string Name { get; private set; }
-    public string Color { get; private set; }
+    public string Name { get; private set; } = string.Empty;
+    public string Color { get; private set; } = string.Empty;
 
     public Category() { }
 
@@ -21,13 +23,13 @@ public class Category : BaseModel
 
     public override bool ValidateData()
     {
-        if(int.IsNegative(UserId))
+        if (int.IsNegative(UserId))
             return false;
 
-        if(string.IsNullOrWhiteSpace(Name))
+        if (string.IsNullOrWhiteSpace(Name))
             return false;
 
-        if(string.IsNullOrWhiteSpace(Color))
+        if (string.IsNullOrWhiteSpace(Color))
             return false;
 
         return Color.Length == 7 &&

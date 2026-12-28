@@ -1,0 +1,82 @@
+name: Sign approved container candidates with Cosign
+
+# Manual, deliberately off until the owner configures the release gate.
+# This workflow never redeploys Railway or changes package visibility.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signed-container-candidates
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Check manual publication authorization
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      ENABLE_SIGNED_IMAGES: ${{ vars.FOCUSUP_ENABLE_SIGNED_IMAGES }}
+      FOCUSUP_PUBLIC_API_URL: ${{ vars.FOCUSUP_PUBLIC_API_URL }}
+    steps:
+      - name: Refuse unapproved publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REPOSITORY" != 'FocusUp-Studio/FocusUp' ||
+                "$GITHUB_REF" != 'refs/heads/main' ||
+                "$GITHUB_EVENT_NAME" != 'workflow_dispatch' ||
+                "$ENABLE_SIGNED_IMAGES" != 'true' ||
+                -z "$FOCUSUP_PUBLIC_API_URL" ]]; then
+            echo 'No registry publication: use reviewed main, configure FOCUSUP_PUBLIC_API_URL and explicitly enable FOCUSUP_ENABLE_SIGNED_IMAGES.' >&2
+            exit 1
+          fi
+
+  inventory:
+    name: Application licenses and SBOM before signing
+    needs: preflight
+    uses: ./.github/workflows/security-containers.yml
+    with:
+      inventory_only: true
+    permissions:
+      contents: read
+
+  sign-candidates:
+    name: Build, scan, sign and verify exact digests
+    needs: [preflight, inventory]
+    if: github.repository == 'FocusUp-Studio/FocusUp' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.FOCUSUP_ENABLE_SIGNED_IMAGES == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: container-release
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      ENABLE_SIGNED_IMAGES: ${{ vars.FOCUSUP_ENABLE_SIGNED_IMAGES }}
+      FOCUSUP_PUBLIC_API_URL: ${{ vars.FOCUSUP_PUBLIC_API_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+          cache: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
+      - name: Publish and sign approved candidates
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: Project/security/container/publish-sign.sh
+      - name: Retain scan evidence and verification results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-container-candidates
+          path: ${{ runner.temp }}/focusup-signing-reports/
+          if-no-files-found: warn
+          retention-days: 7

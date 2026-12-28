@@ -1,10 +1,10 @@
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, expect, vi } from 'vitest'
+import { createPinia, disposePinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, assert, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import App from '@/App.vue'
 import router from '@/router'
-import { useAuthStore } from '@/stores/authStore'
+import { SESSION_HINT, useAuthStore } from '@/stores/authStore'
 import type { Badge } from '@/types/badge'
 import type { Category } from '@/types/category'
 import type { Dashboard } from '@/types/dashboard'
@@ -125,7 +125,7 @@ export function mockHttp(routes: Routes = {}) {
     'fetch',
     vi.fn(async (input: string, init: RequestInit = {}) => {
       const method = init.method ?? 'GET'
-      const url = new URL(input)
+      const url = new URL(input, 'http://localhost')
       const key = `${method} ${url.pathname}`
       const request = {
         method,
@@ -175,28 +175,34 @@ beforeEach(() => {
   vi.stubGlobal(
     'IntersectionObserver',
     class {
-      observe() {}
-      disconnect() {}
+      observe() {
+        // jsdom has no layout; tests trigger visibility explicitly.
+      }
+      disconnect() {
+        // No native observer resources were allocated.
+      }
     },
   )
   mockHttp()
 })
 
 afterEach(() => {
+  disposePinia(pinia)
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
-  expect(unexpectedRequests.splice(0), 'Unerwartete HTTP-Anfragen').toEqual([])
+  assert.deepEqual(unexpectedRequests.splice(0), [], 'Unerwartete HTTP-Anfragen')
 })
 
-export async function openPage(path: string, authenticated = false) {
+export async function openPage(path: string, authenticated = false, attachToDocument = false) {
   if (authenticated) {
-    localStorage.setItem('token', 'test-token')
+    localStorage.setItem(SESSION_HINT, '1')
     useAuthStore(pinia).$patch({ token: 'test-token', user })
   }
 
   await router.push(path)
 
   const wrapper = mount(App, {
+    attachTo: attachToDocument ? document.body : undefined,
     global: { plugins: [pinia, router], stubs: { Echarts: chartStub } },
   })
   await flushPromises()

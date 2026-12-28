@@ -2,7 +2,6 @@
 import NavAuth from '@/components/layout/NavAuth.vue'
 import GreetingsSection from '@/components/ui/GreetingsSection.vue'
 import StatsCard from '@/components/ui/StatsCard.vue'
-import InsightCard from '@/components/ui/InsightCard.vue'
 import Tag from '@/components/ui/Tag.vue'
 import type { Stats } from '@/types/stats.ts'
 import VChart from 'vue-echarts'
@@ -24,11 +23,12 @@ import { useStatsStore } from '@/stores/statsStore.ts'
 import { formatTime, GetTimeFromNow } from '@/utils/date.ts'
 import { useCategoryStore } from '@/stores/categoryStore.ts'
 import type { Productivity } from '@/types/productivity.ts'
-import categories from '@/components/ui/Categories.vue'
 import InsightCardList from '@/components/ui/InsightCardList.vue'
 import { applyUIMode } from '@/utils/modeUI.ts'
 import Loading from '@/components/ui/Loading.vue'
 import { activityHeatmapDays, buildActivityHeatmap } from '@/utils/activityHeatmap'
+
+defineOptions({ name: 'StatsPage' })
 
 use([
   CanvasRenderer,
@@ -129,7 +129,7 @@ const prodTrend = computed(() => {
   const last = arr[arr.length - 1]
   const prev = arr[arr.length - 2]
 
-  if(last === undefined || prev === undefined) return 0
+  if (last === undefined || prev === undefined) return 0
   return last - prev
 })
 
@@ -404,7 +404,7 @@ const taskPerDayTrend = computed(() => {
 })
 
 // last completed tasks
-const lastCompletedTasks = ref<any[]>([])
+const lastCompletedTasks = ref<Awaited<ReturnType<typeof getLastCompletedTasks>>>([])
 
 watchEffect(async () => {
   if (!statsStore.dashboardData) return
@@ -468,24 +468,11 @@ onMounted(async () => {
 
   <Loading v-if="loadingStatistics"></Loading>
 
-  <main
-    v-else
-    class="w-full max-w-[80rem] mx-auto px-4 sm:px-6 xl:px-0 py-4">
+  <main v-else class="w-full max-w-[80rem] mx-auto px-4 sm:px-6 xl:px-0 py-4">
     <GreetingsSection
       title="Deine Produktivität"
       subtitle="Sehe deine Statistiken ein und untersuche deine Stärken"
     />
-
-<!--    <section class="flex items-center justify-start h-full gap-3">-->
-<!--      <div-->
-<!--        class="hover:border-[var(&#45;&#45;primary-color)] hover:text-[var(&#45;&#45;primary-color)] transition duration-200 cursor-pointer text-md flex justify-center items-center gap-2 text-[var(&#45;&#45;text-color-light)] border border-gray-300 rounded-lg px-3 py-2"-->
-<!--      >-->
-<!--        <div class="flex justify-center items-center">-->
-<!--          <i class="fa-solid fa-arrow-up-from-bracket"></i>-->
-<!--        </div>-->
-<!--        <span>Export</span>-->
-<!--      </div>-->
-<!--    </section>-->
 
     <section>
       <span class="subtitle">Übersicht</span>
@@ -644,7 +631,9 @@ onMounted(async () => {
           </div>
 
           <div class="flex flex-wrap gap-5 mt-3">
-            <div class="flex items-center justify-center gap-2 text-sm text-[var(--text-color-light)]">
+            <div
+              class="flex items-center justify-center gap-2 text-sm text-[var(--text-color-light)]"
+            >
               <div class="w-[12px] h-[12px] bg-[var(--primary-color)] rounded-sm"></div>
               <span>Tasks</span>
             </div>
@@ -684,14 +673,20 @@ onMounted(async () => {
             </span>
           </div>
 
-          <div class="flex items-center justify-start md:justify-center gap-2 text-sm text-[var(--primary-color)] rounded-full">
+          <div
+            class="flex items-center justify-start md:justify-center gap-2 text-sm text-[var(--primary-color)] rounded-full"
+          >
             <div class="flex flex-wrap gap-4 md:gap-5">
-              <div class="flex items-center justify-center gap-2 text-sm text-[var(--text-color-light)]">
+              <div
+                class="flex items-center justify-center gap-2 text-sm text-[var(--text-color-light)]"
+              >
                 <div class="w-[12px] h-[12px] bg-[var(--secondary-color)] rounded-sm"></div>
                 <span>Kumuliert</span>
               </div>
 
-              <div class="flex items-center justify-center gap-2 text-sm text-[var(--text-color-light)]">
+              <div
+                class="flex items-center justify-center gap-2 text-sm text-[var(--text-color-light)]"
+              >
                 <div class="w-[12px] h-[12px] bg-[var(--primary-color)] rounded-sm"></div>
                 <span>Täglich</span>
               </div>
@@ -710,12 +705,18 @@ onMounted(async () => {
         <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3 w-full">
           <div class="flex flex-col">
             <span class="text-lg font-semibold">Aktivitäts Heatmap</span>
-            <span class="text-sm text-[var(--text-color-light)]">Letzte {{ activityHeatmapDays }} Tage</span>
+            <span class="text-sm text-[var(--text-color-light)]"
+              >Letzte {{ activityHeatmapDays }} Tage</span
+            >
           </div>
 
-          <div class="flex items-center justify-start md:justify-center gap-2 text-sm text-[var(--primary-color)] rounded-full">
+          <div
+            class="flex items-center justify-start md:justify-center gap-2 text-sm text-[var(--primary-color)] rounded-full"
+          >
             <div class="flex flex-wrap gap-3 md:gap-5">
-              <div class="flex items-center justify-center gap-2 text-sm text-[var(--text-color-light)]">
+              <div
+                class="flex items-center justify-center gap-2 text-sm text-[var(--text-color-light)]"
+              >
                 <span>Weniger</span>
                 <div class="flex gap-1.5 sm:gap-2 items-center justify-center">
                   <div
@@ -734,14 +735,21 @@ onMounted(async () => {
         <p v-if="heatmapFailed" role="alert" class="mt-3 text-sm text-[var(--error-color)]">
           Die Heatmap konnte nicht geladen werden.
         </p>
-        <p v-else-if="heatmap.cells.length === 0" class="mt-3 text-sm text-[var(--text-color-light)]">
+        <p
+          v-else-if="heatmap.cells.length === 0"
+          class="mt-3 text-sm text-[var(--text-color-light)]"
+        >
           Keine Aktivitätsdaten vorhanden.
         </p>
-        <div class="mt-3 w-full overflow-x-auto" role="region" aria-label="Aktivitäts-Heatmap" tabindex="0">
+        <section
+          class="heatmap-scroll mt-3 w-full overflow-x-auto"
+          aria-label="Aktivitäts-Heatmap"
+          tabindex="0"
+        >
           <div class="h-[260px] min-w-[520px] sm:h-[320px]">
             <VChart class="h-full w-full" :option="optionHeatmap" autoresize />
           </div>
-        </div>
+        </section>
       </div>
     </section>
 
@@ -749,7 +757,10 @@ onMounted(async () => {
       <span class="subtitle">Insights</span>
 
       <div class="mt-3 flex items-center justify-center gap-4 w-full">
-        <InsightCardList v-if="!statsStore.loading && statsStore.statsData !== null" :stats="statsStore.statsData!" />
+        <InsightCardList
+          v-if="!statsStore.loading && statsStore.statsData !== null"
+          :stats="statsStore.statsData!"
+        />
       </div>
     </section>
 
@@ -803,7 +814,9 @@ onMounted(async () => {
                 <td class="text-[var(--text-color-light)] text-sm">
                   {{ GetTimeFromNow(lastTask.createdAt) }}
                 </td>
-                <td class="font-medium text-sm">{{ lastTask.task?.title || lastTask.title || 'Task nicht verfügbar' }}</td>
+                <td class="font-medium text-sm">
+                  {{ lastTask.task?.title || lastTask.title || 'Task nicht verfügbar' }}
+                </td>
                 <td>
                   <Tag
                     v-if="lastTask.category !== null && lastTask.category !== undefined"
@@ -837,6 +850,10 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.heatmap-scroll {
+  margin-bottom: 0;
+}
+
 .active {
   background: var(--primary-color);
   border: 1px solid var(--primary-color);

@@ -1,0 +1,31 @@
+name: Release Version Validation
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate metadata and tag
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$REF_TYPE" = tag ]; then
+            python3 Project/security/version/check_version.py --tag="$REF_NAME"
+            git merge-base --is-ancestor HEAD origin/main
+          else
+            python3 Project/security/version/check_version.py
+          fi
+          python3 -m unittest discover -s Project/security/version -p 'test_*.py'

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { getUserError } from '@/utils/userError'
 import NavAuth from '@/components/layout/NavAuth.vue'
 import StatsOverviewCard from '@/components/ui/StatsOverviewCard.vue'
 import StatsCompletedTask from '@/components/ui/StatsCompletedTask.vue'
@@ -22,8 +23,10 @@ import CreateTask from '@/components/ui/CreateTask.vue'
 import type { CreateTaskType } from '@/types/createTaskType.ts'
 import { useTaskStore } from '@/stores/taskStore.ts'
 import PlaceholderLastComplTask from '@/components/ui/PlaceholderLastComplTask.vue'
-import { applyUIMode, getUIMode, setUIMode } from '@/utils/modeUI.ts'
+import { applyUIMode } from '@/utils/modeUI.ts'
 import Loading from '@/components/ui/Loading.vue'
+
+defineOptions({ name: 'DashboardPage' })
 
 // today
 const date = computed(() => {
@@ -51,10 +54,25 @@ const prodInfoInd = ref<Productivity[] | null>(null)
 use([CanvasRenderer, LineChart, GridComponent, TooltipComponent, LegendComponent])
 
 const chartDayLength = ref<number>(14)
+const chartError = ref(false)
 
-watchEffect(async () => {
-  if (chartDayLength.value) {
-    prodInfoInd.value = await getProductivity(chartDayLength.value)
+watchEffect(async (onCleanup) => {
+  const days = chartDayLength.value
+  let active = true
+  onCleanup(() => {
+    active = false
+  })
+  chartError.value = false
+  try {
+    const data = await getProductivity(days)
+    if (!active) return
+    prodInfoInd.value = data
+    chartError.value = data === null
+  } catch {
+    // Keep other dashboard cards usable and never surface raw server errors.
+    if (!active) return
+    prodInfoInd.value = null
+    chartError.value = true
   }
 })
 
@@ -96,8 +114,8 @@ const option = computed(() => ({
     splitLine: {
       lineStyle: {
         color: borderColor,
-      }
-    }
+      },
+    },
   },
   series: [
     {
@@ -117,6 +135,11 @@ const option = computed(() => ({
 
 // chart logic
 const active = ref<number>(0)
+function selectChartRange(index: number, days: number) {
+  setActive(index)
+  chartDayLength.value = days
+}
+
 function setActive(value: number) {
   active.value = value
 }
@@ -148,8 +171,8 @@ const todayStatsDay = ref<Stats | null>(null)
 const taskDoneToday = computed(() => todayStatsDay.value?.tasksDone)
 
 // productivity data
-const tasksDoneWeek = computed(() =>
-  prodInfoWeek.value?.reduce((n, { completedTasks }) => n + completedTasks, 0) ?? 0,
+const tasksDoneWeek = computed(
+  () => prodInfoWeek.value?.reduce((n, { completedTasks }) => n + completedTasks, 0) ?? 0,
 )
 const focusTimeWeek = computed(
   () =>
@@ -176,9 +199,6 @@ onMounted(async () => {
     await statsStore.productivity(weekLength.value)
     prodInfoWeek.value = statsStore.productivityData
 
-    await statsStore.productivity(chartDayLength.value)
-    prodInfoInd.value = statsStore.productivityData
-
     await taskStore.getAllTasks()
 
     await authStore.me()
@@ -188,7 +208,7 @@ onMounted(async () => {
       return
     }
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Failed to fetch dashboard data'
+    error.value = getUserError(e)
   } finally {
     loadingDashboard.value = false
   }
@@ -199,15 +219,14 @@ onUnmounted(() => {
 })
 
 async function getProductivity(lengthDay: number) {
-  await statsStore.productivity(lengthDay)
-  return statsStore.productivityData
+  return await statsStore.productivity(lengthDay)
 }
 
 // show pop-up task
 const taskStore = useTaskStore()
 const showPopUpTask = ref<boolean>(false)
 
-async function submitTask(task: CreateTaskType) : Promise<boolean> {
+async function submitTask(task: CreateTaskType): Promise<boolean> {
   taskStore.error = null
   try {
     const taskId = await taskStore.createTask(task)
@@ -216,7 +235,7 @@ async function submitTask(task: CreateTaskType) : Promise<boolean> {
     showPopUpTask.value = false
     return true
   } catch (e) {
-    console.error(e)
+    taskStore.error = getUserError(e)
     return false
   }
 }
@@ -265,7 +284,9 @@ const successRate = computed(() => {
 
         <StatsOverviewCard svg="fa-solid fa-chart-line" stats-name="Level" :stats-value="currLvl">
           <div>
-            <div class="w-full bg-[var(--background-color)] h-2 rounded-full overflow-hidden mb-2.5">
+            <div
+              class="w-full bg-[var(--background-color)] h-2 rounded-full overflow-hidden mb-2.5"
+            >
               <div
                 :style="{ width: `${progressToNextLevel}%` }"
                 class="h-full bg-linear-to-r from-[var(--primary-color)] to-[var(--secondary-color)] rounded-full"
@@ -323,7 +344,9 @@ const successRate = computed(() => {
             to="/allCompletedTasks"
             class="flex sm:hidden color-change-secondary-animation cursor-pointer items-center justify-start sm:justify-center gap-1 text-[var(--primary-color)] text-sm font-semibold"
           >
-            <div class="flex items-center justify-center border-2 border-[var(--primary-color)] w-[30px] h-[30px] rounded-full">
+            <div
+              class="flex items-center justify-center border-2 border-[var(--primary-color)] w-[30px] h-[30px] rounded-full"
+            >
               <i class="fa-solid fa-arrow-right"></i>
             </div>
           </RouterLink>
@@ -331,20 +354,19 @@ const successRate = computed(() => {
 
         <!-- Tasks -->
         <div class="grid grid-cols-1 grid-rows-5 gap-3 mt-4">
-          <StatsCompletedTask
-            v-if="!taskStore.loading"
-            v-for="task in lastCompletedTasks.slice(0, 5)"
-            :key="task.id"
-            :title="task.title"
-            :date="task.createdAt"
-            :xp="task.xpAwarded"
-          />
+          <template v-if="!taskStore.loading">
+            <StatsCompletedTask
+              v-for="task in lastCompletedTasks.slice(0, 5)"
+              :key="task.id"
+              :title="task.title"
+              :date="task.createdAt"
+              :xp="task.xpAwarded"
+            />
+          </template>
 
-          <PlaceholderLastComplTask
-            v-if="taskStore.loading || lastCompletedTasks.length === 0"
-            v-for="i in 5"
-            :key="i"
-          />
+          <template v-if="taskStore.loading || lastCompletedTasks.length === 0">
+            <PlaceholderLastComplTask v-for="i in 5" :key="i" />
+          </template>
         </div>
       </div>
 
@@ -405,7 +427,9 @@ const successRate = computed(() => {
     </section>
 
     <!-- Productivity over time -->
-    <section class="hidden sm:block box-hover-animation bg-[var(--surface-color)] rounded-2xl gen-padding shadow-lg">
+    <section
+      class="hidden sm:block box-hover-animation bg-[var(--surface-color)] rounded-2xl gen-padding shadow-lg"
+    >
       <div class="flex flex-row justify-between gap-4">
         <div>
           <h2 class="font-bold tracking-wide">Produktivität über Zeit</h2>
@@ -420,40 +444,24 @@ const successRate = computed(() => {
             <span>Tasks erledigt</span>
           </div>
 
-<!--          <div class="flex items-center justify-start gap-2">-->
-<!--            <div-->
-<!--              class="w-[10px] h-[10px] rounded-full bg-[var(&#45;&#45;primary-color-light)] shrink-0"-->
-<!--            ></div>-->
-<!--            <span>Ziel</span>-->
-<!--          </div>-->
-
           <div class="flex items-center justify-start sm:justify-end gap-1.5">
             <button
               class="hover:dark:bg-[var(--hover-light-color)] transition duration-200 cursor-pointer px-2.5 py-1 rounded-lg"
-              @click="
-                setActive(0);
-                chartDayLength = 14
-              "
+              @click="selectChartRange(0, 14)"
               :class="{ chartActive: isActive(0) }"
             >
               14T
             </button>
             <button
               class="hover:dark:bg-[var(--hover-light-color)] transition duration-200 cursor-pointer px-2.5 py-1 rounded-lg"
-              @click="
-                setActive(1);
-                chartDayLength = 30
-              "
+              @click="selectChartRange(1, 30)"
               :class="{ chartActive: isActive(1) }"
             >
               1M
             </button>
             <button
               class="hover:dark:bg-[var(--hover-light-color)] transition duration-200 cursor-pointer px-2.5 py-1 rounded-lg"
-              @click="
-                setActive(2);
-                chartDayLength = 90
-              "
+              @click="selectChartRange(2, 90)"
               :class="{ chartActive: isActive(2) }"
             >
               3M
@@ -462,6 +470,9 @@ const successRate = computed(() => {
         </div>
       </div>
 
+      <p v-if="chartError" role="alert" class="mt-3 text-sm text-[var(--error-color)]">
+        Die Produktivitätsdaten konnten nicht geladen werden.
+      </p>
       <div class="w-full h-[220px] sm:h-[260px] mt-4">
         <VChart class="h-full w-full" :option="option" autoresize />
       </div>

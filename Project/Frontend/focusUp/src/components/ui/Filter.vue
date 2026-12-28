@@ -1,11 +1,13 @@
 <script lang="ts" setup>
 import PopUpWindow from '@/components/ui/PopUpWindow.vue'
 import DefaultButton from '@/components/ui/DefaultButton.vue'
-import { reactive, ref, watch } from 'vue'
+import { reactive, ref, useId, watch } from 'vue'
 import type { Task } from '@/types/task.ts'
 import type { Category } from '@/types/category.ts'
 import { status } from '@/utils/status.ts'
 import { difficulty } from '@/utils/difficulty.ts'
+
+defineOptions({ name: 'TaskFilter' })
 
 const props = defineProps<{
   isShown: boolean
@@ -31,6 +33,7 @@ const selectedDifficulty = ref<string | null>(null)
 const selectedCategory = ref<string | null>(null)
 const selectedLength = ref<string | null>(null)
 const selectedDueDate = ref<string | null>(null)
+const dateFieldId = useId()
 const selectedFromDate = ref<string | null>(null)
 const selectedToDate = ref<string | null>(null)
 
@@ -44,104 +47,109 @@ const filter = reactive({
   toDate: selectedToDate,
 })
 
-watch(filter, (newValue, oldValue) => {
-  isActive.value = ''
-})
+watch(
+  filter,
+  () => {
+    isActive.value = ''
+  },
+  { flush: 'sync' },
+)
 
-function onSubmit() : void {
-  let filteredTasks: Task[] = props.tasks
-  const now = new Date()
-  const isDueToday = (task: Task) =>
-    task.dueDate?.toDateString() === now.toDateString() && !task.completedAt
+function dueToday(task: Task, now: Date) {
+  return task.dueDate?.toDateString() === now.toDateString() && !task.completedAt
+}
 
-  if(isActive.value !== ''){
-
-    if(isActive.value === 'today'){
-      filteredTasks = filteredTasks.filter(isDueToday)
-    }
-
-    else if(isActive.value === 'highXp'){
-      filteredTasks = filteredTasks.filter(t => {
-        return t.xp >= 100
-      })
-    }
-
-    else if(isActive.value === 'lowXp'){
-      filteredTasks = filteredTasks.filter(t => {
-        return t.xp <= 30
-      })
-    }
-
-    else if(isActive.value === 'shortTasks'){
-      filteredTasks = filteredTasks.filter(t => {
-        return t.durationMin <= 15
-      })
-    }
-
-    emit('submit', filteredTasks)
-    return
+function matchesQuickFilter(task: Task, active: string, now: Date) {
+  switch (active) {
+    case 'today':
+      return dueToday(task, now)
+    case 'highXp':
+      return task.xp >= 100
+    case 'lowXp':
+      return task.xp <= 30
+    case 'shortTasks':
+      return task.durationMin <= 15
+    default:
+      return true
   }
+}
 
-  if (selectedStatus.value !== null) {
-    filteredTasks = filteredTasks.filter((t) => status[t.status] === selectedStatus.value)
+function matchesDuration(task: Task, length: string | null) {
+  switch (length) {
+    case '<30':
+      return task.durationMin < 30
+    case '30-60':
+      return task.durationMin >= 30 && task.durationMin <= 60
+    case '>60':
+      return task.durationMin > 60
+    default:
+      return true
   }
-  if (selectedDifficulty.value !== null) {
-    filteredTasks = filteredTasks.filter(
-      (t) => difficulty[t.difficulty]?.toLowerCase() === selectedDifficulty.value,
-    )
-  }
+}
 
-  if (selectedCategory.value !== null) {
-    filteredTasks = filteredTasks.filter((t) => t.categoryId === Number(selectedCategory.value))
-  }
-
-  if (selectedLength.value !== null) {
-    if (selectedLength.value === '<30')
-      filteredTasks = filteredTasks.filter((t) => t.durationMin < 30)
-    if (selectedLength.value === '30-60')
-      filteredTasks = filteredTasks.filter((t) => t.durationMin >= 30 && t.durationMin <= 60)
-    if (selectedLength.value === '>60')
-      filteredTasks = filteredTasks.filter((t) => t.durationMin > 60)
-  }
-
-  if (selectedDueDate.value !== null) {
-    if(selectedDueDate.value === 'overdue')
-      filteredTasks = filteredTasks.filter((t) => {
-        if(t.dueDate === null || t.dueDate === undefined) return false
-        return t.dueDate <= now && t.completedAt === undefined
-      })
-
-    if(selectedDueDate.value === 'today'){
-      filteredTasks = filteredTasks.filter(isDueToday)
-    }
-
-    if(selectedDueDate.value === 'week'){
+function matchesDueDate(task: Task, selection: string | null, now: Date) {
+  switch (selection) {
+    case 'overdue':
+      return !!task.dueDate && task.dueDate <= now && task.completedAt === undefined
+    case 'today':
+      return dueToday(task, now)
+    case 'week': {
       const weekStart = new Date(now)
       weekStart.setHours(0, 0, 0, 0)
       weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7))
       const nextWeekStart = new Date(weekStart)
       nextWeekStart.setDate(nextWeekStart.getDate() + 7)
-
-      filteredTasks = filteredTasks.filter((t) => {
-        return t.dueDate && t.dueDate >= weekStart && t.dueDate < nextWeekStart && !t.completedAt
-      })
+      return (
+        !!task.dueDate &&
+        task.dueDate >= weekStart &&
+        task.dueDate < nextWeekStart &&
+        !task.completedAt
+      )
     }
+    default:
+      return true
   }
+}
 
-  if (selectedFromDate.value !== null && selectedToDate.value !== null) {
-    const fromDate = new Date(`${selectedFromDate.value}T00:00:00`)
-    const endDate = new Date(`${selectedToDate.value}T00:00:00`)
-    endDate.setDate(endDate.getDate() + 1)
+function matchesRange(task: Task) {
+  if (selectedFromDate.value === null || selectedToDate.value === null) return true
+  const fromDate = new Date(`${selectedFromDate.value}T00:00:00`)
+  const endDate = new Date(`${selectedToDate.value}T00:00:00`)
+  endDate.setDate(endDate.getDate() + 1)
+  return !!task.dueDate && task.dueDate >= fromDate && task.dueDate < endDate
+}
 
-    filteredTasks = filteredTasks.filter((t) => {
-      return t.dueDate && t.dueDate >= fromDate && t.dueDate < endDate
-    })
-  }
+function matchesExtendedFilters(task: Task, now: Date) {
+  if (selectedStatus.value !== null && status[task.status] !== selectedStatus.value) return false
+  if (
+    selectedDifficulty.value !== null &&
+    difficulty[task.difficulty]?.toLowerCase() !== selectedDifficulty.value
+  )
+    return false
+  if (selectedCategory.value !== null && task.categoryId !== Number(selectedCategory.value))
+    return false
+  return (
+    matchesDuration(task, selectedLength.value) &&
+    matchesDueDate(task, selectedDueDate.value, now) &&
+    matchesRange(task)
+  )
+}
 
+function onSubmit(): void {
+  const now = new Date()
+  const active = isActive.value
+  const filteredTasks = active
+    ? props.tasks.filter((task) => matchesQuickFilter(task, active, now))
+    : props.tasks.filter((task) => matchesExtendedFilters(task, now))
   emit('submit', filteredTasks)
 }
 
-function resetFilters(){
+function selectQuickFilter(value: string) {
+  resetFilters()
+  isActive.value = value
+}
+
+function resetFilters() {
   selectedStatus.value = null
   selectedDifficulty.value = null
   selectedCategory.value = null
@@ -159,10 +167,7 @@ function resetFilters(){
       <span class="subtitle">Schnellfilter</span>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
         <div
-          @click="
-            isActive = 'today';
-            resetFilters()
-          "
+          @click="selectQuickFilter('today')"
           :class="isActive === 'today' ? 'active-quick-filter' : ''"
           class="hover:bg-[var(--hover-light-color)] duration-75 transition flex items-center justify-center gap-2 border border-[var(--border-color)] rounded-full px-4 py-2 text-sm cursor-pointer"
         >
@@ -173,10 +178,7 @@ function resetFilters(){
         </div>
 
         <div
-          @click="
-            isActive = 'lowXp';
-            resetFilters()
-          "
+          @click="selectQuickFilter('lowXp')"
           :class="isActive === 'lowXp' ? 'active-quick-filter' : ''"
           class="hover:bg-[var(--hover-light-color)] duration-75 transition flex items-center justify-center gap-2 border border-[var(--border-color)] rounded-full px-4 py-2 text-sm cursor-pointer"
         >
@@ -187,10 +189,7 @@ function resetFilters(){
         </div>
 
         <div
-          @click="
-            isActive = 'highXp';
-            resetFilters()
-          "
+          @click="selectQuickFilter('highXp')"
           :class="isActive === 'highXp' ? 'active-quick-filter' : ''"
           class="hover:bg-[var(--hover-light-color)] duration-75 transition flex items-center justify-center gap-2 border border-[var(--border-color)] rounded-full px-4 py-2 text-sm cursor-pointer"
         >
@@ -201,10 +200,7 @@ function resetFilters(){
         </div>
 
         <div
-          @click="
-            isActive = 'shortTasks';
-            resetFilters()
-          "
+          @click="selectQuickFilter('shortTasks')"
           :class="isActive === 'shortTasks' ? 'active-quick-filter' : ''"
           class="hover:bg-[var(--hover-light-color)] duration-75 transition flex items-center justify-center gap-2 border border-[var(--border-color)] rounded-full px-4 py-2 text-sm cursor-pointer"
         >
@@ -220,8 +216,7 @@ function resetFilters(){
 
     <div class="mt-3">
       <button
-        @click="
-          isExtended = !isExtended"
+        @click="isExtended = !isExtended"
         class="flex items-center justify-between gap-2 w-full cursor-pointer hover:bg-[var(--hover-light-color)] duration-75 transition rounded-lg py-2"
       >
         <span class="subtitle">Erweiterter Filter</span>
@@ -350,7 +345,9 @@ function resetFilters(){
             <div
               class="w-full cursor-pointer flex items-center justify-center gap-2 px-4 py-2 text-sm rounded-lg border border-[var(--border-color)]"
             >
+              <label class="sr-only" :for="`${dateFieldId}-from`">Zeitraum von</label>
               <input
+                :id="`${dateFieldId}-from`"
                 v-model="selectedFromDate"
                 class="outline-none cursor-pointer w-full bg-transparent"
                 type="date"
@@ -366,7 +363,9 @@ function resetFilters(){
             <div
               class="w-full cursor-pointer flex items-center justify-center gap-2 px-4 py-2 text-sm rounded-lg border border-[var(--border-color)]"
             >
+              <label class="sr-only" :for="`${dateFieldId}-to`">Zeitraum bis</label>
               <input
+                :id="`${dateFieldId}-to`"
                 v-model="selectedToDate"
                 class="outline-none cursor-pointer w-full bg-transparent"
                 type="date"
@@ -379,8 +378,9 @@ function resetFilters(){
       <div class="w-full h-[1px] bg-[var(--border-color)] rounded-full my-5"></div>
 
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3">
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 items-center justify-center gap-2 w-full sm:w-auto">
+        <div
+          class="grid grid-cols-1 sm:grid-cols-2 items-center justify-center gap-2 w-full sm:w-auto"
+        >
           <button
             @click="resetFilters"
             class="hover:bg-[color-mix(in_srgb,var(--error-color)_12%,var(--surface-color))] hover:border-[var(--error-color)] hover:text-[var(--error-color)] transition duration-75 cursor-pointer px-3 py-2 text-[var(--text-color-light)] border border-[var(--border-color)] rounded-lg text-xs"

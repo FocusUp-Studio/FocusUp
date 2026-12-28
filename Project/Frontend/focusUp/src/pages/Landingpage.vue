@@ -1,16 +1,18 @@
-<script lang="ts" setup xmlns="http://www.w3.org/1999/html">
+<script lang="ts" setup>
 import Logo from '@/components/ui/Logo.vue'
 import SectionStruct from '@/components/ui/Landingpage/SectionStruct.vue'
 import Steps from '@/components/ui/Landingpage/Steps.vue'
 import Footer from '@/components/layout/Footer.vue'
 import Card from '@/components/ui/Landingpage/Card.vue'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { useElementVisible } from '@/utils/elementVisible.ts'
 import { applyUIMode, setUIMode } from '@/utils/modeUI.ts'
 import type { Effect } from '@/types/effect.ts'
 import type { EffectType } from '@/types/effectType.ts'
 
-const prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
+defineOptions({ name: 'LandingPage' })
+
+const prefersDarkMode = globalThis.matchMedia('(prefers-color-scheme: dark)').matches
 
 const isVisible = ref<boolean>(false)
 const isAtNextSection = ref(false)
@@ -52,20 +54,30 @@ const handleScroll = () => {
   const nextSection = document.querySelector<HTMLElement>('.next-section')
   if (!nextSection) return
 
-  isAtNextSection.value = window.scrollY >= nextSection.offsetTop - 80
+  isAtNextSection.value = globalThis.scrollY >= nextSection.offsetTop - 80
 }
 
 const effects = ref<Effect[]>([])
-let intervalId : ReturnType<typeof setInterval> | null = null
+let intervalId: ReturnType<typeof setInterval> | null = null
 
-function randomItem<T>(items : T[]) : T | undefined {
+function randomItem<T>(items: T[]): T | undefined {
   return items[Math.floor(Math.random() * items.length)]
 }
 
 function spawnEffect() {
-  const type = randomItem<EffectType>(['xp', 'xp', 'xp', 'xp', 'xp', 'xp', 'check', 'streak', 'badge'])
+  const type = randomItem<EffectType>([
+    'xp',
+    'xp',
+    'xp',
+    'xp',
+    'xp',
+    'xp',
+    'check',
+    'streak',
+    'badge',
+  ])
 
-  const effect : Effect = {
+  const effect: Effect = {
     id: Date.now() + Math.random(),
     type,
     left: Math.floor(Math.random() * 90) + 5,
@@ -142,7 +154,7 @@ const currTasks = ref([randomTask(), randomTask(), randomTask()])
 const swapping = ref([false, false, false, false])
 const popping = ref([false, false, false, false])
 
-const timeoutIds : ReturnType<typeof setTimeout>[] | [] = []
+const timeoutIds: ReturnType<typeof setTimeout>[] | [] = []
 
 function randomTask() {
   return tasks[Math.floor(Math.random() * tasks.length)]
@@ -152,7 +164,7 @@ function randomDelay() {
   return Math.random() * 8000 + 4000 // 4–8 Sekunden
 }
 
-function changeTask(index : number) {
+function changeTask(index: number) {
   swapping.value[index] = true
 
   setTimeout(() => {
@@ -167,7 +179,7 @@ function changeTask(index : number) {
   }, 300)
 }
 
-function changeTaskLoop(index : number) {
+function changeTaskLoop(index: number) {
   changeTask(index)
 
   timeoutIds[index] = setTimeout(() => {
@@ -185,7 +197,7 @@ function updateRandomHeight() {
   randomUiHeight.value = Array.from({ length: 7 }, () => getRandomNumber(15, 100))
 }
 
-let intervalRandomUIId : ReturnType<typeof setInterval> | null = null
+let intervalRandomUIId: ReturnType<typeof setInterval> | null = null
 onMounted(() => {
   setUIMode(prefersDarkMode)
   applyUIMode()
@@ -195,7 +207,7 @@ onMounted(() => {
   updateRandomHeight()
   intervalRandomUIId = setInterval(updateRandomHeight, 2000)
 
-  window.addEventListener('scroll', handleScroll)
+  globalThis.addEventListener('scroll', handleScroll)
   intervalId = setInterval(spawnEffect, 500)
   handleScroll()
 
@@ -215,13 +227,13 @@ const { isVisible: isVisibleProcessSection } = useElementVisible(sectionProcessE
 const { isVisible: isVisibleCTASection } = useElementVisible(sectionCTAElement)
 
 onUnmounted(() => {
-  window.removeEventListener('scroll', handleScroll)
-  if(intervalId !== null){
+  globalThis.removeEventListener('scroll', handleScroll)
+  if (intervalId !== null) {
     clearInterval(intervalId)
     intervalId = null
   }
 
-  if(intervalRandomUIId !== null){
+  if (intervalRandomUIId !== null) {
     clearInterval(intervalRandomUIId)
     intervalRandomUIId = null
   }
@@ -239,11 +251,7 @@ onUnmounted(() => {
           : 'top-5 w-[calc(100%_-_2.5rem)] max-w-[1400px] rounded-3xl',
         !isVisible ? 'opacity-0 scale-95' : 'opacity-100 scale-100',
       ]"
-      class="hidden md:block fixed left-1/2 -translate-x-1/2 origin-center
-         z-999 bg-white/60 dark:bg-slate-900/60 backdrop-blur-md
-         border border-transparent border-b-[var(--border-color)]
-         shadow-xs min-h-[50px]
-         transition-all duration-500 ease-in-out"
+      class="hidden md:block fixed left-1/2 -translate-x-1/2 origin-center z-999 bg-white/60 dark:bg-slate-900/60 backdrop-blur-md border border-transparent border-b-[var(--border-color)] shadow-xs min-h-[50px] transition-all duration-500 ease-in-out"
     >
       <nav class="max-w-[1400px] mx-auto px-5 py-4 flex items-center justify-between gap-4">
         <Logo class="bg-transparent" link="/"></Logo>
@@ -284,8 +292,9 @@ onUnmounted(() => {
     <header
       class="relative z-20 pt-[90px] md:pt-[120px] min-h-screen border-b border-b-[var(--border-color)] flex flex-col justify-between overflow-hidden bg-gradient-to-b from-[var(--surface-color)] via-[var(--primary-color-light)] to-[var(--secondary-color)]"
     >
-      <div class="pointer-events-none absolute left-1/2 bottom-[-172rem] z-5 h-[200rem] w-[200rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side_at_50%_0%,var(--surface-color),var(--primary-color-light)_30%,var(--secondary-color-light)_60%,color-mix(in_srgb,var(--secondary-color)_35%,var(--surface-color)))]
-         shadow-[0_-30px_90px_color-mix(in_srgb,var(--secondary-color)_45%,transparent),0_-6px_24px_color-mix(in_srgb,var(--surface-color)_90%,transparent),inset_0_40px_80px_color-mix(in_srgb,var(--surface-color)_90%,transparent)]" ></div>
+      <div
+        class="pointer-events-none absolute left-1/2 bottom-[-172rem] z-5 h-[200rem] w-[200rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side_at_50%_0%,var(--surface-color),var(--primary-color-light)_30%,var(--secondary-color-light)_60%,color-mix(in_srgb,var(--secondary-color)_35%,var(--surface-color)))] shadow-[0_-30px_90px_color-mix(in_srgb,var(--secondary-color)_45%,transparent),0_-6px_24px_color-mix(in_srgb,var(--surface-color)_90%,transparent),inset_0_40px_80px_color-mix(in_srgb,var(--surface-color)_90%,transparent)]"
+      ></div>
 
       <div class="absolute inset-0 overflow-hidden pointer-events-none z-10">
         <span
@@ -446,7 +455,7 @@ onUnmounted(() => {
             <div
               v-for="(func, index) in functionSectionText"
               :key="index"
-              :class="!isVisibleFunctionSection ? 'show-up-off-xl' : 'show-up-on' "
+              :class="!isVisibleFunctionSection ? 'show-up-off-xl' : 'show-up-on'"
               :style="{ transitionDelay: `${index * 400}ms` }"
               class="transition-all duration-500 flex items-start justify-start gap-5"
             >
@@ -465,7 +474,7 @@ onUnmounted(() => {
           </div>
 
           <div
-            :class="!isVisibleFunctionSection ? 'show-up-off-xl' : 'show-up-on' "
+            :class="!isVisibleFunctionSection ? 'show-up-off-xl' : 'show-up-on'"
             :style="{ transitionDelay: '1200ms' }"
             class="transition-all duration-700 flex-col select-none hidden xl:flex w-[550px] h-[400px] bg-[var(--background-color)] rounded-2xl shadow-lg border border-[var(--border-color)] p-5"
           >
@@ -534,7 +543,9 @@ onUnmounted(() => {
                 class="p-4 flex flex-col justify-between items-start col-span-1 row-span-1 bg-[var(--surface-color)] border border-[var(--border-color)] rounded-xl"
               >
                 <span class="uppercase text-[var(--text-color-light)] text-xs">Gesamt-Xp</span>
-                <span class="uppercase text-[var(--text-color)] text-3xl font-extrabold">3.420</span>
+                <span class="uppercase text-[var(--text-color)] text-3xl font-extrabold"
+                  >3.420</span
+                >
                 <div
                   class="flex items-center justify-center text-[var(--primary-color)] text-xs font-bold"
                 >
@@ -565,7 +576,9 @@ onUnmounted(() => {
               <div
                 class="p-4 flex flex-col justify-between items-start col-span-1 row-span-1 bg-[var(--surface-color)] border border-[var(--border-color)] rounded-xl"
               >
-                <span class="uppercase text-[var(--text-color-light)] text-xs">Aktuelles Level</span>
+                <span class="uppercase text-[var(--text-color-light)] text-xs"
+                  >Aktuelles Level</span
+                >
                 <span class="uppercase text-[var(--text-color)] text-3xl font-extrabold">14</span>
                 <div
                   class="flex items-center justify-center text-[var(--primary-color)] text-xs font-bold"
@@ -639,7 +652,9 @@ onUnmounted(() => {
       >
         <div class="relative grid xl:grid-cols-3 md:grid-cols-2 grid-cols-1 gap-x-4 gap-y-8 mt-8">
           <div
-            :class="!isVisibleProcessSection ? 'left-[  0%] right-[100%]' : 'left-[16.66%] right-[16.66%]' "
+            :class="
+              !isVisibleProcessSection ? 'left-[  0%] right-[100%]' : 'left-[16.66%] right-[16.66%]'
+            "
             class="transition-all duration-1000 ease-in-out hidden xl:block absolute top-6 left-[16.66%] right-[16.66%] flex justify-center items-center"
           >
             <div
@@ -740,7 +755,9 @@ onUnmounted(() => {
                 <i class="fa-regular fa-star"></i>
               </div>
 
-              <span class="uppercase font-bold text-[var(--text-color-light)] text-xs">Level Up</span>
+              <span class="uppercase font-bold text-[var(--text-color-light)] text-xs"
+                >Level Up</span
+              >
               <span class="font-bold text-[var(--text-color-white)] text-2xl">Level 15</span>
 
               <div class="w-full h-[6px] rounded-full level-bg">
@@ -759,19 +776,22 @@ onUnmounted(() => {
       class="w-full h-[600px] px-8 py-7 bg-linear-to-br from-[var(--primary-color)] to-[var(--secondary-color)] flex flex-col items-center justify-center gap-2"
     >
       <h2
-        :class="!isVisibleCTASection ? 'show-up-off-xl' : 'show-up-on' "
+        :class="!isVisibleCTASection ? 'show-up-off-xl' : 'show-up-on'"
         class="transition-all duration-700 lg:text-[56px] text-[38px] text-center text-[var(--text-color-white)] font-extrabold"
       >
         Starte deine Reise heute.
       </h2>
       <span
-        :class="!isVisibleCTASection ? 'show-up-off-xl' : 'show-up-on' "
+        :class="!isVisibleCTASection ? 'show-up-off-xl' : 'show-up-on'"
         class="transition-all duration-700 delay-400 text-[var(--text-color-white)] text-lg xl:max-w-[700px] max-w-[500px] text-center"
         >Hör auf, Produktivität nur zu planen. Erstelle dein Konto in 30 Sekunden und erledige deine
         erste Aufgabe noch heute.</span
       >
       <div class="grid grid-cols-1 sm:grid-cols-2 w-full sm:w-fit gap-4 mt-5">
-        <div :class="!isVisibleCTASection ? 'show-up-off-xl' : 'show-up-on' " class="transition-all duration-700 delay-200">
+        <div
+          :class="!isVisibleCTASection ? 'show-up-off-xl' : 'show-up-on'"
+          class="transition-all duration-700 delay-200"
+        >
           <RouterLink
             to="/register"
             class="w-full hover:border-[var(--text-color)] hover:shadow-2xl transition-all duration-200 border-2 border-transparent px-7 py-3 rounded-xl shadow-sm font-bold bg-[var(--surface-color)] flex items-center justify-center gap-2"
@@ -782,7 +802,10 @@ onUnmounted(() => {
             <span class="text-nowrap">Konto jetzt erstellen</span>
           </RouterLink>
         </div>
-        <div :class="!isVisibleCTASection ? 'show-up-off-xl' : 'show-up-on' " class="transition-all duration-700 delay-200">
+        <div
+          :class="!isVisibleCTASection ? 'show-up-off-xl' : 'show-up-on'"
+          class="transition-all duration-700 delay-200"
+        >
           <RouterLink
             to="/login"
             class="w-full hover:border-[var(--text-color)] hover:shadow-2xl transition-all duration-200 border-2 border-transparent px-7 py-3 rounded-xl shadow-sm font-bold bg-[var(--surface-color)] flex items-center justify-center gap-2"

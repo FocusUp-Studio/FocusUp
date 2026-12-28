@@ -1,6 +1,8 @@
 using FocusUp.Infrastructure.Repositories;
 using System;
 
+namespace FocusUp.Application.Services;
+
 public class CategoryService
 {
     private readonly CategoryRepository _categoryRepository;

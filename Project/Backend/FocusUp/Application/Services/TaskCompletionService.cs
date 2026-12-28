@@ -12,20 +12,18 @@ namespace FocusUp.Application.Services
         private readonly TaskRepository _taskRepository;
         private readonly XPService _xPService;
         private readonly StreakService _streakService;
-        private readonly LevelService _levelService;
         private readonly BadgeService _badgeService;
         private readonly UserStatsRepository _userStatsRepository;
         private readonly XPEventRepository _xPEventRepository;
         private readonly TaskLogRepository _taskLogRepository;
-        
+
         private readonly DatabaseConnection _dbConnection;
 
-        public TaskCompletionService(TaskRepository taskRepository, XPService xPService, StreakService streakService, LevelService levelService, BadgeService badgeService, UserStatsRepository userStatsRepository, XPEventRepository xPEventRepository, TaskLogRepository taskLogRepository, DatabaseConnection databaseConnection)
+        public TaskCompletionService(TaskRepository taskRepository, XPService xPService, StreakService streakService, BadgeService badgeService, UserStatsRepository userStatsRepository, XPEventRepository xPEventRepository, TaskLogRepository taskLogRepository, DatabaseConnection databaseConnection)
         {
             _taskRepository = taskRepository;
             _xPService = xPService;
             _streakService = streakService;
-            _levelService = levelService;
             _badgeService = badgeService;
             _userStatsRepository = userStatsRepository;
             _xPEventRepository = xPEventRepository;
@@ -35,22 +33,44 @@ namespace FocusUp.Application.Services
 
         public TaskCompleteDto CompleteTask(int taskId, int userId)
         {
+            // Each completion owns its connection. Acquire the SQLite write lock before
+            // reading so concurrent requests see the previous completion's committed state.
+            using var connection = _dbConnection.CreateOpenConnection();
+            using var transaction = connection.BeginTransaction(deferred: false);
+
             var taskCompleteDto = new TaskCompleteDto();
 
             DateTime completedAt = DateTime.Now;
 
-            UserStats? userStats = _userStatsRepository.GetByUserId(userId) ?? throw new UserStatsNotFoundException(userId);
-            
-            int streakCountBefore = userStats.StreakCount;
+            UserStats? userStats = UserStatsRepository.GetByUserId(userId, connection, transaction) ?? throw new UserStatsNotFoundException(userId);
 
-            Task? task = _taskRepository.GetById(taskId) ?? throw new TaskNotFoundException(taskId);
+            int streakCountBefore = userStats.StreakCount;
+            DateTime? lastActiveBeforeCompletion = userStats.LastActiveAt;
+
+            Task? task = TaskRepository.GetById(taskId, connection, transaction) ?? throw new TaskNotFoundException(taskId);
             taskCompleteDto.Task = task;
 
             if (task.UserId != userId)
                 throw new UnauthorizedTaskAccessException(taskId, userId);
 
-            if(task.IsCompleted())
+            if (task.Status is not (Open or InProgress))
                 throw new TaskAlreadyCompletedException(taskId);
+
+            // Protect against historical rows whose status was changed outside
+            // the completion endpoint. Check inside the same write transaction.
+            using (var history = connection.CreateCommand())
+            {
+                history.Transaction = transaction;
+                history.CommandText = """
+                    SELECT 1 FROM TaskLog WHERE task_id = @task AND action = 'TaskCompleted'
+                    UNION ALL SELECT 1 FROM XPEvent
+                    WHERE task_id = @task AND reason IN ('TaskCompleted', '0')
+                    LIMIT 1;
+                    """;
+                history.Parameters.AddWithValue("@task", taskId);
+                if (history.ExecuteScalar() != null)
+                    throw new TaskAlreadyCompletedException(taskId);
+            }
 
             task.MarkAsCompleted();
             int currentStreak = _streakService.CalculateNewStreak(userStats, completedAt);
@@ -67,45 +87,35 @@ namespace FocusUp.Application.Services
             TaskLog taskLog = new(userId, taskId, RewardReason.TaskCompleted, xpAwarded);
             userStats.ApplyTaskCompletion(task.DurationMin, completedAt);
 
-            using var connection = _dbConnection.GetConnection();
-            using var transaction = connection.BeginTransaction();
+            _taskRepository.UpdateStatus(taskId, Completed, connection, transaction, completedAt);
 
-            try
-            {
-                _taskRepository.UpdateStatus(taskId, Completed, connection, transaction, completedAt);
+            XpEvent xpEvent = new XpEvent(userId, xpAwarded, RewardReason.TaskCompleted, taskId);
+            _xPEventRepository.Insert(xpEvent, connection, transaction);
 
-                XpEvent xpEvent = new XpEvent(userId, xpAwarded, RewardReason.TaskCompleted, taskId);
-                _xPEventRepository.Insert(xpEvent);
+            _taskLogRepository.Insert(taskLog, connection, transaction);
+            _userStatsRepository.Update(userStats, connection, transaction);
+            taskCompleteDto.Badges = _badgeService.CheckAndAwardBadges(userId, connection, transaction, lastActiveBeforeCompletion);
 
-                _taskLogRepository.Insert(taskLog, connection, transaction);
-                _userStatsRepository.Update(userStats, connection, transaction);
-                taskCompleteDto.Badges = _badgeService.CheckAndAwardBadges(userId, connection, transaction);
-
-                transaction.Commit();
-                return taskCompleteDto;
-            }
-            catch
-            {
-                transaction.Rollback();
-                throw;
-            }
+            // Disposing an uncommitted transaction rolls back every reward on failure.
+            transaction.Commit();
+            return taskCompleteDto;
         }
 
         public bool CanCompleteTask(int taskId, int userId)
         {
             Task? task = _taskRepository.GetById(taskId);
 
-            if(task == null)
+            if (task == null)
                 return false;
 
-            if(task.UserId != userId) return false;
+            if (task.UserId != userId) return false;
 
-            if(task.IsCompleted()) return false;
+            if (task.IsCompleted()) return false;
 
-            if(!task.ValidateData()) return false;
+            if (!task.ValidateData()) return false;
 
             bool isAlreadyCompletedTaskLog = _taskLogRepository.GetAllByTaskId(taskId).Any(t => t.Action == RewardReason.TaskCompleted);
-            if(isAlreadyCompletedTaskLog) return false;
+            if (isAlreadyCompletedTaskLog) return false;
 
             bool isAlreadyCompletedXpEvent = _xPEventRepository.GetAllByTaskId(taskId).Any(t => t.Reason == RewardReason.TaskCompleted);
             if (isAlreadyCompletedXpEvent) return false;
@@ -116,7 +126,7 @@ namespace FocusUp.Application.Services
         public bool IsAlreadyCompleted(int taskId)
         {
             Task? task = _taskRepository.GetById(taskId);
-            if(task == null) return false;
+            if (task == null) return false;
             return task.IsCompleted();
         }
     }

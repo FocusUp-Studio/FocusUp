@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { getUserError } from '@/utils/userError'
 import NavAuth from '@/components/layout/NavAuth.vue'
 import GreetingsSection from '@/components/ui/GreetingsSection.vue'
 import Categories from '@/components/ui/Categories.vue'
@@ -26,6 +27,8 @@ import type { CreateCategoryType } from '@/types/createCategoryType.ts'
 import Loading from '@/components/ui/Loading.vue'
 import { formatTime } from '@/utils/date.ts'
 import CreateCategory from '@/components/ui/CreateCategory.vue'
+
+defineOptions({ name: 'TasksPage' })
 
 // date
 const date = new Date()
@@ -147,7 +150,7 @@ onMounted(async () => {
     await statsStore.dashboard('1')
     await categoryStore.getAllCategories()
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Failed to fetch task data'
+    error.value = getUserError(e)
   }
 })
 
@@ -189,7 +192,7 @@ async function submitCategory(category: CreateCategoryType): Promise<void> {
       await categoryStore.getAllCategories()
     }
   } catch (e) {
-    console.error(e)
+    categoryStore.error = getUserError(e)
   }
 }
 
@@ -219,7 +222,7 @@ const checkedTasks = ref<number[]>([])
 function changeCheckedTasks(taskId: number) {
   getCheckedTasks()
 
-  if (checkedTasks.value.some((t) => t === taskId))
+  if (checkedTasks.value.includes(taskId))
     checkedTasks.value = checkedTasks.value.filter((t) => t !== taskId)
   else checkedTasks.value.push(taskId)
 
@@ -233,28 +236,53 @@ function getCheckedTasks() {
 }
 
 function isTaskChecked(taskId: number) {
-  return checkedTasks.value.some((t) => t === taskId)
+  return checkedTasks.value.includes(taskId)
 }
 
 const isTaskCompleteHandlerVisible = ref<boolean>(false)
+const completing = ref(false)
+const completionError = ref<string | null>(null)
 const taskCompleteKey = ref<number>(0)
 const tasksForCompleteHandler = ref<TaskCompleteType[] | undefined>(undefined)
 
 async function completeTask() {
+  if (completing.value) return
   getCheckedTasks()
+  const selected = [...checkedTasks.value]
+  if (selected.length === 0) return
 
-  const taskComplete: TaskCompleteType[] = []
+  const sessionVersion = authStore.sessionVersion
+  const selectionKey = `checkedTasks_${authStore.user?.id}`
+  const completed: TaskCompleteType[] = []
+  const failed: number[] = []
+  completing.value = true
+  completionError.value = null
 
-  for (const task of checkedTasks.value) {
-    taskComplete.push((await taskStore.completeTask(task)) as TaskCompleteType)
+  try {
+    for (const id of selected) {
+      const result = await taskStore.completeTask(id)
+      if (authStore.sessionVersion !== sessionVersion) return
+      if (result) completed.push(result)
+      else failed.push(id)
+    }
+
+    checkedTasks.value = failed
+    if (failed.length) {
+      localStorage.setItem(selectionKey, JSON.stringify(failed))
+      completionError.value =
+        'Einige Tasks konnten nicht abgeschlossen werden. Bitte erneut versuchen.'
+    } else {
+      localStorage.removeItem(selectionKey)
+    }
+
+    if (completed.length) {
+      tasksForCompleteHandler.value = completed
+      taskCompleteKey.value++
+      isTaskCompleteHandlerVisible.value = true
+    }
+  } finally {
+    completing.value = false
   }
-
-  localStorage.removeItem(`checkedTasks_${authStore.user?.id}`)
-  checkedTasks.value = []
-
-  tasksForCompleteHandler.value = taskComplete
-  taskCompleteKey.value++
-  isTaskCompleteHandlerVisible.value = true
 }
 
 async function closeTaskCompleteHandler() {
@@ -286,7 +314,7 @@ async function submitUpdateTask(taskId: number, task: UpdateTask) {
   try {
     await taskStore.updateTask(taskId, task)
   } catch (e) {
-    console.error(e)
+    taskStore.error = getUserError(e)
   } finally {
     if (taskStore.error === null) {
       showPopUpUpdate.value = false
@@ -313,19 +341,18 @@ function resetFilter() {
 function handleCategoryChange(event: Event) {
   const select = event.target as HTMLSelectElement
 
-  if(select.value === '') {
+  if (select.value === '') {
     changeActiveCategory(0)
     return
   }
 
-  if(select.value === 'new') {
+  if (select.value === 'new') {
     showPopUpCategory.value = true
     select.value = ''
   }
 
-  for (const category of categoriesData.value ?? []){
-    if (category.name === select.value)
-      changeActiveCategory(category.id)
+  for (const category of categoriesData.value ?? []) {
+    if (category.name === select.value) changeActiveCategory(category.id)
   }
 }
 
@@ -333,6 +360,8 @@ const filterAndSort = ref<boolean>(false)
 </script>
 
 <template>
+  <p v-if="completionError" role="alert" class="text-[var(--error-color)]">{{ completionError }}</p>
+
   <Filter
     :is-shown="filterShown"
     :tasks="taskStore.allTasksData ?? []"
@@ -404,8 +433,13 @@ const filterAndSort = ref<boolean>(false)
               <div
                 class="searchbar input-hover-default flex items-center justify-start gap-2 bg-[var(--background-color)] px-4 py-2 rounded-lg"
               >
-                <i class="fa-solid fa-magnifying-glass text-[var(--text-color-light)]"></i>
+                <i
+                  class="fa-solid fa-magnifying-glass text-[var(--text-color-light)]"
+                  aria-hidden="true"
+                ></i>
+                <label class="sr-only" for="task-search-desktop">Tasks suchen</label>
                 <input
+                  id="task-search-desktop"
                   v-model="taskFilter"
                   class="w-full outline-0 bg-transparent"
                   type="text"
@@ -513,36 +547,37 @@ const filterAndSort = ref<boolean>(false)
             <div
               class="deactivate-scrollbar! flex flex-1 flex-col justify-start mt-4 pr-0 lg:pr-2 gap-3 overflow-y-auto overflow-x-hidden min-h-[450px] lg:min-h-0"
             >
-              <TasksComponent
-                v-if="!taskStore.loading"
-                v-for="task in filteredTaskData"
-                :key="task.id"
-                :task-title="task.title"
-                :task-description="task.description"
-                :timeMin="task.durationMin"
-                :date="task.dueDate"
-                :xp="task.xp"
-                :completed="task.status === 3"
-                :difficulty="task.difficulty"
-                :is-checked="isTaskChecked(task.id)"
-                :is-completed="task.status === 3"
-                @update="showUpdateTask(task)"
-                @delete="showDeleteTask(task.id)"
-                @checked="changeCheckedTasks(task.id)"
-              >
-                <Tag
-                  v-if="task.category !== null && task.status !== 3 && !isTaskChecked(task.id)"
-                  :name="task.category.name"
-                  :color-hex="task.category.color"
-                  text-color-hex="#FFFFFF"
-                ></Tag>
-                <Tag
-                  v-if="task.category !== null && (task.status === 3 || isTaskChecked(task.id))"
-                  :name="task.category.name"
-                  color-hex="#d1d5dc"
-                  text-color-hex="#FFFFFF"
-                ></Tag>
-              </TasksComponent>
+              <template v-if="!taskStore.loading">
+                <TasksComponent
+                  v-for="task in filteredTaskData"
+                  :key="task.id"
+                  :task-title="task.title"
+                  :task-description="task.description"
+                  :timeMin="task.durationMin"
+                  :date="task.dueDate"
+                  :xp="task.xp"
+                  :completed="task.status === 3"
+                  :difficulty="task.difficulty"
+                  :is-checked="isTaskChecked(task.id)"
+                  :is-completed="task.status === 3"
+                  @update="showUpdateTask(task)"
+                  @delete="showDeleteTask(task.id)"
+                  @checked="changeCheckedTasks(task.id)"
+                >
+                  <Tag
+                    v-if="task.category !== null && task.status !== 3 && !isTaskChecked(task.id)"
+                    :name="task.category.name"
+                    :color-hex="task.category.color"
+                    text-color-hex="#FFFFFF"
+                  ></Tag>
+                  <Tag
+                    v-if="task.category !== null && (task.status === 3 || isTaskChecked(task.id))"
+                    :name="task.category.name"
+                    color-hex="#d1d5dc"
+                    text-color-hex="#FFFFFF"
+                  ></Tag>
+                </TasksComponent>
+              </template>
 
               <div
                 v-if="taskStore.loading || filteredTaskData.length === 0"
@@ -554,9 +589,7 @@ const filterAndSort = ref<boolean>(false)
           </section>
 
           <section class="lg:col-span-2 pb-4 lg:pb-0">
-            <div
-              class="flex items-center justify-center w-full base-element"
-            >
+            <div class="flex items-center justify-center w-full base-element">
               <button
                 @click="showPopUpTask = true"
                 class="select-none scale-animation-sm cursor-pointer flex justify-center items-center gap-2 bg-linear-to-r from-[var(--primary-color)] to-[var(--secondary-color)] w-full px-4 py-2 rounded-lg text-[var(--text-color-white)] text-nowrap font-semibold border border-gray-200 text-md"
@@ -582,23 +615,6 @@ const filterAndSort = ref<boolean>(false)
                 ></div>
               </div>
             </div>
-
-            <!-- Task Details-->
-            <!--          <div class="base-element mt-4">-->
-            <!--            <span class="uppercase text-[var(&#45;&#45;text-color-light)] text-sm font-semibold"-->
-            <!--              >Task Details</span-->
-            <!--            >-->
-            <!--            <div-->
-            <!--              class="h-[150px] mt-2 flex justify-center items-center w-full rounded-lg text-[var(&#45;&#45;text-color-light)]"-->
-            <!--            >-->
-            <!--              <div-->
-            <!--                class="flex flex-col justify-center items-center text-center gap-3 h-full w-1/3 text-[var(&#45;&#45;text-color-light)]"-->
-            <!--              >-->
-            <!--                <i class="fa-solid fa-list text-2xl"></i>-->
-            <!--                <span class="text-xs leading-5">Task auswählen für Details</span>-->
-            <!--              </div>-->
-            <!--            </div>-->
-            <!--          </div>-->
 
             <!-- Today Insights-->
             <div class="base-element mt-4">
@@ -628,6 +644,7 @@ const filterAndSort = ref<boolean>(false)
             <button
               v-if="checkedTasks.length > 0"
               @click="completeTask"
+              :disabled="completing"
               class="scale-animation-sm border-2 flex items-center justify-center gap-2 uppercase border-b-gray-200 font-semibold text-sm cursor-pointer base-element mt-4 w-full text-[var(--text-color-white)] !bg-linear-to-r from-[var(--primary-color)] to-[var(--secondary-color)]"
             >
               <div class="flex items-center justify-center w-[25px] h-[25px] text-xl">
@@ -643,10 +660,7 @@ const filterAndSort = ref<boolean>(false)
         <section class="flex flex-col gap-4">
           <header class="sm:flex hidden items-center justify-between gap-5">
             <div>
-              <h1 class="font-bold text-3xl tracking-wide">
-                Meine Tasks
-                <!--                <span class="text-[var(&#45;&#45;primary-color)]"> {{ props.userName }}</span>-->
-              </h1>
+              <h1 class="font-bold text-3xl tracking-wide">Meine Tasks</h1>
             </div>
             <div class="flex gap-2 items-center justify-center">
               <div
@@ -666,7 +680,9 @@ const filterAndSort = ref<boolean>(false)
             </div>
           </header>
 
-          <div class="sm:hidden z-999 fixed bottom-0 left-0 m-4 w-[50px] h-[50px] flex items-center justify-center">
+          <div
+            class="sm:hidden z-999 fixed bottom-0 left-0 m-4 w-[50px] h-[50px] flex items-center justify-center"
+          >
             <button
               @click="showPopUpTask = true"
               class="select-none scale-animation-sm cursor-pointer flex justify-center items-center gap-2 bg-linear-to-r from-[var(--primary-color)] to-[var(--secondary-color)] w-full h-full px-4 py-2 rounded-2xl text-[var(--text-color-white)] text-nowrap font-semibold border border-gray-200 text-xl"
@@ -680,8 +696,13 @@ const filterAndSort = ref<boolean>(false)
             <div
               class="searchbar input-hover-default flex items-center justify-start gap-2 bg-[var(--surface-color)] border! border-[var(--border-color)]! px-4 py-2 rounded-lg"
             >
-              <i class="fa-solid fa-magnifying-glass text-[var(--text-color-light)]"></i>
+              <i
+                class="fa-solid fa-magnifying-glass text-[var(--text-color-light)]"
+                aria-hidden="true"
+              ></i>
+              <label class="sr-only" for="task-search-compact">Tasks suchen</label>
               <input
+                id="task-search-compact"
                 v-model="taskFilter"
                 class="w-full outline-0 bg-transparent"
                 type="text"
@@ -703,10 +724,17 @@ const filterAndSort = ref<boolean>(false)
             <select
               @change="handleCategoryChange"
               name="categories"
+              aria-label="Nach Kategorie filtern"
               class="outline-0 hidden md:flex select-none hover:text-[var(--primary-color)] hover:border-[var(--primary-color)] transition duration-200 border border-[var(--border-color)] cursor-pointer items-center justify-center text-nowrap gap-2 rounded-lg text-[var(--text-color)] bg-[var(--surface-color)] px-4 py-2"
             >
               <option value="">Alle Kategorien</option>
-              <option v-for="category in categoriesData ?? []" :key="category.id" :value="category.name">{{ category.name }}</option>
+              <option
+                v-for="category in categoriesData ?? []"
+                :key="category.id"
+                :value="category.name"
+              >
+                {{ category.name }}
+              </option>
               <option value="new">Neue Kategorie</option>
             </select>
 
@@ -749,10 +777,17 @@ const filterAndSort = ref<boolean>(false)
             <select
               @change="handleCategoryChange"
               name="categories"
+              aria-label="Nach Kategorie filtern"
               class="outline-0 flex select-none hover:text-[var(--primary-color)] hover:border-[var(--primary-color)] transition duration-200 border border-[var(--border-color)] cursor-pointer items-center justify-center text-nowrap gap-2 rounded-lg text-[var(--text-color)] bg-[var(--surface-color)] px-4 py-2"
             >
               <option value="">Alle Kategorien</option>
-              <option v-for="category in categoriesData ?? []" :key="category.id" :value="category.name">{{ category.name }}</option>
+              <option
+                v-for="category in categoriesData ?? []"
+                :key="category.id"
+                :value="category.name"
+              >
+                {{ category.name }}
+              </option>
               <option value="new">Neue Kategorie</option>
             </select>
 
@@ -772,9 +807,7 @@ const filterAndSort = ref<boolean>(false)
 
           <div class="flex flex-col sm:flex-row gap-4 items-center justify-between">
             <!-- View choosing-->
-            <div
-              class="grid grid-cols-3 gap-2 rounded-xl text-sm shrink-0 max-w-[320px]"
-            >
+            <div class="grid grid-cols-3 gap-2 rounded-xl text-sm shrink-0 max-w-[320px]">
               <div
                 @click="changeViewOption(1)"
                 :class="viewOption === 1 ? 'activeView' : ''"
@@ -810,10 +843,11 @@ const filterAndSort = ref<boolean>(false)
               </div>
             </div>
 
-            <div class="hidden sm:flex gap-4 items-center justify-center">
+            <div class="flex gap-4 items-center justify-center">
               <button
                 v-if="checkedTasks.length > 0"
                 @click="completeTask"
+                :disabled="completing"
                 class="scale-animation-sm flex items-center justify-center gap-2 uppercase font-semibold text-sm cursor-pointer base-element w-full text-[var(--text-color-white)] !bg-linear-to-r from-[var(--primary-color)] to-[var(--secondary-color)]"
               >
                 <div class="flex items-center justify-center w-[25px] h-[25px] text-xl">
@@ -822,7 +856,9 @@ const filterAndSort = ref<boolean>(false)
                 <span>Tasks abschliessen</span>
               </button>
 
-              <div class="base-element text-sm text-[var(--text-color-light)] shrink-0">
+              <div
+                class="hidden sm:block base-element text-sm text-[var(--text-color-light)] shrink-0"
+              >
                 <div class="flex items-center justify-between w-full gap-2">
                   <span>Lv. {{ dashboardData?.level }}</span>
                   <span class="text-[var(--text-color)] font-semibold text-right"
@@ -843,36 +879,37 @@ const filterAndSort = ref<boolean>(false)
         <section>
           <!-- Tasks-->
           <div class="flex flex-col gap-3">
-            <TasksComponent
-              v-if="!taskStore.loading"
-              v-for="task in filteredTaskData"
-              :key="task.id"
-              :task-title="task.title"
-              :task-description="task.description"
-              :timeMin="task.durationMin"
-              :date="task.dueDate"
-              :xp="task.xp"
-              :completed="task.status === 3"
-              :difficulty="task.difficulty"
-              :is-checked="isTaskChecked(task.id)"
-              :is-completed="task.status === 3"
-              @update="showUpdateTask(task)"
-              @delete="showDeleteTask(task.id)"
-              @checked="changeCheckedTasks(task.id)"
-            >
-              <Tag
-                v-if="task.category !== null && task.status !== 3 && !isTaskChecked(task.id)"
-                :name="task.category.name"
-                :color-hex="task.category.color"
-                text-color-hex="#FFFFFF"
-              ></Tag>
-              <Tag
-                v-if="task.category !== null && (task.status === 3 || isTaskChecked(task.id))"
-                :name="task.category.name"
-                color-hex="#d1d5dc"
-                text-color-hex="#FFFFFF"
-              ></Tag>
-            </TasksComponent>
+            <template v-if="!taskStore.loading">
+              <TasksComponent
+                v-for="task in filteredTaskData"
+                :key="task.id"
+                :task-title="task.title"
+                :task-description="task.description"
+                :timeMin="task.durationMin"
+                :date="task.dueDate"
+                :xp="task.xp"
+                :completed="task.status === 3"
+                :difficulty="task.difficulty"
+                :is-checked="isTaskChecked(task.id)"
+                :is-completed="task.status === 3"
+                @update="showUpdateTask(task)"
+                @delete="showDeleteTask(task.id)"
+                @checked="changeCheckedTasks(task.id)"
+              >
+                <Tag
+                  v-if="task.category !== null && task.status !== 3 && !isTaskChecked(task.id)"
+                  :name="task.category.name"
+                  :color-hex="task.category.color"
+                  text-color-hex="#FFFFFF"
+                ></Tag>
+                <Tag
+                  v-if="task.category !== null && (task.status === 3 || isTaskChecked(task.id))"
+                  :name="task.category.name"
+                  color-hex="#d1d5dc"
+                  text-color-hex="#FFFFFF"
+                ></Tag>
+              </TasksComponent>
+            </template>
 
             <div
               v-if="taskStore.loading || filteredTaskData.length === 0"

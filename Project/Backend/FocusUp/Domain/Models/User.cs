@@ -1,25 +1,22 @@
-﻿using System;
+using System;
+
+namespace FocusUp.Domain.Models;
 
 public class User : BaseModel
 {
-    public string Username { get; private set; }
-    public string Email { get; private set; }
-    public string PasswordHash { get; private set; }
+    public string Username { get; private set; } = string.Empty;
+    public string Email { get; private set; } = string.Empty;
+    public string PasswordHash { get; private set; } = string.Empty;
 
     public User()
-	{
-	}
+    {
+    }
 
     public User(string username, string email, string passwordHash)
     {
         Username = username;
         Email = email;
         PasswordHash = passwordHash;
-    }
-
-    internal void SetId(int id)
-    {
-        Id = id;
     }
 
     public void UpdateProfile(string username, string email)

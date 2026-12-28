@@ -14,7 +14,8 @@ namespace FocusUp.Application.Strategies
 
         public bool IsUnlocked(BadgeContext context, Badge badge)
         {
-            return context.Tasks.Any(t => {
+            return context.Tasks.Any(t =>
+            {
                 if (t.CompletedAt == null) return false;
 
                 return new TimeOnly(t.CompletedAt.Value.Hour, t.CompletedAt.Value.Minute) <= new TimeOnly(badge.RuleValue, 0);
