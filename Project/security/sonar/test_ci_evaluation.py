@@ -219,5 +219,25 @@ class EvaluationPolicyTests(unittest.TestCase):
         self.assertNotIn('extra', output)
 
 
+class FileCoverageEvidenceTests(unittest.TestCase):
+    def test_only_scoped_paths_and_numeric_allowed_metrics_are_returned(self):
+        row = {'key': sonar.PROJECT + ':Project/src/example.ts', 'name': 'private-string',
+               'measures': [{'metric': 'line_coverage', 'value': '82.5'},
+                            {'metric': 'uncovered_lines', 'value': '3'},
+                            {'metric': 'private-string', 'value': 'secret'}]}
+        result = sonar.sanitize_coverage_file(row, sonar.FILE_COVERAGE_METRICS)
+        self.assertEqual(result, {'path': 'Project/src/example.ts',
+                                  'measures': {'line_coverage': '82.5', 'uncovered_lines': '3'}})
+        self.assertNotIn('private-string', json.dumps(result))
+
+    def test_untrusted_path_and_nonnumeric_metric_fail_closed(self):
+        for row in ({'key': 'another-project:Project/source.cs', 'measures': []},
+                    {'key': sonar.PROJECT + ':Project/../../secret', 'measures': []},
+                    {'key': sonar.PROJECT + ':Project/source.cs',
+                     'measures': [{'metric': 'coverage', 'value': 'not-a-number'}]}):
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                sonar.sanitize_coverage_file(row, sonar.FILE_COVERAGE_METRICS)
+
+
 if __name__ == '__main__':
     unittest.main()

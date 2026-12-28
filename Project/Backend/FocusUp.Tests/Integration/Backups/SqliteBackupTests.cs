@@ -15,7 +15,7 @@ public sealed class SqliteBackupTests : IDisposable
     private string Source => Path.Combine(_temp.FullName, "source.sqlite");
     private string Backups => Path.Combine(_temp.FullName, "backups");
     private string Restores => Path.Combine(_temp.FullName, "restores");
-    private string ConnectionString(string file) => new SqliteConnectionStringBuilder
+    private static string ConnectionString(string file) => new SqliteConnectionStringBuilder
     {
         DataSource = file,
         Pooling = false,

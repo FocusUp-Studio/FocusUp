@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import CreateCategory from '@/components/ui/CreateCategory.vue'
 import CreateTask from '@/components/ui/CreateTask.vue'
 import DeleteTask from '@/components/ui/DeleteTask.vue'
@@ -65,6 +65,24 @@ describe('Task-Übersicht', () => {
     await search.setValue('')
     expect(taskTitles(page)).toHaveLength(3)
   })
+
+  it.each([
+    [800, 'task-search-compact'],
+    [1200, 'task-search-desktop'],
+  ])(
+    'beschriftet das aktive Suchfeld bei %i px Höhe und behält die Suchfunktion',
+    async (height, id) => {
+      vi.stubGlobal('innerHeight', height)
+      mockHttp(taskRoutes)
+      const page = await openPage('/tasks', true, true)
+      const input = page.get<HTMLInputElement>(`input#${id}`)
+      const label = page.get<HTMLLabelElement>(`label[for="${id}"]`)
+      expect(label.text()).toBe('Tasks suchen')
+      expect(label.element.control).toBe(input.element)
+      await input.setValue('mAtHe')
+      expect(taskTitles(page)).toEqual([openTask.title])
+    },
+  )
 
   it('filtert über die Kategorieauswahl und kann den Filter zurücksetzen', async () => {
     mockHttp(taskRoutes)

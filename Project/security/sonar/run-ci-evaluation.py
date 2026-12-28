@@ -181,6 +181,18 @@ def sanitize_finding(row: dict, hotspot=False):
     return result
 
 
+FILE_COVERAGE_METRICS = frozenset({'ncloc', 'coverage', 'line_coverage', 'branch_coverage',
+                                  'lines_to_cover', 'uncovered_lines',
+                                  'conditions_to_cover', 'uncovered_conditions'})
+
+
+def sanitize_coverage_file(row, available):
+    path = component_path(row['key'])
+    measures = {item['metric']: numeric(item['value']) for item in row['measures']
+                if item['metric'] in available and item.get('value') is not None}
+    return {'path': path, 'measures': measures}
+
+
 def sanitized_gate(data: dict):
     status = data['projectStatus']
     conditions = []
@@ -218,7 +230,7 @@ def assess_gate(gate: dict, scanner_exit: int):
 def paginated(path, field, token, **parameters):
     result = []
     for page in range(1, 101):
-        data = api(path, token=token, ps=500, p=page, **parameters)
+        data = api(path, token=token, ps=100, p=page, **parameters)
         batch = data[field]
         total = data.get('paging', {}).get('total', data.get('total'))
         if not isinstance(total, int) or total < 0:
@@ -419,6 +431,12 @@ def export_reports(directory, admin_token, scanner_exit, revision, metadata_file
     # SonarQube 26.12 removed projectKey from the hotspots search API.
     hotspots = paginated('/api/hotspots/search', 'hotspots', admin_token, project=PROJECT)
     save(directory, 'hotspots.json', {'total': len(hotspots), 'findings': [sanitize_finding(x, True) for x in hotspots]})
+    file_metrics = available & FILE_COVERAGE_METRICS
+    if file_metrics:
+        files = paginated('/api/measures/component_tree', 'components', admin_token, component=PROJECT,
+                          metricKeys=','.join(sorted(file_metrics)), qualifiers='FIL', strategy='leaves')
+        coverage_rows = [sanitize_coverage_file(row, file_metrics) for row in files]
+        save(directory, 'coverage-by-file.json', {'total': len(files), 'files': coverage_rows})
     print(f'SonarQube gate={gate["status"]}, issues={len(issues)}, hotspots={len(hotspots)}, '
           f'failed={assessment["failedConditions"]}, unassessed={assessment["unassessedConditions"]}')
     return assessment['passed']

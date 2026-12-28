@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.RegularExpressions;
 using FocusUp.Application.Services;
 using FocusUp.Application.Services.Auth;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,7 +26,7 @@ public class PasswordResetTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var mail = await host.Mail.Sent.Reader.ReadAsync(timeout.Token);
         Assert.Equal("alice@example.test", mail.Recipient);
-        var match = Regex.Match(mail.Body, @"[#]token=([A-Fa-f0-9]+)");
+        var match = PasswordResetMailPattern.Token().Match(mail.Body);
         Assert.True(match.Success);
         if (expired)
         {

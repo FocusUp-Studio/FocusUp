@@ -433,8 +433,13 @@ const filterAndSort = ref<boolean>(false)
               <div
                 class="searchbar input-hover-default flex items-center justify-start gap-2 bg-[var(--background-color)] px-4 py-2 rounded-lg"
               >
-                <i class="fa-solid fa-magnifying-glass text-[var(--text-color-light)]"></i>
+                <i
+                  class="fa-solid fa-magnifying-glass text-[var(--text-color-light)]"
+                  aria-hidden="true"
+                ></i>
+                <label class="sr-only" for="task-search-desktop">Tasks suchen</label>
                 <input
+                  id="task-search-desktop"
                   v-model="taskFilter"
                   class="w-full outline-0 bg-transparent"
                   type="text"
@@ -691,8 +696,13 @@ const filterAndSort = ref<boolean>(false)
             <div
               class="searchbar input-hover-default flex items-center justify-start gap-2 bg-[var(--surface-color)] border! border-[var(--border-color)]! px-4 py-2 rounded-lg"
             >
-              <i class="fa-solid fa-magnifying-glass text-[var(--text-color-light)]"></i>
+              <i
+                class="fa-solid fa-magnifying-glass text-[var(--text-color-light)]"
+                aria-hidden="true"
+              ></i>
+              <label class="sr-only" for="task-search-compact">Tasks suchen</label>
               <input
+                id="task-search-compact"
                 v-model="taskFilter"
                 class="w-full outline-0 bg-transparent"
                 type="text"

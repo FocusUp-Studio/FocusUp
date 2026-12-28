@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import PopUpWindow from '@/components/ui/PopUpWindow.vue'
 import DefaultButton from '@/components/ui/DefaultButton.vue'
-import { reactive, ref, watch } from 'vue'
+import { reactive, ref, useId, watch } from 'vue'
 import type { Task } from '@/types/task.ts'
 import type { Category } from '@/types/category.ts'
 import { status } from '@/utils/status.ts'
@@ -33,6 +33,7 @@ const selectedDifficulty = ref<string | null>(null)
 const selectedCategory = ref<string | null>(null)
 const selectedLength = ref<string | null>(null)
 const selectedDueDate = ref<string | null>(null)
+const dateFieldId = useId()
 const selectedFromDate = ref<string | null>(null)
 const selectedToDate = ref<string | null>(null)
 
@@ -344,7 +345,9 @@ function resetFilters() {
             <div
               class="w-full cursor-pointer flex items-center justify-center gap-2 px-4 py-2 text-sm rounded-lg border border-[var(--border-color)]"
             >
+              <label class="sr-only" :for="`${dateFieldId}-from`">Zeitraum von</label>
               <input
+                :id="`${dateFieldId}-from`"
                 v-model="selectedFromDate"
                 class="outline-none cursor-pointer w-full bg-transparent"
                 type="date"
@@ -360,7 +363,9 @@ function resetFilters() {
             <div
               class="w-full cursor-pointer flex items-center justify-center gap-2 px-4 py-2 text-sm rounded-lg border border-[var(--border-color)]"
             >
+              <label class="sr-only" :for="`${dateFieldId}-to`">Zeitraum bis</label>
               <input
+                :id="`${dateFieldId}-to`"
                 v-model="selectedToDate"
                 class="outline-none cursor-pointer w-full bg-transparent"
                 type="date"
