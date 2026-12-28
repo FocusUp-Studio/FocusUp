@@ -1,5 +1,4 @@
-<script lang="ts" setup>
-</script>
+<script lang="ts" setup></script>
 
 <template>
   <div
@@ -16,9 +15,6 @@
         <div class="placeholder h-3 w-15 bg-[var(--border-color)]!"></div>
       </div>
     </div>
-    <div
-      class="placeholder bg-[var(--border-color)]! w-15 h-6 rounded-2xl! px-2 py-1"
-    >
-    </div>
+    <div class="placeholder bg-[var(--border-color)]! w-15 h-6 rounded-2xl! px-2 py-1"></div>
   </div>
 </template>

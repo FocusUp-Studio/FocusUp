@@ -12,7 +12,8 @@ namespace FocusUp.Application.Strategies
 
         public bool IsUnlocked(BadgeContext context, Badge badge)
         {
-            int taskToday = context.Tasks.Count(t => {
+            int taskToday = context.Tasks.Count(t =>
+            {
                 if (t.CompletedAt == null) return false;
                 return t.CompletedAt.Value.Date == DateTime.Now.Date;
             });

@@ -6,7 +6,7 @@ namespace FocusUp.Infrastructure.Repositories
 {
     public class XPEventRepository : BaseRepository<XpEvent>
     {
-        public XPEventRepository(DatabaseConnection databaseConnection) : base(databaseConnection, "XpEvent")
+        public XPEventRepository(DatabaseConnection databaseConnection) : base(databaseConnection, RepositoryTable.XpEvent)
         {
         }
 
@@ -15,7 +15,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM XpEvent
                                  WHERE id = @id";
             cmd.Parameters.AddWithValue("@id", id);
 
@@ -32,7 +32,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM XpEvent
                                  WHERE user_id = @user_id";
             cmd.Parameters.AddWithValue("@user_id", userId);
 
@@ -49,7 +49,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM XpEvent
                                  WHERE task_id = @task_id";
             cmd.Parameters.AddWithValue("@task_id", taskId);
 
@@ -66,7 +66,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"INSERT INTO {_tableName} (user_id, task_id, reason, amount)
+            cmd.CommandText = @"INSERT INTO XpEvent (user_id, task_id, reason, amount)
                                  VALUES (@user_id, @task_id, @reason, @amount);
                                 SELECT last_insert_rowid()";
 
@@ -85,7 +85,7 @@ namespace FocusUp.Infrastructure.Repositories
             using var cmd = connection.CreateCommand();
             cmd.Transaction = transaction;
 
-            cmd.CommandText = $@"INSERT INTO {_tableName} (user_id, task_id, reason, amount)
+            cmd.CommandText = @"INSERT INTO XpEvent (user_id, task_id, reason, amount)
                                  VALUES (@user_id, @task_id, @reason, @amount);
                                 SELECT last_insert_rowid()";
 
@@ -104,7 +104,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT SUM(amount) AS 'TotalXP' FROM {_tableName}
+            cmd.CommandText = @"SELECT COALESCE(SUM(amount), 0) AS 'TotalXP' FROM XpEvent
                                  WHERE user_id = @user_id";
 
             cmd.Parameters.AddWithValue("@user_id", userId);
@@ -118,7 +118,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT SUM(amount) AS 'TotalXP' FROM {_tableName}
+            cmd.CommandText = @"SELECT COALESCE(SUM(amount), 0) AS 'TotalXP' FROM XpEvent
                                  WHERE user_id = @user_id AND (created_at BETWEEN @from AND @to)";
             cmd.Parameters.AddWithValue("@user_id", userId);
             cmd.Parameters.AddWithValue("@from", from);
@@ -137,7 +137,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT DATE(created_at) AS date, SUM(amount) AS xp FROM {_tableName}
+            cmd.CommandText = @"SELECT DATE(created_at) AS date, SUM(amount) AS xp FROM XpEvent
                                  WHERE user_id = @user_id AND (created_at BETWEEN @from AND @to)
                                  GROUP BY DATE(created_at)
                                  ORDER BY date";
@@ -149,7 +149,7 @@ namespace FocusUp.Infrastructure.Repositories
 
             Dictionary<DateTime, int> xpPerDayList = new();
             while (reader.Read())
-                xpPerDayList[DateTime.Parse(reader.GetString(0))] = Convert.ToInt32(reader.GetValue(1));
+                xpPerDayList[DateTime.ParseExact(reader.GetString(0), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)] = Convert.ToInt32(reader.GetValue(1));
 
             List<DateTime> days = new();
             for (int i = 0; i <= (to.Date - from.Date).Days; i++)
@@ -171,7 +171,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT 1 FROM {_tableName}
+            cmd.CommandText = @"SELECT 1 FROM XpEvent
                                  WHERE task_id = @task_id AND reason = @reason";
 
             cmd.Parameters.AddWithValue("@task_id", taskId);
@@ -189,7 +189,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM XpEvent
                                  WHERE user_id = @user_id
                                  LIMIT @limit";
 

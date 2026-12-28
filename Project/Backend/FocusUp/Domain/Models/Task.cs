@@ -1,12 +1,14 @@
 using FocusUp.Domain.Enums;
 using System;
 using static FocusUp.Domain.Enums.TaskStatus;
+namespace FocusUp.Domain.Models;
+
 public class Task : BaseModel
 {
     public int UserId { get; }
     public int? CategoryId { get; private set; }
-    public string Title { get; private set; }
-    public string Description { get; private set; }
+    public string Title { get; private set; } = string.Empty;
+    public string Description { get; private set; } = string.Empty;
     public TaskDifficultyType Difficulty { get; private set; }
     public int DurationMin { get; private set; }
     public DateTime? DueDate { get; private set; }
@@ -14,7 +16,7 @@ public class Task : BaseModel
     public DateTime? CompletedAt { get; private set; }
 
     public Task() => Status = Open;
-    public Task(int userId, string title, string desciption, TaskDifficultyType difficulty, int durationMin, FocusUp.Domain.Enums.TaskStatus status , int? categoryId = null, DateTime? dueDate = null)
+    public Task(int userId, string title, string desciption, TaskDifficultyType difficulty, int durationMin, FocusUp.Domain.Enums.TaskStatus status, int? categoryId = null, DateTime? dueDate = null)
     {
         UserId = userId;
         Title = title;

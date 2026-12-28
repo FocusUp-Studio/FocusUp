@@ -31,3 +31,8 @@ Backend/FocusUp/**/*.tmp
 **/*.db-*
 **/*.sqlite*
 **/*.log
+**/*.fubak
+**/*.fubak.partial
+**/.focusup-backup.lock
+**/.write-test-*
+**/focusup-restored-*/

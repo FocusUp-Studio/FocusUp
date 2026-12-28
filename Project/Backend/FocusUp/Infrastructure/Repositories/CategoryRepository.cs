@@ -5,7 +5,7 @@ namespace FocusUp.Infrastructure.Repositories
 {
     public class CategoryRepository : BaseRepository<Category>
     {
-        public CategoryRepository(DatabaseConnection databaseConnection) : base(databaseConnection, "Category")
+        public CategoryRepository(DatabaseConnection databaseConnection) : base(databaseConnection, RepositoryTable.Category)
         {
         }
 
@@ -14,7 +14,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM Category
                                  WHERE id = @id";
             cmd.Parameters.AddWithValue("@id", id);
 
@@ -31,7 +31,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM Category
                                  WHERE user_id = @user_id";
             cmd.Parameters.AddWithValue("@user_id", userId);
 
@@ -48,7 +48,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"INSERT INTO {_tableName} (user_id, name, color)
+            cmd.CommandText = @"INSERT INTO Category (user_id, name, color)
                                 VALUES (@user_id, @name, @color);
                                 SELECT last_insert_rowid()";
             cmd.Parameters.AddWithValue("@user_id", category.UserId);
@@ -65,7 +65,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"UPDATE {_tableName}
+            cmd.CommandText = @"UPDATE Category
                                  SET name = @name, color = @color
                                  WHERE id = @id";
             cmd.Parameters.AddWithValue("@name", category.Name);
@@ -80,7 +80,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"DELETE FROM {_tableName} WHERE id = @id";
+            cmd.CommandText = @"DELETE FROM Category WHERE id = @id";
             cmd.Parameters.AddWithValue("@id", id);
 
             cmd.ExecuteNonQuery();
@@ -91,7 +91,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT 1 FROM {_tableName}
+            cmd.CommandText = @"SELECT 1 FROM Category
                                  WHERE id = @id";
             cmd.Parameters.AddWithValue("@id", id);
 
@@ -107,7 +107,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT 1 FROM {_tableName}
+            cmd.CommandText = @"SELECT 1 FROM Category
                                  WHERE name = @name AND user_id = @user_id";
             cmd.Parameters.AddWithValue("@name", name);
             cmd.Parameters.AddWithValue("@user_id", userId);

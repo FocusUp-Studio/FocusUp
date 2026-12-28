@@ -6,7 +6,7 @@ namespace FocusUp.Infrastructure.Repositories
 {
     public class UserRefreshTokenRepository : BaseRepository<UserRefreshToken>
     {
-        public UserRefreshTokenRepository(DatabaseConnection databaseConnection) : base(databaseConnection, "UserRefreshToken")
+        public UserRefreshTokenRepository(DatabaseConnection databaseConnection) : base(databaseConnection, RepositoryTable.UserRefreshToken)
         {
         }
 
@@ -15,7 +15,7 @@ namespace FocusUp.Infrastructure.Repositories
             using var connection = _dbConnection.CreateOpenConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"INSERT INTO {_tableName} (user_id, token_hash, expires_at, session_id)
+            cmd.CommandText = @"INSERT INTO UserRefreshToken (user_id, token_hash, expires_at, session_id)
                                 VALUES (@user_id, @token_hash, @expires_at, @session_id);
                                 SELECT last_insert_rowid();";
 
@@ -164,7 +164,7 @@ namespace FocusUp.Infrastructure.Repositories
             using var connection = _dbConnection.CreateOpenConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM UserRefreshToken
                                 WHERE id = @id";
 
             cmd.Parameters.AddWithValue("@id", id);
@@ -181,7 +181,7 @@ namespace FocusUp.Infrastructure.Repositories
             using var connection = _dbConnection.CreateOpenConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM UserRefreshToken
                                  WHERE token_hash = @token_hash";
 
             cmd.Parameters.AddWithValue("@token_hash", refreshTokenHash);

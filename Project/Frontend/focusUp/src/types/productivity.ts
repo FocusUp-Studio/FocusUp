@@ -1,6 +1,6 @@
 export type Productivity = {
-  date: Date,
-  completedTasks: number,
-  xpGained: number,
-  timeSpent: number,
+  date: Date
+  completedTasks: number
+  xpGained: number
+  timeSpent: number
 }

@@ -18,6 +18,7 @@ namespace FocusUp.Controllers
         public CategoriesController(CategoryService categoryService) => _categoryService = categoryService;
 
         [HttpGet("")]
+        [ProducesResponseType(typeof(IEnumerable<CategoryDto>), StatusCodes.Status200OK)]
         public IActionResult GetCategories()
         {
             if (!TryGetUserId(out int userId))
@@ -45,6 +46,7 @@ namespace FocusUp.Controllers
         }
 
         [HttpGet("{id}")]
+        [ProducesResponseType(typeof(CategoryDetailResponse), StatusCodes.Status200OK)]
         public IActionResult GetCategoryById(int id)
         {
             if (!TryGetUserId(out int userId))
@@ -54,14 +56,15 @@ namespace FocusUp.Controllers
             {
                 var category = _categoryService.GetCategoryById(id);
 
-                if(category == null)
+                if (category == null)
                     return NotFound();
 
                 if (category.UserId != userId)
                     return Forbid();
 
-                return Ok(new { category.Name, category.Color });
-            } catch(Exception)
+                return Ok(new CategoryDetailResponse(category.Name, category.Color));
+            }
+            catch (Exception)
             {
                 return StatusCode(500, "An unexpected error has occurred.");
             }
@@ -70,11 +73,11 @@ namespace FocusUp.Controllers
         [HttpPost("")]
         public IActionResult CreateCategory([FromBody] CategoryRequest categoryRequest)
         {
-            if(categoryRequest == null)
-                return BadRequest();
-
             if (!TryGetUserId(out int userId))
                 return Unauthorized();
+
+            if (categoryRequest == null)
+                return BadRequest();
 
             if (_categoryService.CategoryExistsByName(userId, categoryRequest.Name))
                 return Conflict();
@@ -83,7 +86,7 @@ namespace FocusUp.Controllers
             {
                 var category = new Category(userId, categoryRequest.Name, categoryRequest.Color);
 
-                if(!category.ValidateData())
+                if (!category.ValidateData())
                     return BadRequest();
 
                 int categoryId = _categoryService.CreateCategory(category);
@@ -99,17 +102,17 @@ namespace FocusUp.Controllers
         [HttpPut("{id}")]
         public IActionResult UpdateCategory(int id, [FromBody] CategoryRequest categoryRequest)
         {
-            if (categoryRequest == null)
-                return BadRequest();
-
             if (!TryGetUserId(out int userId))
                 return Unauthorized();
+
+            if (categoryRequest == null)
+                return BadRequest();
 
             try
             {
                 var category = _categoryService.GetCategoryById(id);
 
-                if(category == null)
+                if (category == null)
                     return NotFound();
 
                 if (category.UserId != userId)
@@ -166,7 +169,7 @@ namespace FocusUp.Controllers
             if (string.IsNullOrWhiteSpace(userIdClaim))
                 return false;
 
-            return int.TryParse(userIdClaim, out userId);
+            return int.TryParse(userIdClaim, out userId) && userId > 0;
         }
     }
 }

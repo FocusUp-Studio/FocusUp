@@ -5,7 +5,7 @@ namespace FocusUp.Infrastructure.Repositories
 {
     public class UserBadgeRepository : BaseRepository<UserBadge>
     {
-        public UserBadgeRepository(DatabaseConnection databaseConnection) : base(databaseConnection, "UserBadge")
+        public UserBadgeRepository(DatabaseConnection databaseConnection) : base(databaseConnection, RepositoryTable.UserBadge)
         {
         }
 
@@ -14,7 +14,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM UserBadge
                                  WHERE id = @id";
             cmd.Parameters.AddWithValue("@id", id);
 
@@ -30,7 +30,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM UserBadge
                                  WHERE user_id = @user_id";
             cmd.Parameters.AddWithValue("@user_id", userId);
 
@@ -47,7 +47,7 @@ namespace FocusUp.Infrastructure.Repositories
             using var cmd = connection.CreateCommand();
             cmd.Transaction = transaction;
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM UserBadge
                                  WHERE user_id = @user_id";
             cmd.Parameters.AddWithValue("@user_id", userId);
 
@@ -64,7 +64,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM UserBadge
                                  WHERE badge_id = @badge_id";
             cmd.Parameters.AddWithValue("@badge_id", badgeId);
 
@@ -81,7 +81,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"INSERT INTO {_tableName} (user_id, badge_id, awarded_at)
+            cmd.CommandText = @"INSERT INTO UserBadge (user_id, badge_id, awarded_at)
                                  VALUES (@user_id, @badge_id, @awarded_at);
                                  SELECT last_insert_rowid()";
 
@@ -99,7 +99,7 @@ namespace FocusUp.Infrastructure.Repositories
             using var cmd = connection.CreateCommand();
             cmd.Transaction = transaction;
 
-            cmd.CommandText = $@"INSERT INTO {_tableName} (user_id, badge_id, awarded_at)
+            cmd.CommandText = @"INSERT INTO UserBadge (user_id, badge_id, awarded_at)
                                  VALUES (@user_id, @badge_id, @awarded_at);
                                  SELECT last_insert_rowid()";
 
@@ -117,7 +117,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT 1 FROM {_tableName}
+            cmd.CommandText = @"SELECT 1 FROM UserBadge
                                  WHERE user_id = @user_id AND badge_id = @badge_id";
 
             cmd.Parameters.AddWithValue("@user_id", userId);

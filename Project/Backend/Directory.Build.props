@@ -1,0 +1,5 @@
+<Project>
+  <!-- Keep one policy for the application, xUnit, and E2EHost. The application
+       also builds in a narrower Docker context without its parent directory. -->
+  <Import Project="$(MSBuildThisFileDirectory)FocusUp/Directory.Build.props" />
+</Project>

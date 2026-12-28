@@ -2,15 +2,17 @@ using FocusUp.Domain.Enums;
 using System;
 using System.Text.Json.Serialization;
 
+namespace FocusUp.Domain.Models;
+
 public class Badge : BaseModel
 {
-    public string Name { get; private set; }
-    public string Description { get; private set; }
+    public string Name { get; private set; } = string.Empty;
+    public string Description { get; private set; } = string.Empty;
     public BadgeRuleType RuleType { get; private set; }
     public int RuleValue { get; private set; }
     public BadgeRarity Rarity { get; private set; }
-    public string PrimaryColor { get; private set; }
-    public string SecondaryColor { get; private set; }
+    public string PrimaryColor { get; private set; } = string.Empty;
+    public string SecondaryColor { get; private set; } = string.Empty;
 
     public Badge()
     {

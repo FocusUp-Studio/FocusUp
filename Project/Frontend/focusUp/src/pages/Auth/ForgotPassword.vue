@@ -25,15 +25,15 @@ async function sendForgotPassword() {
     return
   }
 
-  const forgotPasswort : ForgotPasswortRequest = {
-    email: email.value.trim()
+  const forgotPasswort: ForgotPasswortRequest = {
+    email: email.value.trim(),
   }
 
-  try{
+  try {
     await authStore.forgotPassword(forgotPasswort)
 
     success.value = 'Anfrage erfolgreich gesendet.'
-  }catch (e){
+  } catch (e) {
     error.value = getUserError(e)
   }
 }
@@ -69,22 +69,6 @@ async function sendForgotPassword() {
             @submit.prevent="sendForgotPassword"
             class="flex flex-col items-start justify-center gap-1 mt-4"
           >
-<!--            <div-->
-<!--              class="flex items-center justify-start gap-1 text-[var(&#45;&#45;text-color-light)] text-xs uppercase"-->
-<!--            >-->
-<!--              <i class="fa-regular fa-envelope"></i>-->
-<!--              <label class="font-semibold" for="email">E-Mail</label>-->
-<!--            </div>-->
-<!--            <input-->
-<!--              required-->
-<!--              class="border border-[var(&#45;&#45;border-color)] rounded-xl px-4 py-3 w-full outline-[var(&#45;&#45;primary-color)]"-->
-<!--              placeholder="name@beispiel.ch"-->
-<!--              id="email"-->
-<!--              name="email"-->
-<!--              type="email"-->
-<!--              v-model="email"-->
-<!--            />-->
-
             <div class="flex flex-col items-start justify-center gap-1 w-full mb-1">
               <div
                 class="flex items-center justify-start gap-1 text-[var(--text-color-light)] text-xs uppercase"
@@ -106,7 +90,7 @@ async function sendForgotPassword() {
 
             <button
               type="submit"
-              class="cursor-pointer scale-animation-sm flex items-center justify-center gap-2 w-full bg-[var(--primary-color)] rounded-xl text-[var(--text-color-white)] px-4 py-3 mt-2"
+              class="cursor-pointer scale-animation-sm flex items-center justify-center gap-2 w-full bg-[var(--primary-color)] rounded-xl text-[var(--text-on-brand)] px-4 py-3 mt-2"
             >
               <span>Reset-Link senden</span>
               <div class="flex items-center justify-center">
@@ -114,8 +98,12 @@ async function sendForgotPassword() {
               </div>
             </button>
 
-            <span v-if="error" class="text-[var(--error-color)] text-sm mt-1">{{ error }}</span>
-            <span v-if="success" class="text-[var(--accent-color)] text-sm mt-1">{{ success }}</span>
+            <span v-if="error" role="alert" class="text-[var(--error-color)] text-sm mt-1">{{
+              error
+            }}</span>
+            <span v-if="success" role="status" class="text-[var(--accent-color)] text-sm mt-1">{{
+              success
+            }}</span>
 
             <div class="flex items-center justify-center gap-2 text-sm mt-3 w-full">
               <div class="flex items-center justify-center">

@@ -4,7 +4,17 @@
  * it is not proof that every package is present in a browser bundle, and it
  * does not replace a review of application assets and license obligations.
  */
-import { closeSync, constants, fstatSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -21,16 +31,21 @@ const inside = (child, parent) => {
 function readRegularFileWithin(path, parent) {
   if (!inside(path, parent)) return null
   // The release builder uses Linux. Fail closed on platforms without O_NOFOLLOW.
-  if (typeof constants.O_NOFOLLOW !== 'number') throw new Error('Secure notice collection requires O_NOFOLLOW')
+  if (typeof constants.O_NOFOLLOW !== 'number')
+    throw new Error('Secure notice collection requires O_NOFOLLOW')
   let fd
   try {
     const canonicalParent = realpathSync(dirname(path))
     if (!inside(canonicalParent, parent)) return null
-    fd = openSync(join(canonicalParent, basename(path)), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+    fd = openSync(
+      join(canonicalParent, basename(path)),
+      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+    )
     if (!fstatSync(fd).isFile()) return null
     // On Linux, check where the actual open descriptor points. This also
     // catches substitution of a parent directory after canonicalization.
-    if (process.platform === 'linux' && !inside(realpathSync(`/proc/self/fd/${fd}`), parent)) return null
+    if (process.platform === 'linux' && !inside(realpathSync(`/proc/self/fd/${fd}`), parent))
+      return null
     return readFileSync(fd, 'utf8')
   } catch (error) {
     if (['ENOENT', 'ELOOP', 'ENOTDIR'].includes(error?.code)) return null
@@ -40,50 +55,72 @@ function readRegularFileWithin(path, parent) {
   }
 }
 
+function resolvePackagePath(rootPath, modulesRoot, location, entry) {
+  const folder = resolve(rootPath, location)
+  if (!inside(folder, modulesRoot)) throw new Error('Unsafe package lock path')
+  let packagePath
+  try {
+    packagePath = realpathSync(folder)
+  } catch (error) {
+    if (error?.code === 'ENOENT' && entry.optional) return null
+    throw error
+  }
+  if (!inside(packagePath, modulesRoot)) throw new Error('Unsafe package directory symlink')
+  return packagePath
+}
+
+function readPackageManifest(packagePath) {
+  const manifest = JSON.parse(readRegularFileWithin(join(packagePath, 'package.json'), packagePath))
+  if (!manifest) throw new Error('Package manifest is missing or unsafe')
+  if (typeof manifest.name !== 'string' || typeof manifest.version !== 'string')
+    throw new Error('Invalid package metadata')
+  return manifest
+}
+
+function collectPackageNotices(packagePath, license) {
+  const files = new Set(readdirSync(packagePath).filter((file) => isNotice.test(file)))
+  if (typeof license === 'string' && license.startsWith('SEE LICENSE IN ')) {
+    files.add(license.slice('SEE LICENSE IN '.length))
+  }
+  const notices = []
+  for (const file of [...files].sort()) {
+    const path = resolve(packagePath, file)
+    const content = readRegularFileWithin(path, packagePath)
+    if (content !== null) notices.push(`--- ${basename(file)} ---\n${content}\n`)
+  }
+  return notices
+}
+
+function buildSection(key, license, notices) {
+  const label = typeof license === 'string' ? license : JSON.stringify(license)
+  return [
+    `===============================================================================\n${key}\nDeclared license: ${label}\n`,
+    ...(notices.length
+      ? notices
+      : ['No separate notice file detected; inspect upstream distribution manually.\n']),
+  ].join('\n')
+}
+
 export function collectNotices(root, output) {
   const rootPath = realpathSync(root)
   const modulesRoot = realpathSync(join(rootPath, 'node_modules'))
   const lock = JSON.parse(readRegularFileWithin(join(rootPath, 'package-lock.json'), rootPath))
-  if (!lock || lock.lockfileVersion < 2 || !lock.packages) throw new Error('A modern npm lockfile is required')
+  if (!lock || lock.lockfileVersion < 2 || !lock.packages)
+    throw new Error('A modern npm lockfile is required')
   const sections = new Map()
-  for (const [location, entry] of Object.entries(lock.packages).sort(([a], [b]) => a.localeCompare(b, 'en'))) {
+  for (const [location, entry] of Object.entries(lock.packages).sort(([a], [b]) =>
+    a.localeCompare(b, 'en'),
+  )) {
     if (!location || entry.dev === true || !location.startsWith('node_modules/')) continue
-    const folder = resolve(rootPath, location)
-    if (!inside(folder, modulesRoot)) throw new Error('Unsafe package lock path')
-    let packagePath
-    try {
-      packagePath = realpathSync(folder)
-    } catch (error) {
-      if (error?.code === 'ENOENT' && entry.optional) continue
-      throw error
-    }
-    if (!inside(packagePath, modulesRoot)) throw new Error('Unsafe package directory symlink')
-    const manifest = JSON.parse(readRegularFileWithin(join(packagePath, 'package.json'), packagePath))
-    if (!manifest) throw new Error('Package manifest is missing or unsafe')
-    const name = manifest.name
-    const version = manifest.version
-    if (typeof name !== 'string' || typeof version !== 'string') throw new Error('Invalid package metadata')
-    const key = `${name}@${version}`
+    const packagePath = resolvePackagePath(rootPath, modulesRoot, location, entry)
+    if (packagePath === null) continue
+    const manifest = readPackageManifest(packagePath)
+    const key = `${manifest.name}@${manifest.version}`
     if (sections.has(key)) continue
 
     const license = manifest.license ?? entry.license ?? 'UNKNOWN (manual review)'
-    const files = new Set(readdirSync(packagePath).filter((file) => isNotice.test(file)))
-    if (typeof license === 'string' && license.startsWith('SEE LICENSE IN ')) {
-      files.add(license.slice('SEE LICENSE IN '.length))
-    }
-    const notices = []
-    for (const file of [...files].sort()) {
-      const path = resolve(packagePath, file)
-      const content = readRegularFileWithin(path, packagePath)
-      if (content === null) continue
-      notices.push(`--- ${basename(file)} ---\n${content}\n`)
-    }
-    const label = typeof license === 'string' ? license : JSON.stringify(license)
-    sections.set(key, [
-      `===============================================================================\n${key}\nDeclared license: ${label}\n`,
-      ...notices,
-      ...(notices.length ? [] : ['No separate notice file detected; inspect upstream distribution manually.\n']),
-    ].join('\n'))
+    const notices = collectPackageNotices(packagePath, license)
+    sections.set(key, buildSection(key, license, notices))
   }
   if (!sections.size) throw new Error('No installed runtime dependency notices found')
   const lines = [
