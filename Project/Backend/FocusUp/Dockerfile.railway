@@ -3,7 +3,13 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY Backend/FocusUp/FocusUp.csproj ./
 RUN dotnet restore FocusUp.csproj
-COPY Backend/FocusUp/. ./
+COPY Backend/FocusUp/Program.cs ./
+COPY Backend/FocusUp/Application/ ./Application/
+COPY Backend/FocusUp/Common/ ./Common/
+COPY Backend/FocusUp/Controllers/ ./Controllers/
+COPY Backend/FocusUp/Domain/ ./Domain/
+COPY Backend/FocusUp/Infrastructure/ ./Infrastructure/
+COPY Backend/FocusUp/wwwroot/uploads/badges/*.svg ./wwwroot/uploads/badges/
 RUN dotnet publish FocusUp.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS production

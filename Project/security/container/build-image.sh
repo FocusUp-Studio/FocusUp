@@ -15,16 +15,25 @@ if [[ -n "${GITHUB_SHA:-}" && "$GITHUB_SHA" != "$revision" ]]; then
   echo 'Checked-out commit does not match GITHUB_SHA' >&2
   exit 2
 fi
+if [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
+  echo 'Malformed source revision' >&2
+  exit 2
+fi
+
+# Build only committed tracked content from the exact identified revision. A
+# developer's untracked credentials, database, uploads or IDE files cannot
+# enter a production build context even if excluded patterns are incomplete.
+context=$(mktemp -d)
+trap 'rm -rf -- "$context"' EXIT
+git archive "$revision" Project | tar -x -C "$context"
+cd "$context"
 version_output=$(python3 Project/security/version/check_version.py)
 version=${version_output#FocusUp version: }
 if [[ "$version" == "$version_output" ]]; then
   echo 'Cannot determine the verified project version' >&2
   exit 2
 fi
-if [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
-  echo 'Malformed source revision' >&2
-  exit 2
-fi
+
 
 args=(--pull --label "org.opencontainers.image.source=https://github.com/FocusUp-Studio/FocusUp"
       --label "org.opencontainers.image.revision=$revision"

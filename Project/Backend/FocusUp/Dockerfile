@@ -2,10 +2,17 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS base
 
 WORKDIR /app
 
-COPY *.csproj ./
+COPY FocusUp.csproj ./
 RUN dotnet restore
 
-COPY . ./
+COPY Program.cs ./
+COPY Application/ ./Application/
+COPY Common/ ./Common/
+COPY Controllers/ ./Controllers/
+COPY Domain/ ./Domain/
+COPY Infrastructure/ ./Infrastructure/
+COPY Properties/launchSettings.json ./Properties/
+COPY wwwroot/uploads/badges/*.svg ./wwwroot/uploads/badges/
 
 # development build
 FROM base AS development
