@@ -61,3 +61,6 @@ Project/Backend/FocusUp/appsettings.json
 # Python Security-Checks
 __pycache__/
 *.py[cod]
+
+# Local coverage measurement
+/Project/coverage/

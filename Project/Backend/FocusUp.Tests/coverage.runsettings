@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat Code Coverage">
+        <Configuration>
+          <Format>cobertura,opencover</Format>
+          <!-- All executable authored backend code is measured, not test code. -->
+          <Include>[FocusUp]*</Include>
+          <IncludeTestAssembly>false</IncludeTestAssembly>
+          <!-- SDK/source-generator artifacts in obj are not authored code.
+               No authored service, class, repository, DTO or branch is excluded. -->
+          <ExcludeByFile>**/obj/**</ExcludeByFile>
+          <SkipAutoProps>false</SkipAutoProps>
+          <UseSourceLink>false</UseSourceLink>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>
