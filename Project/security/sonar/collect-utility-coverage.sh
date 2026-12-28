@@ -22,9 +22,11 @@ export COVERAGE_RCFILE="$ROOT/Project/security/sonar/utility-coveragerc"
 git ls-files -z -- '.github/scripts/*.py' 'Project/security/**/*.py' > "$OUT/python-files"
 python_sources=()
 python_test_dirs=()
+python_tests=()
 while IFS= read -r -d '' path; do
   case "${path##*/}" in
     test_*.py)
+      python_tests+=("$path")
       directory=${path%/*}
       found=false
       for previous in "${python_test_dirs[@]}"; do
@@ -63,15 +65,28 @@ node --test --experimental-test-coverage --test-coverage-include-all \
 # Validate both instrumented source inventories against Git. In particular no
 # test coverage is counted as application/tool coverage. The same checkout and
 # repository-relative file paths are used by the SonarScanner.
-"$PY" - "$ROOT" "$OUT" "${python_sources[@]}" -- "${node_sources[@]}" <<'PY'
+"$PY" - "$ROOT" "$OUT" "${python_sources[@]}" -- "${python_tests[@]}" -- "${node_sources[@]}" -- "${node_tests[@]}" <<'PY'
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
 
 root, out = map(Path, sys.argv[1:3])
-separator = sys.argv.index("--")
-python_sources = set(sys.argv[3:separator])
-node_sources = set(sys.argv[separator + 1:])
+groups = [[]]
+for argument in sys.argv[3:]:
+    if argument == "--":
+        groups.append([])
+    else:
+        groups[-1].append(argument)
+python_sources, python_tests, node_sources, node_tests = groups
+sys.path.insert(0, str(root / "Project/security/sonar"))
+from utility_coverage_scope import test_only_exclusions
+
+exclusions = test_only_exclusions(
+    root, (out / "python-files").read_bytes(), (out / "node-files").read_bytes(),
+    python_sources, python_tests, node_sources, node_tests,
+)
+python_sources = set(python_sources)
+node_sources = set(node_sources)
 
 def relative(value):
     path = Path(value)
@@ -107,4 +122,8 @@ verify(node_sources, [relative(line[3:].strip()) for line in lines if line.start
     f"SF:{relative(line[3:].strip())}\n" if line.startswith("SF:") else line
     for line in lines
 ))
+# Store only literal, verified test paths in a separate coverage-only property.
+# Every productive utility still has an actual report entry.
+(out / "test-coverage-exclusions.txt").write_text(exclusions + "\n")
+print(f"Coverage-only utility exclusions: {len(exclusions.split(','))} tracked test files.")
 PY

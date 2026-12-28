@@ -1,0 +1,134 @@
+name: SonarQube local evaluation
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    branches: [develop]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sonar-local-evaluation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  local-sonar:
+    name: SonarQube Community (isolated evaluation)
+    # Never analyze a fork, unrelated PR or release through this expensive check.
+    if: >-
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.head.ref == 'validation/roadmap-integration') ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/validation/roadmap-integration')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SONAR_HOST_URL: http://127.0.0.1:19000
+      # Official linux/amd64 image, Docker Registry manifest verified 2026-12-28.
+      SONAR_IMAGE: docker.io/library/sonarqube:26.12.0.136340-community@sha256:35e22784550520d6af0e9fce51e81dc1845656c016ec683dda20aaec6137a01c
+      SONAR_VERSION_EXPECTED: 26.12.0.136340
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          cache: npm
+          cache-dependency-path: Project/Frontend/focusUp/package-lock.json
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.405'
+
+      - name: Verify local evaluation policy
+        run: python3 -m unittest discover -s Project/security/sonar -p 'test_*.py'
+
+      - name: Install pinned official scanner and verify locked coverage tooling
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test -f Project/Backend/FocusUp.Tests/coverage.runsettings
+          node -e 'const p = require("./Project/Frontend/focusUp/package-lock.json"); if (!p.packages["node_modules/@vitest/coverage-v8"]) process.exit(1)'
+          # The hosted runner already provides a supported JDK 21. Avoid JRE provisioning
+          # dependency on an external endpoint from the isolated Sonar service.
+          test -x "$JAVA_HOME_21_X64/bin/java"
+          printf 'JAVA_HOME=%s\n' "$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          printf '%s\n' "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          dotnet tool install dotnet-sonarscanner --version 12.2.0 --tool-path "$RUNNER_TEMP/focusup-sonar-tools"
+          printf '%s\n' "$RUNNER_TEMP/focusup-sonar-tools" >> "$GITHUB_PATH"
+
+      - name: Start private ephemeral SonarQube Community
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          # Meet the official Elasticsearch prerequisite on this disposable VM only.
+          if [ "$(sysctl -n vm.max_map_count)" -lt 524288 ]; then
+            sudo sysctl -w vm.max_map_count=524288
+          fi
+          test "$(sysctl -n fs.file-max)" -ge 131072
+          docker pull --platform linux/amd64 "$SONAR_IMAGE"
+          # An internal bridge has no external default route. Do not publish any container ports.
+          docker network create --internal focusup-sonar-isolated
+          docker run --detach --name focusup-sonar-evaluation \
+            --platform linux/amd64 --network focusup-sonar-isolated \
+            --user 1000:0 --security-opt no-new-privileges:true \
+            --ulimit nofile=131072:131072 --ulimit nproc=8192:8192 \
+            --env SONAR_TELEMETRY_ENABLE=false --env SONAR_UPDATECENTER_ACTIVATE=false \
+            "$SONAR_IMAGE" >/dev/null
+          test "$(docker network inspect --format '{{.Internal}}' focusup-sonar-isolated)" = true
+          test "$(docker exec focusup-sonar-evaluation id -u)" = 1000
+          # Docker intentionally does not publish ports on an internal bridge.
+          # A bounded runner-host relay validates the container's private IP and
+          # exposes only this fixed destination on 127.0.0.1, with no data logging.
+          ready="$RUNNER_TEMP/focusup-sonar-proxy.ready"
+          nohup python3 Project/security/sonar/loopback-proxy.py "$ready" \
+            > "$RUNNER_TEMP/focusup-sonar-proxy.log" 2>&1 </dev/null &
+          proxy_pid=$!
+          printf '%s\n' "$proxy_pid" > "$RUNNER_TEMP/focusup-sonar-proxy.pid"
+          for _ in {1..20}; do
+            kill -0 "$proxy_pid" 2>/dev/null || { echo 'Private Sonar loopback relay failed to start.' >&2; exit 1; }
+            if [ -f "$ready" ]; then break; fi
+            sleep 1
+          done
+          test -f "$ready"
+
+      - name: Analyze exact revision and evaluate configured gate
+        env:
+          SONAR_REPORT_DIR: ${{ runner.temp }}/focusup-sonar-report
+        shell: bash
+        run: python3 Project/security/sonar/run-ci-evaluation.py
+
+      - name: Upload sanitized SonarQube evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: focusup-local-sonar-evaluation
+          path: ${{ runner.temp }}/focusup-sonar-report/*.json
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Remove disposable SonarQube service and data
+        if: always()
+        shell: bash
+        run: |
+          pidfile="$RUNNER_TEMP/focusup-sonar-proxy.pid"
+          if [ -f "$pidfile" ]; then
+            pid=$(cat "$pidfile")
+            if [[ "$pid" =~ ^[0-9]+$ ]] && [ -r "/proc/$pid/cmdline" ] &&
+               tr '\0' ' ' < "/proc/$pid/cmdline" | grep -Fq 'Project/security/sonar/loopback-proxy.py'; then
+              kill "$pid" 2>/dev/null || true
+            fi
+          fi
+          docker inspect --format 'Sonar container status={{.State.Status}} exitCode={{.State.ExitCode}}' focusup-sonar-evaluation 2>/dev/null || true
+          docker rm --force --volumes focusup-sonar-evaluation >/dev/null 2>&1 || true
+          docker network rm focusup-sonar-isolated >/dev/null 2>&1 || true
