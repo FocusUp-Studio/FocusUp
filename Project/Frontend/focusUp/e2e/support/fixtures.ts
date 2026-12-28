@@ -3,11 +3,19 @@ import { randomUUID, createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-export interface Account { username: string; email: string; password: string }
+export interface Account {
+  username: string
+  email: string
+  password: string
+}
 
 export async function register(request: APIRequestContext): Promise<Account> {
   const username = 'e2e_' + randomUUID().replaceAll('-', '').slice(0, 14)
-  const account = { username, email: username + '@example.test', password: 'E2e-Password123!' }
+  const account = {
+    username,
+    email: username + '@example.test',
+    password: 'E2e-' + randomUUID() + '!aA1',
+  }
   const result = await request.post('/api/Auth/register', { data: account })
   expect(result.status(), await result.text()).toBe(201)
   return account
@@ -23,7 +31,9 @@ export async function accessToken(page: Page) {
 }
 
 export const test = base.extend<{ account: Account }>({
-  account: async ({ request }, use) => { await use(await register(request)) },
+  account: async ({ request }, use) => {
+    await use(await register(request))
+  },
   page: async ({ page, baseURL }, use) => {
     const violations: string[] = []
     if (process.env.FOCUSUP_E2E_PRODUCTION === '1') {
@@ -32,16 +42,22 @@ export const test = base.extend<{ account: Account }>({
         violations.push(directive)
       })
       await page.context().addInitScript(() => {
-        document.addEventListener('securitypolicyviolation', event => {
-          const report = (window as unknown as { recordCspViolation: (directive: string) => Promise<void> })
-            .recordCspViolation
+        document.addEventListener('securitypolicyviolation', (event) => {
+          const report = (
+            globalThis as unknown as { recordCspViolation: (directive: string) => Promise<void> }
+          ).recordCspViolation
           void report(event.violatedDirective)
         })
       })
     }
-    page.on('response', async response => {
+    page.on('response', async (response) => {
       const url = new URL(response.url())
-      if (url.origin !== new URL(baseURL!).origin || response.request().method() !== 'POST' || !response.ok()) return
+      if (
+        url.origin !== new URL(baseURL!).origin ||
+        response.request().method() !== 'POST' ||
+        !response.ok()
+      )
+        return
       if (url.pathname === '/api/Auth/logout') {
         tokens.delete(page)
       } else if (url.pathname === '/api/Auth/login' || url.pathname === '/api/Auth/refresh') {
@@ -55,7 +71,7 @@ export const test = base.extend<{ account: Account }>({
     expect(violations, 'Unexpected production CSP violations').toEqual([])
   },
 })
-export { expect }
+export { expect } from '@playwright/test'
 
 export async function login(page: Page, account: Account) {
   if (!page.url().endsWith('/login')) await page.goto('/login')
@@ -71,23 +87,35 @@ export async function login(page: Page, account: Account) {
 
 export async function api(page: Page, path: string) {
   const token = await accessToken(page)
-  const result = await page.request.get('/api' + path, { headers: { Authorization: `Bearer ${token}` } })
+  const result = await page.request.get('/api' + path, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
   expect(result.ok(), await result.text()).toBeTruthy()
   return result.json()
 }
 
 export function card(page: Page, title: string) {
-  return page.locator('div.group.base-element').filter({ has: page.locator('.title', { hasText: title }) })
+  return page
+    .locator('div.group.base-element')
+    .filter({ has: page.locator('.title', { hasText: title }) })
 }
 
 // Click the visible custom control; the actual input intentionally has zero size.
 export async function selectTask(page: Page, title: string) {
-  const label = card(page, title).locator('label').filter({ has: page.locator('.checkmark:visible') })
+  const label = card(page, title)
+    .locator('label')
+    .filter({ has: page.locator('.checkmark:visible') })
   await label.locator('.checkmark').click()
   await expect(label.locator('input')).toBeChecked()
 }
 
-export async function createTask(page: Page, title: string, category?: string, dueDate?: string, duration = 30) {
+export async function createTask(
+  page: Page,
+  title: string,
+  category?: string,
+  dueDate?: string,
+  duration = 30,
+) {
   if (!page.url().endsWith('/tasks')) await page.goto('/tasks')
   await page.locator('button:has(.fa-plus):visible').click()
   const form = page.locator('form:visible')
@@ -96,7 +124,9 @@ export async function createTask(page: Page, title: string, category?: string, d
   await form.getByRole('button', { name: 'Easy', exact: true }).click()
   if (category) await form.locator('select').selectOption({ label: category })
   if (dueDate) await form.locator('input[type="date"]').fill(dueDate)
-  const response = page.waitForResponse(r => r.url().endsWith('/api/tasks') && r.request().method() === 'POST')
+  const response = page.waitForResponse(
+    (r) => r.url().endsWith('/api/tasks') && r.request().method() === 'POST',
+  )
   await form.getByRole('button', { name: 'Task erstellen', exact: true }).click()
   expect((await response).status()).toBe(201)
   await expect(card(page, title)).toBeVisible()
@@ -108,17 +138,22 @@ interface CompletionResult {
   isStreakIncreased: boolean
 }
 
-export async function finishRewards(page: Page, results: CompletionResult[], expectedLevel?: number) {
+export async function finishRewards(
+  page: Page,
+  results: CompletionResult[],
+  expectedLevel?: number,
+) {
   const next = page.getByRole('button', { name: 'Weiter', exact: true })
-  if (results.some(result => result.isStreakIncreased)) {
+  if (results.some((result) => result.isStreakIncreased)) {
     await expect(page.getByText('Streak verlängert!', { exact: true })).toBeVisible()
     await next.click()
   }
-  for (let index = 0; index < results.length; index++) await next.click()
+  for (const _result of results) await next.click()
   await expect(page.getByText('Level Belohnung', { exact: true })).toBeVisible()
-  if (expectedLevel) await expect(page.getByText(`Level ${expectedLevel}`, { exact: true })).toBeVisible()
+  if (expectedLevel)
+    await expect(page.getByText(`Level ${expectedLevel}`, { exact: true })).toBeVisible()
   await next.click()
-  for (const badge of results.flatMap(result => result.badges)) {
+  for (const badge of results.flatMap((result) => result.badges)) {
     await expect(page.getByText('Badge freigeschaltet!', { exact: true })).toBeVisible()
     await expect(page.getByText(badge.name, { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Fertig', exact: true }).click()
@@ -130,8 +165,16 @@ export async function completeSelected(page: Page, count: number, expectedLevel?
   const responses: Array<Promise<unknown>> = []
   const results: CompletionResult[] = []
   const listener = (response: import('@playwright/test').Response) => {
-    if (/\/api\/tasks\/\d+\/complete$/.test(response.url()) && response.request().method() === 'POST')
-      responses.push(response.json().then(data => { expect(response.status()).toBe(200); results.push(data) }))
+    if (
+      /\/api\/tasks\/\d+\/complete$/.test(response.url()) &&
+      response.request().method() === 'POST'
+    )
+      responses.push(
+        response.json().then((data) => {
+          expect(response.status()).toBe(200)
+          results.push(data)
+        }),
+      )
   }
   page.on('response', listener)
   try {
@@ -142,17 +185,25 @@ export async function completeSelected(page: Page, count: number, expectedLevel?
     await finishRewards(page, results, expectedLevel)
     expect(responses).toHaveLength(count)
     return results
-  } finally { page.off('response', listener) }
+  } finally {
+    page.off('response', listener)
+  }
 }
 
 export async function resetLink(account: Account) {
   const name = createHash('sha256').update(account.email).digest('hex').toUpperCase() + '.json'
   const path = join(process.env.FOCUSUP_E2E_DIR!, 'mail', name)
   let body = ''
-  await expect.poll(async () => {
-    try { body = JSON.parse(await readFile(path, 'utf8')).text; return /[?#]token=[A-Fa-f0-9]{64}/.test(body) }
-    catch { return false }
-  }).toBe(true)
+  await expect
+    .poll(async () => {
+      try {
+        body = JSON.parse(await readFile(path, 'utf8')).text
+        return /[?#]token=[A-Fa-f0-9]{64}/.test(body)
+      } catch {
+        return false
+      }
+    })
+    .toBe(true)
   const link = body.match(/([?#])token=([A-Fa-f0-9]{64})/)
   expect(link).not.toBeNull()
   // Newly generated links must keep the token in the fragment.

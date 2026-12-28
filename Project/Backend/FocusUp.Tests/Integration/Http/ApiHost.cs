@@ -16,7 +16,7 @@ namespace FocusUp.Tests.Http;
 
 public sealed class TestMailbox : IEmailService
 {
-    public Channel<(string Recipient, string Body)> Sent { get; } = Channel.CreateUnbounded<(string,string)>();
+    public Channel<(string Recipient, string Body)> Sent { get; } = Channel.CreateUnbounded<(string, string)>();
     public string? FailingRecipient { get; set; }
     public AsyncTask SendEmailAsync(string recipient, string subject, string text)
     {
@@ -59,8 +59,11 @@ public sealed class ApiHost(string environment = "Development", IReadOnlyDiction
         try
         {
             Environment.CurrentDirectory = AppContext.BaseDirectory;
-            return CreateClient(new WebApplicationFactoryClientOptions {
-                BaseAddress = new Uri("https://localhost"), HandleCookies = false });
+            return CreateClient(new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+                HandleCookies = false
+            });
         }
         finally { Environment.CurrentDirectory = previous; }
     }

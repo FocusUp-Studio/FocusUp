@@ -50,12 +50,12 @@ function seedPost(path, input, expected, token = undefined) {
   const response = http.post(base + path, JSON.stringify(input), {
     headers: token ? { ...jsonHeaders, Authorization: 'Bearer ' + token } : jsonHeaders,
     responseType: 'text',
-    tags: { phase: 'seed', name: path.replace(/\/\d+\//g, '/:id/') },
+    tags: { phase: 'seed', name: path.replaceAll(/\/\d+\//g, '/:id/') },
     timeout: '10s',
   })
   if (response.status !== expected) {
     // Never print bearer/cookie/body contents, even for synthetic data.
-    fail('Seed failed for ' + path.replace(/\/\d+\//g, '/:id/') + ': HTTP ' + response.status)
+    fail('Seed failed for ' + path.replaceAll(/\/\d+\//g, '/:id/') + ': HTTP ' + response.status)
   }
   return response
 }

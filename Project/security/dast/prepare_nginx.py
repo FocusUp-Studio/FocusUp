@@ -21,6 +21,8 @@ def add_test_proxy(config: str) -> str:
         raise ValueError("Expected exactly one server block in production nginx.conf")
     if re.search(r"\blocation\b[^\n{]*\s/(?:api|uploads)(?:/|\s|\{)", config):
         raise ValueError("Production proxy already configured: review DAST setup")
+    # Isolated scanner retains its existing loopback port 80.
+    config = re.sub(r"(?m)(^\s*listen\s+)8080;", r"\g<1>80;", config)
     pos = start[0].end()
     return config[:pos] + "\n" + LOCAL_PROXY + config[pos:]
 

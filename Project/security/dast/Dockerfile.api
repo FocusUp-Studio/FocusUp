@@ -2,7 +2,8 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60
 
 WORKDIR /src
-COPY Backend/FocusUp/FocusUp.csproj Backend/FocusUp/
+COPY Backend/Directory.Build.props Backend/
+COPY Backend/FocusUp/FocusUp.csproj Backend/FocusUp/Directory.Build.props Backend/FocusUp/
 COPY Backend/FocusUp.E2EHost/FocusUp.E2EHost.csproj Backend/FocusUp.E2EHost/
 RUN dotnet restore Backend/FocusUp.E2EHost/FocusUp.E2EHost.csproj
 

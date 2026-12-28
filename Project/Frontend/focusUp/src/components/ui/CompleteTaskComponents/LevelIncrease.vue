@@ -9,9 +9,7 @@ const props = defineProps<{
   nextLevelXP: number
 }>()
 
-const emit = defineEmits<{
-  (e: 'submit'): void
-}>()
+const emit = defineEmits<(e: 'submit') => void>()
 
 function onSubmit() {
   emit('submit')
@@ -26,15 +24,15 @@ const displayedTaskXP = ref<number>(0)
 const displayedNextLevelXP = ref<number>(props.nextLevelXP)
 const displayedLevel = ref<number>(props.levelBeforeXP)
 const showLevelUp = ref<boolean>(false)
-async function animateLevelProgress(){
+async function animateLevelProgress() {
   let remainingXP = props.totalTaskXP
 
-  while(remainingXP > 0){
+  while (remainingXP > 0) {
     remainingXP--
     displayedXP.value += 1
     displayedTaskXP.value += 1
 
-    if(displayedXP.value >= displayedNextLevelXP.value){
+    if (displayedXP.value >= displayedNextLevelXP.value) {
       displayedXP.value = 0
       displayedLevel.value += 1
       displayedNextLevelXP.value = getXpForNextLevel(displayedLevel.value)
@@ -44,16 +42,16 @@ async function animateLevelProgress(){
       showLevelUp.value = false
     }
 
-    const progress =  1 - (remainingXP / props.totalTaskXP)
+    const progress = 1 - remainingXP / props.totalTaskXP
     await wait(5 + 70 * Math.pow(progress, 2))
   }
 }
 
-function getXpForNextLevel(level: number) : number {
+function getXpForNextLevel(level: number): number {
   return 100 * Math.pow(level, 2)
 }
 
-onMounted(async() => {
+onMounted(async () => {
   await wait(400)
   await animateLevelProgress()
 })
@@ -73,7 +71,8 @@ const progress = computed(() => {
       </div>
 
       <div class="flex flex-col justify-center items-center mt-5">
-        <span class="text-[48px] sm:text-[75px] font-extrabold text-[var(--primary-color)] leading-[3.5rem] sm:leading-20"
+        <span
+          class="text-[48px] sm:text-[75px] font-extrabold text-[var(--primary-color)] leading-[3.5rem] sm:leading-20"
           >+ {{ displayedTaskXP }} XP</span
         >
         <span class="text-[var(--text-color-light)] text-sm">insgesamt verdient</span>
@@ -106,7 +105,10 @@ const progress = computed(() => {
       </Transition>
 
       <!-- divider-->
-      <div style="--delay: 4.5s" class="appear w-full h-0.5 bg-[var(--hover-light-color)] my-4"></div>
+      <div
+        style="--delay: 4.5s"
+        class="appear w-full h-0.5 bg-[var(--hover-light-color)] my-4"
+      ></div>
 
       <!-- Continue button-->
       <div
@@ -118,12 +120,3 @@ const progress = computed(() => {
     </div>
   </PopUpTaskCompletion>
 </template>
-
-<style scoped>
-.level-increase {
-  animation: levelIncrease 1s;
-}
-
-@keyframes levelIncrease {
-}
-</style>

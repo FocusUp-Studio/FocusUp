@@ -5,7 +5,7 @@ namespace FocusUp.Infrastructure.Repositories
 {
     public class UserStatsRepository : BaseRepository<UserStats>
     {
-        public UserStatsRepository(DatabaseConnection databaseConnection) : base(databaseConnection, "UserStats")
+        public UserStatsRepository(DatabaseConnection databaseConnection) : base(databaseConnection, RepositoryTable.UserStats)
         {
         }
 
@@ -14,7 +14,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM UserStats
                                  WHERE id = @id";
             cmd.Parameters.AddWithValue("@id", id);
 
@@ -30,7 +30,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM UserStats
                                  WHERE user_id = @user_id";
             cmd.Parameters.AddWithValue("@user_id", userId);
 
@@ -46,7 +46,7 @@ namespace FocusUp.Infrastructure.Repositories
             using var cmd = connection.CreateCommand();
             cmd.Transaction = transaction;
 
-            cmd.CommandText = $@"SELECT * FROM {_tableName}
+            cmd.CommandText = @"SELECT * FROM UserStats
                                  WHERE user_id = @user_id";
             cmd.Parameters.AddWithValue("@user_id", userId);
 
@@ -62,7 +62,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"INSERT INTO {_tableName} (user_id)
+            cmd.CommandText = @"INSERT INTO UserStats (user_id)
                                  VALUES (@user_id);
                                  SELECT last_insert_rowid()";
 
@@ -79,7 +79,7 @@ namespace FocusUp.Infrastructure.Repositories
 
             cmd.Transaction = transaction;
 
-            cmd.CommandText = $@"INSERT INTO {_tableName} (user_id)
+            cmd.CommandText = @"INSERT INTO UserStats (user_id)
                                  VALUES (@user_id);
                                  SELECT last_insert_rowid()";
 
@@ -95,12 +95,12 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"UPDATE {_tableName}
+            cmd.CommandText = @"UPDATE UserStats
                                  SET total_xp = @total_xp, tasks_done = @tasks_done, tasks_open = @tasks_open, total_time_min = @total_time_min, streak_count = @streak_count, best_streak = @best_streak, streak_last_date = @streak_last_date, last_active_at = @last_active_at, updated_at = @updated_at
                                  WHERE id = @id";
 
             cmd.Parameters.AddWithValue("@id", userStats.Id);
-            
+
             cmd.Parameters.AddWithValue("@total_xp", userStats.TotalXp);
             cmd.Parameters.AddWithValue("@tasks_done", userStats.TasksDone);
             cmd.Parameters.AddWithValue("@tasks_open", userStats.TasksOpen);
@@ -119,7 +119,7 @@ namespace FocusUp.Infrastructure.Repositories
             using var cmd = connection.CreateCommand();
             cmd.Transaction = transaction;
 
-            cmd.CommandText = $@"UPDATE {_tableName}
+            cmd.CommandText = @"UPDATE UserStats
                                  SET total_xp = @total_xp, tasks_done = @tasks_done, tasks_open = @tasks_open, total_time_min = @total_time_min, streak_count = @streak_count, best_streak = @best_streak, streak_last_date = @streak_last_date, last_active_at = @last_active_at, updated_at = @updated_at
                                  WHERE id = @id";
 
@@ -143,7 +143,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT 1 FROM {_tableName}
+            cmd.CommandText = @"SELECT 1 FROM UserStats
                                  WHERE user_id = @user_id";
 
             cmd.Parameters.AddWithValue("@user_id", userId);
@@ -160,7 +160,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"UPDATE {_tableName}
+            cmd.CommandText = @"UPDATE UserStats
                                  SET total_xp = @total_xp, updated_at = @updated_at
                                  WHERE user_id = @user_id";
 
@@ -176,7 +176,7 @@ namespace FocusUp.Infrastructure.Repositories
             using var cmd = connection.CreateCommand();
             cmd.Transaction = transaction;
 
-            cmd.CommandText = $@"UPDATE {_tableName}
+            cmd.CommandText = @"UPDATE UserStats
                                  SET total_xp = @total_xp, updated_at = @updated_at
                                  WHERE user_id = @user_id";
 
@@ -192,7 +192,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"UPDATE {_tableName}
+            cmd.CommandText = @"UPDATE UserStats
                                  SET streak_count = @streak_count, best_streak = @best_streak, streak_last_date = @streak_last_date, updated_at = @updated_at
                                  WHERE user_id = @user_id";
 
@@ -210,7 +210,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"UPDATE {_tableName}
+            cmd.CommandText = @"UPDATE UserStats
                                  SET tasks_done = @tasks_done, tasks_open = @tasks_open, updated_at = @updated_at
                                  WHERE user_id = @user_id";
 
@@ -227,7 +227,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"UPDATE {_tableName}
+            cmd.CommandText = @"UPDATE UserStats
                                  SET last_active_at = @last_active_at, updated_at = @updated_at
                                  WHERE user_id = @user_id";
 
@@ -243,7 +243,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"DELETE FROM {_tableName}
+            cmd.CommandText = @"DELETE FROM UserStats
                                  WHERE user_id = @user_id";
 
             cmd.Parameters.AddWithValue("@user_id", userId);

@@ -53,7 +53,8 @@ namespace FocusUp.Controllers
             catch (Microsoft.Data.Sqlite.SqliteException ex) when (ex.SqliteExtendedErrorCode == 2067)
             {
                 return Conflict(new { message = "Registration could not be completed. Please verify your details." });
-            } catch (Exception)
+            }
+            catch (Exception)
             {
                 return StatusCode(500, "An unexpected error has occurred.");
             }
@@ -62,6 +63,7 @@ namespace FocusUp.Controllers
         [AllowAnonymous]
         [EnableRateLimiting("login")]
         [HttpPost("login")]
+        [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
         public IActionResult Login([FromBody] LoginRequest loginRequest)
         {
             if (!_throttle.TryBeginLogin(loginRequest.UsernameOrEmail, out var authenticated))
@@ -72,12 +74,13 @@ namespace FocusUp.Controllers
                     loginRequest.UsernameOrEmail, loginRequest.Password);
                 AppendRefreshCookie(plainToken, refreshToken.ExpiresAt);
                 authenticated();
-                return Ok(new { token });
+                return Ok(new LoginResponse(token));
             }
             catch (UnauthorizedAccessException)
             {
                 return Forbid();
-            } catch (Exception)
+            }
+            catch (Exception)
             {
                 return StatusCode(500, "An unexpected error has occurred.");
             }
@@ -122,6 +125,7 @@ namespace FocusUp.Controllers
         [AllowAnonymous]
         [EnableRateLimiting("refresh")]
         [HttpPost("refresh")]
+        [ProducesResponseType(typeof(RefreshResponse), StatusCodes.Status200OK)]
         public IActionResult Refresh()
         {
             var oldToken = Request.Cookies[RefreshCookie] ?? Request.Cookies[LegacyRefreshCookie];
@@ -139,7 +143,7 @@ namespace FocusUp.Controllers
 
             var newAccessToken = _jwtTokenService.CreateToken(user, refreshToken.SessionId);
             AppendRefreshCookie(plainToken, refreshToken.ExpiresAt);
-            return Ok(new { newAccessToken });
+            return Ok(new RefreshResponse(newAccessToken));
         }
 
         [AllowAnonymous]
@@ -203,6 +207,7 @@ namespace FocusUp.Controllers
         [AllowAnonymous]
         [EnableRateLimiting("password-forgot")]
         [HttpPost("forgot-password")]
+        [ProducesResponseType(typeof(MessageResponse), StatusCodes.Status200OK)]
         public IActionResult ForgotPassword([FromBody] ForgotPasswordRequest request)
         {
             if (!_throttle.TryForgotPassword(request.Email))
@@ -215,17 +220,13 @@ namespace FocusUp.Controllers
                 });
             }
 
-            return Ok(
-                    new
-                    {
-                        message = "Falls ein Konto mit der E-Mail-Adresse existiert, erhälst du einen Link zum zurücksetzen."
-                    }
-                );
+            return Ok(new MessageResponse("Falls ein Konto mit der E-Mail-Adresse existiert, erhälst du einen Link zum zurücksetzen."));
         }
 
         [AllowAnonymous]
         [EnableRateLimiting("password-reset")]
         [HttpPost("reset-password")]
+        [ProducesResponseType(typeof(MessageResponse), StatusCodes.Status200OK)]
         public IActionResult ResetPassword([FromBody] ResetPasswordRequest request)
         {
             bool success = _passwordResetService.ResetPassword(request.Token, request.NewPassword);
@@ -238,10 +239,7 @@ namespace FocusUp.Controllers
                 });
             }
 
-            return Ok(new
-            {
-                message = "Dein Passwort wurde geändert."
-            });
+            return Ok(new MessageResponse("Dein Passwort wurde geändert."));
         }
     }
 }

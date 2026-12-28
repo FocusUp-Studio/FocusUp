@@ -1,7 +1,7 @@
 export type Category = {
-  id: number,
-  userId: number,
-  name: string,
-  color: string,
-  createdAt: string,
+  id: number
+  userId: number
+  name: string
+  color: string
+  createdAt: string
 }

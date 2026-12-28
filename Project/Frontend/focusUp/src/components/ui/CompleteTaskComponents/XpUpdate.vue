@@ -10,8 +10,8 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'submit'): void,
-  (e: 'skip'): void,
+  (e: 'submit'): void
+  (e: 'skip'): void
 }>()
 
 function onSubmit() {
@@ -27,7 +27,9 @@ const statsStore = useStatsStore()
 // xp calculation
 const baseXp = Math.round(props.task.difficulty * 10)
 const timeXp = Math.round(props.task.durationMin / 3)
-const streakBonus = Math.round((baseXp + timeXp) * ((statsStore.dashboardData?.streakCount ?? 0) * 0.02))
+const streakBonus = Math.round(
+  (baseXp + timeXp) * ((statsStore.dashboardData?.streakCount ?? 0) * 0.02),
+)
 const tempBonus = Math.round((baseXp + timeXp + streakBonus) * 0.05)
 
 const totalXP = computed(() => {
@@ -120,9 +122,7 @@ onMounted(async () => {
               <span>Streak Bonus</span>
             </div>
             <div>
-              <span class="text-[var(--primary-color)] font-semibold"
-                >+ {{ streakBonus }} XP</span
-              >
+              <span class="text-[var(--primary-color)] font-semibold">+ {{ streakBonus }} XP</span>
             </div>
           </div>
 
@@ -137,9 +137,7 @@ onMounted(async () => {
               <span>Spezial Bonus</span>
             </div>
             <div>
-              <span class="text-[var(--accent-color)] font-semibold"
-                >+ {{ tempBonus }} XP</span
-              >
+              <span class="text-[var(--accent-color)] font-semibold">+ {{ tempBonus }} XP</span>
             </div>
           </div>
 
@@ -157,7 +155,10 @@ onMounted(async () => {
       </div>
 
       <!-- divider-->
-      <div style="--delay: 4.5s" class="appear w-full h-0.5 bg-[var(--hover-light-color)] my-4"></div>
+      <div
+        style="--delay: 4.5s"
+        class="appear w-full h-0.5 bg-[var(--hover-light-color)] my-4"
+      ></div>
 
       <!-- Continue button-->
       <div class="flex flex-col sm:flex-row gap-2">

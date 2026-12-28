@@ -19,6 +19,7 @@ namespace FocusUp.Controllers
         public BadgesController(BadgeService badgeService) => _badgeService = badgeService;
 
         [HttpGet]
+        [ProducesResponseType(typeof(IEnumerable<BadgesDto>), StatusCodes.Status200OK)]
         public IActionResult GetBadges()
         {
             if (!TryGetUserId(out int userId))
@@ -27,7 +28,8 @@ namespace FocusUp.Controllers
             try
             {
                 var badges = _badgeService.GetAvailableBadges().Select(b =>
-                    new BadgesDto{
+                    new BadgesDto
+                    {
                         Id = b.Id,
                         Name = b.Name,
                         Description = b.Description,
@@ -49,6 +51,7 @@ namespace FocusUp.Controllers
         }
 
         [HttpGet("unlocked")]
+        [ProducesResponseType(typeof(IEnumerable<BadgesDto>), StatusCodes.Status200OK)]
         public IActionResult GetUnlockedBadges()
         {
             if (!TryGetUserId(out int userId))
@@ -80,6 +83,7 @@ namespace FocusUp.Controllers
         }
 
         [HttpGet("locked")]
+        [ProducesResponseType(typeof(IEnumerable<BadgesDto>), StatusCodes.Status200OK)]
         public IActionResult GetLockedBadges()
         {
             if (!TryGetUserId(out int userId))
@@ -103,13 +107,15 @@ namespace FocusUp.Controllers
                 );
 
                 return Ok(badges);
-            }catch (Exception)
+            }
+            catch (Exception)
             {
                 return StatusCode(500, "An unexpected error has occurred.");
             }
         }
 
         [HttpGet("{id}")]
+        [ProducesResponseType(typeof(BadgeDetailResponse), StatusCodes.Status200OK)]
         public IActionResult GetBadgeById(int id)
         {
             if (!TryGetUserId(out int userId))
@@ -123,7 +129,7 @@ namespace FocusUp.Controllers
                     return NotFound();
 
                 bool hasBadge = _badgeService.HasBadge(userId, badge.Id);
-                return Ok( new { badge.Id, badge.Name, badge.Description, badge.RuleType, badge.RuleValue, badge.Rarity, badge.PrimaryColor, badge.SecondaryColor, badge.CreatedAt, hasBadge });
+                return Ok(new BadgeDetailResponse(badge.Id, badge.Name, badge.Description, badge.RuleType, badge.RuleValue, badge.Rarity, badge.PrimaryColor, badge.SecondaryColor, badge.CreatedAt, hasBadge));
             }
             catch (Exception)
             {

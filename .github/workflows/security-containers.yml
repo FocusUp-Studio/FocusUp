@@ -44,6 +44,12 @@ jobs:
           mkdir -p "$REPORT_DIR"
           Project/security/container/build-image.sh "$CANDIDATE" "$LOCAL_IMAGE"
           Project/security/container/scan-image.sh "$LOCAL_IMAGE" "$REPORT_DIR"
+      - name: Verify non-root frontend runtime on unprivileged port
+        if: matrix.candidate == 'frontend'
+        run: |
+          set -Eeuo pipefail
+          version=$(python3 Project/security/version/check_version.py)
+          Project/security/deployment/test-frontend-runtime.sh "$LOCAL_IMAGE" "$GITHUB_SHA" "${version#FocusUp version: }"
       - name: Publish sanitized scan evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -71,6 +77,7 @@ jobs:
       - name: Test evidence gates
         run: |
           python3 -m unittest discover -s Project/security/container -p 'test_*.py'
+          python3 -m unittest discover -s Project/security/deployment -p 'test_*.py'
           bash Project/security/container/test-scanners.sh
           node --test Project/Frontend/focusUp/scripts/collect-license-notices.test.mjs
       - name: Scan source dependency manifests

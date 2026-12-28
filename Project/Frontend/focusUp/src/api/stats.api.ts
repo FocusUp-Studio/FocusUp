@@ -11,8 +11,12 @@ export async function dashboardApi(taskLogLimit: string): Promise<Dashboard> {
   })
 }
 
-export async function getStatsApi(rangeInDay?: number, from?: Date, to?: Date ): Promise<Stats> {
-  const params = new URLSearchParams({ rangeInDays: rangeInDay?.toString() ?? '', from: from?.toISOString() ?? '', to: to?.toISOString() ?? ''})
+export async function getStatsApi(rangeInDay?: number, from?: Date, to?: Date): Promise<Stats> {
+  const params = new URLSearchParams({
+    rangeInDays: rangeInDay?.toString() ?? '',
+    from: from?.toISOString() ?? '',
+    to: to?.toISOString() ?? '',
+  })
 
   return apiFetch(`/stats?${params}`, {
     method: 'GET',
@@ -21,8 +25,16 @@ export async function getStatsApi(rangeInDay?: number, from?: Date, to?: Date ):
 
 type ProductivityResponse = Omit<Productivity, 'date'> & { date: string }
 
-export async function getProductivityApi(rangeInDay?: number, from?: Date, to?: Date ): Promise<ProductivityResponse[]> {
-  const params = new URLSearchParams({ rangeInDays: rangeInDay?.toString() ?? '', from: from?.toString() ?? '', to: to?.toString() ?? ''})
+export async function getProductivityApi(
+  rangeInDay?: number,
+  from?: Date,
+  to?: Date,
+): Promise<ProductivityResponse[]> {
+  const params = new URLSearchParams({
+    rangeInDays: rangeInDay?.toString() ?? '',
+    from: from?.toString() ?? '',
+    to: to?.toString() ?? '',
+  })
 
   return apiFetch(`/stats/productivity?${params}`, {
     method: 'GET',

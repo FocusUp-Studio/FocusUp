@@ -6,7 +6,7 @@ namespace FocusUp.Infrastructure.Repositories
 {
     public class TaskLogRepository : BaseRepository<TaskLog>
     {
-        public TaskLogRepository(DatabaseConnection databaseConnection) : base(databaseConnection, "TaskLog")
+        public TaskLogRepository(DatabaseConnection databaseConnection) : base(databaseConnection, RepositoryTable.TaskLog)
         {
         }
 
@@ -16,9 +16,9 @@ namespace FocusUp.Infrastructure.Repositories
 
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT {_tableName}.id, {_tableName}.task_id, action, xp_awarded,  {_tableName}.created_at, user_id FROM {_tableName} 
-                                INNER JOIN Task ON {_tableName}.task_id = Task.id
-                                WHERE {_tableName}.id = @id";
+            cmd.CommandText = @"SELECT TaskLog.id, TaskLog.task_id, action, xp_awarded,  TaskLog.created_at, user_id FROM TaskLog
+                                INNER JOIN Task ON TaskLog.task_id = Task.id
+                                WHERE TaskLog.id = @id";
             cmd.Parameters.AddWithValue("@id", id);
 
             using var reader = cmd.ExecuteReader();
@@ -34,8 +34,8 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT {_tableName}.id, {_tableName}.task_id, action, xp_awarded,  {_tableName}.created_at, user_id FROM {_tableName} 
-                                INNER JOIN Task ON {_tableName}.task_id = Task.id
+            cmd.CommandText = @"SELECT TaskLog.id, TaskLog.task_id, action, xp_awarded,  TaskLog.created_at, user_id FROM TaskLog
+                                INNER JOIN Task ON TaskLog.task_id = Task.id
                                 WHERE user_id = @user_id";
             cmd.Parameters.AddWithValue("@user_id", userId);
 
@@ -52,8 +52,8 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT {_tableName}.id, {_tableName}.task_id, action, xp_awarded,  {_tableName}.created_at, user_id FROM {_tableName} 
-                                INNER JOIN Task ON {_tableName}.task_id = Task.id
+            cmd.CommandText = @"SELECT TaskLog.id, TaskLog.task_id, action, xp_awarded,  TaskLog.created_at, user_id FROM TaskLog
+                                INNER JOIN Task ON TaskLog.task_id = Task.id
                                 WHERE task_id = @task_id";
             cmd.Parameters.AddWithValue("@task_id", taskId);
 
@@ -70,7 +70,7 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"INSERT INTO {_tableName} (task_id, action, xp_awarded) 
+            cmd.CommandText = @"INSERT INTO TaskLog (task_id, action, xp_awarded)
                                 VALUES (@task_id, @action, @xp_awarded);
                                 SELECT last_insert_rowid()";
 
@@ -88,7 +88,7 @@ namespace FocusUp.Infrastructure.Repositories
             using var cmd = connection.CreateCommand();
             cmd.Transaction = transaction;
 
-            cmd.CommandText = $@"INSERT INTO {_tableName} (task_id, action, xp_awarded) 
+            cmd.CommandText = @"INSERT INTO TaskLog (task_id, action, xp_awarded)
                                 VALUES (@task_id, @action, @xp_awarded);
                                 SELECT last_insert_rowid()";
 
@@ -106,10 +106,10 @@ namespace FocusUp.Infrastructure.Repositories
             var connection = _dbConnection.GetConnection();
             using var cmd = connection.CreateCommand();
 
-            cmd.CommandText = $@"SELECT {_tableName}.id, {_tableName}.task_id, action, xp_awarded, {_tableName}.created_at, user_id FROM {_tableName}
-                                INNER JOIN Task ON {_tableName}.task_id = Task.id
+            cmd.CommandText = @"SELECT TaskLog.id, TaskLog.task_id, action, xp_awarded, TaskLog.created_at, user_id FROM TaskLog
+                                INNER JOIN Task ON TaskLog.task_id = Task.id
                                 WHERE Task.user_id = @user_id
-                                ORDER BY {_tableName}.created_at DESC
+                                ORDER BY TaskLog.created_at DESC
                                 LIMIT @limit";
             cmd.Parameters.AddWithValue("@user_id", userId);
             cmd.Parameters.AddWithValue("@limit", limit);

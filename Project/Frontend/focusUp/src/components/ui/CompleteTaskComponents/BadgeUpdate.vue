@@ -11,9 +11,7 @@ const props = defineProps<{
   rarity: string
 }>()
 
-const emit = defineEmits<{
-  (e: 'submit'): void
-}>()
+const emit = defineEmits<(e: 'submit') => void>()
 
 function onSubmit() {
   emit('submit')
@@ -32,17 +30,26 @@ function onSubmit() {
 
         <!-- Badge icon-->
         <div
-          :style="{ background: `${props.backgroundBadgeColor}`, borderColor: `${props.svgColor}`, color: `${props.svgColor}` }"
+          :style="{
+            background: `${props.backgroundBadgeColor}`,
+            borderColor: `${props.svgColor}`,
+            color: `${props.svgColor}`,
+          }"
           class="stamp z-1 relative w-[90px] h-[90px] sm:w-[100px] sm:h-[100px] p-5 flex justify-center items-center text-[45px] sm:text-[50px] rounded-full mt-5"
         >
-          <div :style="{ background: `${props.backgroundBadgeColor}` }" class="absolute w-full h-full ping rounded-full z-0"></div>
+          <div
+            :style="{ background: `${props.backgroundBadgeColor}` }"
+            class="absolute w-full h-full ping rounded-full z-0"
+          ></div>
           <div class="z-20 w-full h-full"><SafeBadgeIcon :markup="props.badgeIcon" /></div>
         </div>
 
         <div
           class="flex flex-col justify-center items-center gap-2 text-sm text-center mt-3 max-w-[400px]"
         >
-          <span style="--delay: 0.3s" class="appear text-lg sm:text-xl font-semibold break-words">{{ props.badgeName }}</span>
+          <span style="--delay: 0.3s" class="appear text-lg sm:text-xl font-semibold break-words">{{
+            props.badgeName
+          }}</span>
           <p class="appear break-words" style="--delay: 0.4s">
             {{ props.badgeDescription }}
           </p>
@@ -99,10 +106,6 @@ function onSubmit() {
   100% {
     opacity: 1;
   }
-}
-
-.stamp {
-  animation: stamp 0.6s ease-in forwards;
 }
 
 .stamp {

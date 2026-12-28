@@ -19,10 +19,14 @@ async function audit(page: Page, testInfo: TestInfo) {
     contentType: 'application/json',
   })
   await testInfo.attach('axe-manual-review', {
-    body: JSON.stringify(results.incomplete.map(({ id, nodes }) => ({
-      id,
-      targets: nodes.map(({ target }) => target),
-    })), null, 2),
+    body: JSON.stringify(
+      results.incomplete.map(({ id, nodes }) => ({
+        id,
+        targets: nodes.map(({ target }) => target),
+      })),
+      null,
+      2,
+    ),
     contentType: 'application/json',
   })
   expect(results.passes.length, 'axe must actually run at least one rule').toBeGreaterThan(0)
@@ -68,7 +72,9 @@ for (const [route, ready] of privateRoutes) {
   })
 }
 
-test('Passwort-Schalter ist beschriftet, per Tastatur bedienbar und behält den Fokus', async ({ page }) => {
+test('Passwort-Schalter ist beschriftet, per Tastatur bedienbar und behält den Fokus', async ({
+  page,
+}) => {
   await page.goto('/login')
   const show = page.getByRole('button', { name: 'Passwort anzeigen', exact: true })
   const password = page.locator('input[autocomplete="current-password"]')

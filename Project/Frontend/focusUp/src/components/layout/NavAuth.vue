@@ -34,13 +34,7 @@ const isMenuOpen = ref(false)
         :aria-expanded="isMenuOpen"
         class="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-[var(--hover-light-color)] transition"
       >
-        <i
-          :class="
-            isMenuOpen
-              ? 'fa-solid fa-xmark text-lg'
-              : 'fa-solid fa-bars text-lg'
-          "
-        ></i>
+        <i :class="isMenuOpen ? 'fa-solid fa-xmark text-lg' : 'fa-solid fa-bars text-lg'"></i>
       </button>
 
       <!-- Logo centered -->
@@ -63,35 +57,19 @@ const isMenuOpen = ref(false)
         class="md:hidden border-t border-[var(--border-color)] bg-[var(--surface-color)]"
       >
         <div class="flex flex-col p-3 gap-2">
-          <RouterLink
-            @click="isMenuOpen = false"
-            to="/dashboard"
-            class="mobile-link"
-          >
+          <RouterLink @click="isMenuOpen = false" to="/dashboard" class="mobile-link">
             Dashboard
           </RouterLink>
 
-          <RouterLink
-            @click="isMenuOpen = false"
-            to="/tasks"
-            class="mobile-link"
-          >
+          <RouterLink @click="isMenuOpen = false" to="/tasks" class="mobile-link">
             Tasks
           </RouterLink>
 
-          <RouterLink
-            @click="isMenuOpen = false"
-            to="/stats"
-            class="mobile-link"
-          >
+          <RouterLink @click="isMenuOpen = false" to="/stats" class="mobile-link">
             Stats
           </RouterLink>
 
-          <RouterLink
-            @click="isMenuOpen = false"
-            to="/profile"
-            class="mobile-link"
-          >
+          <RouterLink @click="isMenuOpen = false" to="/profile" class="mobile-link">
             Profil
           </RouterLink>
         </div>
@@ -108,33 +86,41 @@ const isMenuOpen = ref(false)
         <ul
           class="flex items-center justify-between gap-5 font-semibold text-sm text-[var(--text-color-light)]"
         >
-          <li><RouterLink
-            to="/dashboard"
-            class="hover:bg-[var(--hover-light-color)] transition duration-200 px-2.5 py-1.5 rounded-xl cursor-pointer"
-          >
-            Dashboard
-          </RouterLink></li>
+          <li>
+            <RouterLink
+              to="/dashboard"
+              class="hover:bg-[var(--hover-light-color)] transition duration-200 px-2.5 py-1.5 rounded-xl cursor-pointer"
+            >
+              Dashboard
+            </RouterLink>
+          </li>
 
-          <li><RouterLink
-            to="/tasks"
-            class="hover:bg-[var(--hover-light-color)] transition duration-200 px-2 py-1.5 rounded-xl cursor-pointer"
-          >
-            Tasks
-          </RouterLink></li>
+          <li>
+            <RouterLink
+              to="/tasks"
+              class="hover:bg-[var(--hover-light-color)] transition duration-200 px-2 py-1.5 rounded-xl cursor-pointer"
+            >
+              Tasks
+            </RouterLink>
+          </li>
 
-          <li><RouterLink
-            to="/stats"
-            class="hover:bg-[var(--hover-light-color)] transition duration-200 px-2 py-1.5 rounded-xl cursor-pointer"
-          >
-            Stats
-          </RouterLink></li>
+          <li>
+            <RouterLink
+              to="/stats"
+              class="hover:bg-[var(--hover-light-color)] transition duration-200 px-2 py-1.5 rounded-xl cursor-pointer"
+            >
+              Stats
+            </RouterLink>
+          </li>
 
-          <li><RouterLink
-            to="/profile"
-            class="hover:bg-[var(--hover-light-color)] transition duration-200 px-2 py-1.5 rounded-xl cursor-pointer"
-          >
-            Profil
-          </RouterLink></li>
+          <li>
+            <RouterLink
+              to="/profile"
+              class="hover:bg-[var(--hover-light-color)] transition duration-200 px-2 py-1.5 rounded-xl cursor-pointer"
+            >
+              Profil
+            </RouterLink>
+          </li>
         </ul>
       </div>
 

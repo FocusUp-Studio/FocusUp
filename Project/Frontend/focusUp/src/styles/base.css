@@ -5,35 +5,35 @@
   box-sizing: border-box;
 }
 
-html{
+html {
   scroll-behavior: smooth;
 }
 
 html.dark {
   color-scheme: dark;
 
-  --background-color: #0F0F0F;
+  --background-color: #0f0f0f;
   --surface-color: #212121;
   --hover-light-color: #272727;
   --border-color: #383838;
 
-  --text-color: #F1F1F1;
-  --text-color-light: #AAAAAA;
-  --text-color-white: #FFFFFF;
+  --text-color: #f1f1f1;
+  --text-color-light: #aaaaaa;
+  --text-color-white: #ffffff;
 
-  --primary-color: #14B8A6;
-  --primary-color-light: #12332F;
-  --text-on-primary: #0F0F0F;
-  --text-on-brand: #0F172A;
+  --primary-color: #14b8a6;
+  --primary-color-light: #12332f;
+  --text-on-primary: #0f0f0f;
+  --text-on-brand: #0f172a;
 
-  --secondary-color: #0EA5E9;
-  --secondary-color-light: #142D3C;
+  --secondary-color: #0ea5e9;
+  --secondary-color-light: #142d3c;
 
-  --accent-color: #84CC16;
-  --error-color: #F87171;
+  --accent-color: #84cc16;
+  --error-color: #f87171;
 
-  --warning-color: #FACC15;
-  --streak-color: #FB923C;
+  --warning-color: #facc15;
+  --streak-color: #fb923c;
 }
 
 body {
@@ -57,8 +57,8 @@ body {
   border-radius: 9999px;
 }
 
-.divider{
-  @apply w-full h-0.5 bg-[var(--border-color)]
+.divider {
+  @apply w-full h-0.5 bg-[var(--border-color)];
 }
 
 .gen-padding {
@@ -77,12 +77,11 @@ body {
   box-shadow: var(--shadow-lg);
   background: var(--surface-color);
   border: 2px solid transparent;
-  transition: all .2s ease-in-out;
+  transition: all 0.2s ease-in-out;
 }
 
 .base-element:hover {
   box-shadow: var(--shadow-xl);
-  /*border-color: oklch(98.5% 0.002 247.839);*/
 }
 
 section {
@@ -98,47 +97,46 @@ button {
   cursor: pointer;
 }
 
-.placeholder{
+.placeholder {
   @apply bg-gray-200 rounded-sm animate-pulse;
 }
 
+/*Animations*/
 
-  /*Animations*/
-
-.show-up-off-md{
-  @apply opacity-0 translate-y-[20px]
+.show-up-off-md {
+  @apply opacity-0 translate-y-[20px];
 }
 
-.show-up-off-xl{
-  @apply opacity-0 translate-y-[35px]
+.show-up-off-xl {
+  @apply opacity-0 translate-y-[35px];
 }
 
-.show-up-on{
-  @apply opacity-100 translate-y-0
+.show-up-on {
+  @apply opacity-100 translate-y-0;
 }
 
-.scale-animation-sm{
-  @apply hover:scale-101 transition duration-75 ease-in-out
+.scale-animation-sm {
+  @apply hover:scale-101 transition duration-75 ease-in-out;
 }
 
-.scale-animation-md{
-  @apply hover:scale-105 transition duration-75 ease-in-out
+.scale-animation-md {
+  @apply hover:scale-105 transition duration-75 ease-in-out;
 }
 
-.scale-animation-lg{
-  @apply hover:scale-110 transition ease-in-out
+.scale-animation-lg {
+  @apply hover:scale-110 transition ease-in-out;
 }
 
-.color-change-primary-animation{
-  @apply hover:text-[var(--primary-color)] transition duration-75 ease-in-out
+.color-change-primary-animation {
+  @apply hover:text-[var(--primary-color)] transition duration-75 ease-in-out;
 }
 
-.color-change-secondary-animation{
-  @apply hover:text-[var(--secondary-color)] transition duration-75 ease-in-out
+.color-change-secondary-animation {
+  @apply hover:text-[var(--secondary-color)] transition duration-75 ease-in-out;
 }
 
-.box-hover-animation{
-  @apply hover:shadow-xl transition duration-75 border-2 border-transparent
+.box-hover-animation {
+  @apply hover:shadow-xl transition duration-75 border-2 border-transparent;
 }
 
 .levitation-animation {
@@ -146,13 +144,13 @@ button {
 }
 
 @keyframes levitate {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0);
   }
   50% {
     transform: translateY(-5px);
   }
-
 }
 
 .lift-hover {
@@ -166,29 +164,30 @@ button {
   @apply shadow-xl;
 }
 
-.input-hover-default{
+.input-hover-default {
   @apply border border-transparent hover:border-[var(--primary-color)] transition duration-100 ease-in-out;
 }
 
-.input-hover{
+.input-hover {
   @apply border hover:border-[var(--primary-color)] transition duration-75 ease-in-out;
 }
 
-
 /*animation by name*/
 
-.popUp-enter-active, .popUp-leave-active {
-  transition: all .01s ease-in-out;
+.popUp-enter-active,
+.popUp-leave-active {
+  transition: all 0.01s ease-in-out;
 }
 
-.popUp-enter-from, .popUp-leave-to{
+.popUp-enter-from,
+.popUp-leave-to {
   opacity: 0;
 }
 
-.popUp-enter-to, .popUp-leave-from{
+.popUp-enter-to,
+.popUp-leave-from {
   opacity: 1;
 }
-
 
 /* Visible focus remains available to keyboard users regardless of theme. */
 :where(a, button, input, select, textarea):focus-visible {
@@ -197,5 +196,7 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
+  html {
+    scroll-behavior: auto;
+  }
 }

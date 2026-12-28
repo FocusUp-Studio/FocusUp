@@ -1,6 +1,14 @@
 <script lang="ts" setup>
 import { getUserError } from '@/utils/userError'
-import { EMAIL_MAX, NEW_PASSWORD_MIN, NEW_PASSWORD_MAX, USERNAME_MAX, passwordLengthMessage, validEmail, validNewPassword } from '@/utils/authValidation'
+import {
+  EMAIL_MAX,
+  NEW_PASSWORD_MIN,
+  NEW_PASSWORD_MAX,
+  USERNAME_MAX,
+  passwordLengthMessage,
+  validEmail,
+  validNewPassword,
+} from '@/utils/authValidation'
 import Logo from '@/components/ui/Logo.vue'
 import { onMounted, ref } from 'vue'
 import { useAuthStore } from '@/stores/authStore.ts'
@@ -249,6 +257,7 @@ onMounted(() => {
               <input
                 class="input-hover-default bg-[var(--background-color)] w-full rounded-lg px-4 py-2 border border-gray-200 outline-[var(--primary-color)]"
                 id="password"
+                name="password"
                 :type="showPassword() ? 'text' : 'password'"
                 placeholder="••••••••"
                 v-model="password"
@@ -266,7 +275,10 @@ onMounted(() => {
                 :aria-pressed="showPassword()"
                 class="hover:text-[var(--primary-color)] transition duration-200 absolute right-0 top-4.5 px-3 py-3 text-[var(--text-color-light)] cursor-pointer"
               >
-                <i :class="showPassword() ? 'fa-solid fa-xmark' : 'fa-solid fa-eye'" aria-hidden="true"></i>
+                <i
+                  :class="showPassword() ? 'fa-solid fa-xmark' : 'fa-solid fa-eye'"
+                  aria-hidden="true"
+                ></i>
               </button>
             </div>
 
@@ -284,6 +296,7 @@ onMounted(() => {
               <input
                 class="input-hover-default bg-[var(--background-color)] w-full rounded-lg px-4 py-2 border border-gray-200 outline-[var(--primary-color)]"
                 id="passwordConfirm"
+                name="passwordConfirm"
                 :type="showPasswordConfirm() ? 'text' : 'password'"
                 placeholder="••••••••"
                 v-model="passwordConfirm"
@@ -296,11 +309,18 @@ onMounted(() => {
               <button
                 type="button"
                 @click="isPasswordVisibleConfirm = !isPasswordVisibleConfirm"
-                :aria-label="showPasswordConfirm() ? 'Passwortbestätigung verbergen' : 'Passwortbestätigung anzeigen'"
+                :aria-label="
+                  showPasswordConfirm()
+                    ? 'Passwortbestätigung verbergen'
+                    : 'Passwortbestätigung anzeigen'
+                "
                 :aria-pressed="showPasswordConfirm()"
                 class="hover:text-[var(--primary-color)] transition duration-200 absolute right-0 top-4.5 px-3 py-3 text-[var(--text-color-light)] cursor-pointer"
               >
-                <i :class="showPasswordConfirm() ? 'fa-solid fa-xmark' : 'fa-solid fa-eye'" aria-hidden="true"></i>
+                <i
+                  :class="showPasswordConfirm() ? 'fa-solid fa-xmark' : 'fa-solid fa-eye'"
+                  aria-hidden="true"
+                ></i>
               </button>
             </div>
 
@@ -311,7 +331,9 @@ onMounted(() => {
               Registrieren
             </button>
 
-            <span v-if="error" role="alert" class="text-[var(--error-color)] text-sm mt-10">{{ error }}</span>
+            <span v-if="error" role="alert" class="text-[var(--error-color)] text-sm mt-10">{{
+              error
+            }}</span>
           </form>
 
           <div class="flex justify-center items-center gap-1 mb-4 mt-5">

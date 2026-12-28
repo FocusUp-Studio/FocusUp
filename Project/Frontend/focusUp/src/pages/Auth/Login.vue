@@ -205,6 +205,7 @@ onMounted(() => {
               <input
                 class="input-hover-default bg-[var(--background-color)] w-full rounded-lg px-4 py-2 border border-gray-200 outline-[var(--primary-color)]"
                 id="password"
+                name="password"
                 :type="showPassword() ? 'text' : 'password'"
                 placeholder="••••••••"
                 required
@@ -220,7 +221,10 @@ onMounted(() => {
                 :aria-pressed="showPassword()"
                 class="hover:text-[var(--primary-color)] transition duration-200 absolute right-0 top-4.5 px-3 py-3 text-[var(--text-color-light)] cursor-pointer"
               >
-                <i :class="showPassword() ? 'fa-solid fa-xmark' : 'fa-solid fa-eye'" aria-hidden="true"></i>
+                <i
+                  :class="showPassword() ? 'fa-solid fa-xmark' : 'fa-solid fa-eye'"
+                  aria-hidden="true"
+                ></i>
               </button>
             </div>
 
@@ -238,7 +242,9 @@ onMounted(() => {
               Anmelden
             </button>
 
-            <span v-if="error" role="alert" class="text-[var(--error-color)] text-sm mt-10">{{ error }}</span>
+            <span v-if="error" role="alert" class="text-[var(--error-color)] text-sm mt-10">{{
+              error
+            }}</span>
           </form>
 
           <div class="flex justify-center items-center gap-1 my-4">
@@ -247,7 +253,11 @@ onMounted(() => {
             <div class="h-0.5 w-[100%] bg-gray-200 rounded-2xl"></div>
           </div>
 
-          <RouterLink to="/register" class="block scale-animation-sm hover:bg-blue-50 transition duration-200 ease-in-out w-full text-[var(--secondary-color)] border-2 border-[var(--secondary-color)] cursor-pointer font-semibold text-center py-3 rounded-2xl">Konto erstellen</RouterLink>
+          <RouterLink
+            to="/register"
+            class="block scale-animation-sm hover:bg-blue-50 transition duration-200 ease-in-out w-full text-[var(--secondary-color)] border-2 border-[var(--secondary-color)] cursor-pointer font-semibold text-center py-3 rounded-2xl"
+            >Konto erstellen</RouterLink
+          >
         </div>
       </div>
     </div>

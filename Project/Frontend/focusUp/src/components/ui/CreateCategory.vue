@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import PopUpWindow from '@/components/ui/PopUpWindow.vue'
-import { ref } from 'vue'
-import type { CreateCategoryType} from '@/types/createCategoryType.ts'
+import { ref, useId } from 'vue'
+import type { CreateCategoryType } from '@/types/createCategoryType.ts'
 
 const props = defineProps<{
-  isShown: boolean,
+  isShown: boolean
 }>()
 
 const emit = defineEmits<{
@@ -17,6 +17,8 @@ function cancel() {
 }
 
 const chosenColor = ref<string>()
+const fieldId = useId()
+
 const name = ref<string>()
 
 const ownChosenColor = ref<string>()
@@ -58,27 +60,37 @@ const colors = [
 </script>
 
 <template>
-  <PopUpWindow title="Erstelle eine neue Kategorie" @cancel="cancel" :style="props.isShown ? '' : 'display: none' ">
-
+  <PopUpWindow
+    title="Erstelle eine neue Kategorie"
+    @cancel="cancel"
+    :style="props.isShown ? '' : 'display: none'"
+  >
     <!-- Inputs-->
     <form @submit.prevent="submit" class="w-full flex flex-col gap-4 sm:gap-5 mt-4 sm:mt-6">
       <div class="flex items-start justify-center flex-col gap-1.5">
-        <label class="text-sm font-semibold ml-0.5" for="title">Name *</label>
+        <label class="text-sm font-semibold ml-0.5" :for="`${fieldId}-name`">Name *</label>
         <input
           required
           v-model="name"
           class="input-hover w-full px-4 py-3 border border-[var(--border-color)] rounded-lg outline-[var(--primary-color)] text-sm sm:text-base"
-          id="title"
+          :id="`${fieldId}-name`"
           type="text"
           placeholder="zb. Hobby, Arbeit, Fitness, Lernen ..."
         />
       </div>
 
       <div class="flex items-start justify-center flex-col gap-1.5">
-        <label class="text-sm font-semibold ml-0.5" for="title">Farbe *</label>
+        <span :id="`${fieldId}-colors`" class="text-sm font-semibold ml-0.5">Farbe *</span>
 
-        <div class="grid grid-cols-4 xs:grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-1.5 w-full">
-          <div
+        <div
+          role="group"
+          :aria-labelledby="`${fieldId}-colors`"
+          class="grid grid-cols-4 xs:grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-1.5 w-full"
+        >
+          <button
+            type="button"
+            :aria-label="`Farbe ${color}`"
+            :aria-pressed="chosenColor === color"
             @click="chosenColor = color"
             :class="chosenColor === color ? 'category-active' : ''"
             v-for="color in colors"
@@ -92,17 +104,19 @@ const colors = [
             >
               <i class="fa-solid fa-check"></i>
             </div>
-          </div>
+          </button>
         </div>
       </div>
 
       <div class="flex items-start justify-center flex-col gap-1.5">
-        <label class="text-sm font-semibold ml-0.5" for="title">oder eigene Farbe</label>
+        <label class="text-sm font-semibold ml-0.5" :for="`${fieldId}-custom-color`"
+          >oder eigene Farbe</label
+        >
         <input
           v-model="ownChosenColor"
           @change="chosenColor = ownChosenColor"
           class="input-hover h-[44px] sm:h-[50px] cursor-pointer w-full px-4 py-3 border border-[var(--border-color)] rounded-lg outline-[var(--primary-color)]"
-          id="title"
+          :id="`${fieldId}-custom-color`"
           type="color"
           placeholder="zb. Hobby, Arbeit, Fitness, Lernen ..."
         />
@@ -111,7 +125,9 @@ const colors = [
       <div class="h-0.5 bg-[var(--hover-light-color)] w-full"></div>
 
       <!-- submit & cancel-->
-      <div class="w-full flex flex-col-reverse sm:flex-row justify-end items-stretch sm:items-center gap-2 sm:gap-3">
+      <div
+        class="w-full flex flex-col-reverse sm:flex-row justify-end items-stretch sm:items-center gap-2 sm:gap-3"
+      >
         <button
           type="button"
           @click="cancel"
