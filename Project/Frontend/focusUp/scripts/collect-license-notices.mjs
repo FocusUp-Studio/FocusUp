@@ -4,7 +4,7 @@
  * it is not proof that every package is present in a browser bundle, and it
  * does not replace a review of application assets and license obligations.
  */
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
+import { closeSync, constants, fstatSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -14,23 +14,52 @@ const inside = (child, parent) => {
   return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel)
 }
 
+// Do not check a pathname and then open it: a replacement between those
+// operations can redirect the read to an unrelated file. Open once without
+// following symlinks, validate the opened descriptor, then read that descriptor.
+// O_NONBLOCK also prevents a disguised FIFO from blocking the CI process.
+function readRegularFileWithin(path, parent) {
+  if (!inside(path, parent)) return null
+  // The release builder uses Linux. Fail closed on platforms without O_NOFOLLOW.
+  if (typeof constants.O_NOFOLLOW !== 'number') throw new Error('Secure notice collection requires O_NOFOLLOW')
+  let fd
+  try {
+    const canonicalParent = realpathSync(dirname(path))
+    if (!inside(canonicalParent, parent)) return null
+    fd = openSync(join(canonicalParent, basename(path)), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+    if (!fstatSync(fd).isFile()) return null
+    // On Linux, check where the actual open descriptor points. This also
+    // catches substitution of a parent directory after canonicalization.
+    if (process.platform === 'linux' && !inside(realpathSync(`/proc/self/fd/${fd}`), parent)) return null
+    return readFileSync(fd, 'utf8')
+  } catch (error) {
+    if (['ENOENT', 'ELOOP', 'ENOTDIR'].includes(error?.code)) return null
+    throw error
+  } finally {
+    if (fd !== undefined) closeSync(fd)
+  }
+}
+
 export function collectNotices(root, output) {
   const rootPath = realpathSync(root)
   const modulesRoot = realpathSync(join(rootPath, 'node_modules'))
-  const lock = JSON.parse(readFileSync(join(rootPath, 'package-lock.json'), 'utf8'))
-  if (lock.lockfileVersion < 2 || !lock.packages) throw new Error('A modern npm lockfile is required')
+  const lock = JSON.parse(readRegularFileWithin(join(rootPath, 'package-lock.json'), rootPath))
+  if (!lock || lock.lockfileVersion < 2 || !lock.packages) throw new Error('A modern npm lockfile is required')
   const sections = new Map()
   for (const [location, entry] of Object.entries(lock.packages).sort(([a], [b]) => a.localeCompare(b, 'en'))) {
     if (!location || entry.dev === true || !location.startsWith('node_modules/')) continue
     const folder = resolve(rootPath, location)
     if (!inside(folder, modulesRoot)) throw new Error('Unsafe package lock path')
-    if (!existsSync(folder)) {
-      if (entry.optional) continue // npm legitimately omits nonmatching platform packages.
-      throw new Error(`Runtime dependency is not installed: ${location}`)
+    let packagePath
+    try {
+      packagePath = realpathSync(folder)
+    } catch (error) {
+      if (error?.code === 'ENOENT' && entry.optional) continue
+      throw error
     }
-    const packagePath = realpathSync(folder)
     if (!inside(packagePath, modulesRoot)) throw new Error('Unsafe package directory symlink')
-    const manifest = JSON.parse(readFileSync(join(packagePath, 'package.json'), 'utf8'))
+    const manifest = JSON.parse(readRegularFileWithin(join(packagePath, 'package.json'), packagePath))
+    if (!manifest) throw new Error('Package manifest is missing or unsafe')
     const name = manifest.name
     const version = manifest.version
     if (typeof name !== 'string' || typeof version !== 'string') throw new Error('Invalid package metadata')
@@ -45,9 +74,9 @@ export function collectNotices(root, output) {
     const notices = []
     for (const file of [...files].sort()) {
       const path = resolve(packagePath, file)
-      if (!inside(path, packagePath) || !existsSync(path) || !lstatSync(path).isFile()) continue
-      if (!inside(realpathSync(path), packagePath)) continue
-      notices.push(`--- ${basename(file)} ---\n${readFileSync(path, 'utf8')}\n`)
+      const content = readRegularFileWithin(path, packagePath)
+      if (content === null) continue
+      notices.push(`--- ${basename(file)} ---\n${content}\n`)
     }
     const label = typeof license === 'string' ? license : JSON.stringify(license)
     sections.set(key, [

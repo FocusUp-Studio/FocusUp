@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -29,6 +29,39 @@ test('includes actual package notice files, skips absent optional/dev packages, 
     assert.doesNotMatch(first, /absent-optional|dev-only/)
     collectNotices(root, output)
     assert.equal(readFileSync(output, 'utf8'), first)
+  } finally {
+    rmSync(root, { force: true, recursive: true })
+  }
+})
+
+test('never copies a symlink, directory or out-of-package license reference into public notices', () => {
+  const root = mkdtempSync(join(tmpdir(), 'focusup-licenses-'))
+  try {
+    const pkg = join(root, 'node_modules', 'demo')
+    mkdirSync(join(pkg, 'NOTICE-directory'), { recursive: true })
+    const outside = join(root, 'outside')
+    mkdirSync(outside)
+    writeFileSync(join(outside, 'LICENSE'), 'SYNTHETIC PRIVATE SENTINEL')
+    symlinkSync(join(outside, 'LICENSE'), join(pkg, 'LICENSE.txt'))
+    symlinkSync(outside, join(pkg, 'elsewhere'), 'dir')
+    writeFileSync(join(pkg, 'NOTICE.txt'), 'Public attribution')
+    writeFileSync(join(pkg, 'package.json'), JSON.stringify({
+      name: 'demo', version: '1.0.0', license: 'SEE LICENSE IN elsewhere/LICENSE',
+    }))
+    writeFileSync(join(root, 'package-lock.json'), JSON.stringify({
+      lockfileVersion: 3, packages: { 'node_modules/demo': {} },
+    }))
+    const output = join(root, 'dist', 'THIRD-PARTY-NOTICES.txt')
+    assert.equal(collectNotices(root, output), 1)
+    const text = readFileSync(output, 'utf8')
+    assert.match(text, /Public attribution/)
+    assert.doesNotMatch(text, /SYNTHETIC PRIVATE SENTINEL|--- LICENSE.txt ---|--- NOTICE-directory ---/)
+
+    // A symlinked manifest is not trusted, even when it points to valid JSON.
+    rmSync(join(pkg, 'package.json'))
+    writeFileSync(join(outside, 'package.json'), JSON.stringify({ name: 'foreign', version: '1.0.0' }))
+    symlinkSync(join(outside, 'package.json'), join(pkg, 'package.json'))
+    assert.throws(() => collectNotices(root, output), /manifest is missing or unsafe/)
   } finally {
     rmSync(root, { force: true, recursive: true })
   }

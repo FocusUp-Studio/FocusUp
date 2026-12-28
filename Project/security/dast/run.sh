@@ -20,7 +20,7 @@ nginx_image='nginx:alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e72
 zap_image='ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c'
 
 scratch="$(mktemp -d)"
-name="focusup-dast-$(basename "$scratch" | tr -cd 'a-zA-Z0-9')"
+name="focusup-dast-$(basename "$scratch" | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C tr -cd 'a-z0-9')"
 api="$name-api"
 web="$name-web"
 scanner="$name-zap"

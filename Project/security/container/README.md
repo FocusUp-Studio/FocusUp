@@ -25,7 +25,13 @@ Die Image-ID wird vor und nach der Prüfung verglichen. Die zur Laufzeit
 verwendeten Basisimages sind auf stabile, unterstützte Release-Kanäle
 ausgerichtet, aber noch nicht auf unveränderliche Basis-Image-Digests gepinnt.
 Docker-Dependabot und erneute Scans helfen bei Patch-Updates; vollständige
-Build-Reproduzierbarkeit ist eine separate Aufgabe.
+Build-Reproduzierbarkeit ist eine separate Aufgabe. Das Frontend-Produktionsimage
+aktualisiert beim Build ausserdem die Alpine-Pakete über die eingetragenen
+Paketquellen (`apk upgrade --no-cache`). Der erste CI-Scan meldete neun HIGH-
+Einträge für drei BusyBox-CVEs (jeweils busybox, busybox-binsh und ssl_client);
+Trivy weist korrigierte Versionen bis 1.37.0-r35 aus. Der erneute Image-Scan
+muss die Wirksamkeit der Aktualisierung bestätigen; die Gate-Regel bleibt
+unverändert.
 
 ## Gate-Regeln
 
@@ -66,6 +72,10 @@ enthält zusätzlich `/THIRD-PARTY-NOTICES.txt` mit den vorhandenen Lizenz-
 und Copyright-Texten installierter, als Produktionsabhängigkeiten deklarierter
 npm-Pakete (inkl. Font Awesome und Figtree). Dies ist ein konservatives
 Inventar, keine genaue Rekonstruktion jedes tatsächlich gebündelten Moduls.
+Lizenzdateien werden innerhalb des jeweiligen Paketverzeichnisses über einmal
+geöffnete und geprüfte Dateideskriptoren gelesen; symlinkbasierte Umleitungen
+und nicht-reguläre Dateien werden nicht in den öffentlichen Bericht übernommen.
+Der Release-Build läuft in Linux; für lokale Tests wird O_NOFOLLOW benötigt.
 Einzelfallprüfung von Quellcode, Drittanbieter-Assets, Weitergabe- und
 Hinweispflichten bleibt nötig.
 

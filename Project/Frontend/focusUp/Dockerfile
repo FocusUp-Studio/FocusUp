@@ -21,6 +21,8 @@ RUN VITE_API_URL="$VITE_API_URL" npm run build && node scripts/collect-license-n
 
 # Preserve the current port 80 contract for Railway and Compose.
 FROM nginx:stable-alpine AS production
+# Refresh Alpine security patches even when the upstream Nginx tag lags.
+RUN apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80
