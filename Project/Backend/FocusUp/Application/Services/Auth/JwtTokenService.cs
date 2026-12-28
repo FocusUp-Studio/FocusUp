@@ -14,9 +14,9 @@ namespace FocusUp.Application.Services.Auth
 
         public JwtTokenService(IConfiguration config)
         {
-            _secret = config["Jwt:Secret"] ?? throw new Exception("Jwt:Secret is missing in appsettings.");
-            _issuer = config["Jwt:Issuer"] ?? throw new Exception("Jwt:Issuer is missing in appsettings.");
-            _audience = config["Jwt:Audience"] ?? throw new Exception("Jwt:Audience is missing in appsettings.");
+            _secret = config["Jwt:Secret"] ?? throw new InvalidOperationException("Jwt:Secret is missing in appsettings.");
+            _issuer = config["Jwt:Issuer"] ?? throw new InvalidOperationException("Jwt:Issuer is missing in appsettings.");
+            _audience = config["Jwt:Audience"] ?? throw new InvalidOperationException("Jwt:Audience is missing in appsettings.");
         }
 
         public string CreateToken(User user, string sessionId)

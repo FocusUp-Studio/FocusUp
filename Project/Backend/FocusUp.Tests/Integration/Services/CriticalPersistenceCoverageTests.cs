@@ -178,7 +178,6 @@ public class CriticalPersistenceCoverageTests
             tasks,
             new XPService(events, stats, new DefaultXpCalculationStrategy()),
             new StreakService(stats, new DefaultStreakRuleStrategy()),
-            new LevelService(new QuadraticLevelStrategy()),
             badges, stats, events, logs, db);
         int taskId = tasks.Insert(CreateTask(owner));
 

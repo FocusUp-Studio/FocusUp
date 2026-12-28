@@ -47,8 +47,8 @@ public class CriticalControllerClaimsTests
         var responses = new IActionResult[]
         {
             auth.Me(), auth.DeleteUser(),
-            task.GetAllTasks(), task.GetTaskById(1), task.CreateTask(create),
-            task.UpdateTask(1, update), task.DeleteTask(1), task.CompleteTask(1),
+            task.GetAllTasks(), task.GetTaskById(1), task.CreateTask(create), task.CreateTask(null!),
+            task.UpdateTask(1, update), task.UpdateTask(1, null!), task.DeleteTask(1), task.CompleteTask(1),
             category.GetCategories(), category.GetCategoryById(1), category.CreateCategory(categoryInput),
             category.UpdateCategory(1, categoryInput), category.DeleteCategory(1),
             badge.GetBadges(), badge.GetBadgeById(1), badge.GetLockedBadges(), badge.GetUnlockedBadges(),
@@ -57,6 +57,23 @@ public class CriticalControllerClaimsTests
         };
         Assert.All(responses, result => Assert.IsType<UnauthorizedResult>(result));
         Assert.Equal(0L, host.Db.ExecuteScalar("SELECT COUNT(*) FROM User"));
+        Assert.Equal(0L, host.Db.ExecuteScalar("SELECT COUNT(*) FROM Task"));
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    public void TaskActionsRejectNonPositiveIdentityBeforeRequestValidation(string subject)
+    {
+        using var host = new ApiHost();
+        using var client = host.Client();
+        using var scope = host.Services.CreateScope();
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("sub", subject) }, "test"));
+        var tasks = WithPrincipal<TasksController>(scope.ServiceProvider, principal);
+
+        Assert.IsType<UnauthorizedResult>(tasks.CreateTask(null!));
+        Assert.IsType<UnauthorizedResult>(tasks.UpdateTask(1, null!));
+        Assert.IsType<UnauthorizedResult>(tasks.GetAllTasks());
         Assert.Equal(0L, host.Db.ExecuteScalar("SELECT COUNT(*) FROM Task"));
     }
 

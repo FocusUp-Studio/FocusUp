@@ -52,8 +52,9 @@
     "critical_directories": [
       "Application/Services/Auth/",
       "Application/Strategies/",
-      "Infrastructure/Health/",
-      "Infrastructure/Backups/"
+      "Application/Startup/",
+      "Infrastructure/Backups/",
+      "Infrastructure/Health/"
     ],
     "critical_files": [
       "Application/Services/PasswordResetService.cs",
@@ -96,12 +97,13 @@
       "Application/Strategies/Interfaces/ILevelStrategy.cs": "396f4a2d41c15e6dee94af9258ce186d5b4c2f65dbe69e4f9a40bde9fcd3d8f7",
       "Application/Strategies/Interfaces/IStreakRuleStrategy.cs": "1eb1d6cebaebd987bce87a4f5897253a919e5eadbaa459d4bd6d56a39866d883",
       "Application/Strategies/Interfaces/IXpCalculationStrategy.cs": "990c6e7123fc3fa7d16ef27ceeafdf9963119ad7e1de58a4661348b1e8b6592d",
-      "Domain/Enums/BadgeRarity.cs": "288a0e84b7bb0a95ddc2ddaae7c7f233b75484260d440acea3ed558f9b4c28bb",
+      "Domain/Enums/BadgeRarity.cs": "33767186d8e8385b1a1128b8539869eb1ebeb049a5a6e15c8364d967bffd4bb0",
       "Domain/Enums/BadgeRuleType.cs": "fe611d921a0d9b636dd595d17a6fa29e4a0c8f27249c9f5a00fee568760192cf",
       "Domain/Enums/RewardReason.cs": "b542d39b96f8a01c4b85ab8510f65058caa471d9611d20e2472727f8acd89076",
       "Domain/Enums/StatsRange.cs": "d6e6ffa24a96513b20207c198e6996449f8cb751aa0309aba7955fa33dc710e4",
       "Domain/Enums/TaskDifficultyType.cs": "0152893464e428de3526c2e8f6b8902611561989b113d90fde2eaf0e59b9f9c5",
       "Domain/Enums/TaskStatus.cs": "a06d5030d456c7333a2569ed2828a2eeb62de614d9a9ff62d2b1a293a0901cbc",
+      "GlobalUsings.cs": "89c063d1d59094d6d9c5655284bf821c9b7d83b86458fa06bb2a62ae9131c47a",
       "Infrastructure/Repositories/IRepository.cs": "64cb3dee25d874ce42383332f0b322b170f3bd2896b9ff42a20a43e00406e6a1"
     }
   }

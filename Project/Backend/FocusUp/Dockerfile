@@ -5,7 +5,7 @@ WORKDIR /app
 COPY FocusUp.csproj Directory.Build.props ./
 RUN dotnet restore
 
-COPY Program.cs ./
+COPY Program.cs GlobalUsings.cs ./
 COPY Application/ ./Application/
 COPY Common/ ./Common/
 COPY Controllers/ ./Controllers/

@@ -80,8 +80,6 @@ public class TaskCompletionServiceTests : IDisposable
             new DefaultStreakRuleStrategy()
         );
 
-        LevelService levelService = null!;
-
         var badgeService = new BadgeService(
             _userStatsRepository,
             _badgeRepository,
@@ -98,7 +96,6 @@ public class TaskCompletionServiceTests : IDisposable
             _taskRepository,
             xpService,
             streakService,
-            levelService,
             badgeService,
             _userStatsRepository,
             _xpEventRepository,

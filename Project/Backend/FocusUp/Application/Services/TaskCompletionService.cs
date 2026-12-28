@@ -12,7 +12,6 @@ namespace FocusUp.Application.Services
         private readonly TaskRepository _taskRepository;
         private readonly XPService _xPService;
         private readonly StreakService _streakService;
-        private readonly LevelService _levelService;
         private readonly BadgeService _badgeService;
         private readonly UserStatsRepository _userStatsRepository;
         private readonly XPEventRepository _xPEventRepository;
@@ -20,12 +19,11 @@ namespace FocusUp.Application.Services
 
         private readonly DatabaseConnection _dbConnection;
 
-        public TaskCompletionService(TaskRepository taskRepository, XPService xPService, StreakService streakService, LevelService levelService, BadgeService badgeService, UserStatsRepository userStatsRepository, XPEventRepository xPEventRepository, TaskLogRepository taskLogRepository, DatabaseConnection databaseConnection)
+        public TaskCompletionService(TaskRepository taskRepository, XPService xPService, StreakService streakService, BadgeService badgeService, UserStatsRepository userStatsRepository, XPEventRepository xPEventRepository, TaskLogRepository taskLogRepository, DatabaseConnection databaseConnection)
         {
             _taskRepository = taskRepository;
             _xPService = xPService;
             _streakService = streakService;
-            _levelService = levelService;
             _badgeService = badgeService;
             _userStatsRepository = userStatsRepository;
             _xPEventRepository = xPEventRepository;

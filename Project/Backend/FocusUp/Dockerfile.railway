@@ -3,7 +3,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY Backend/FocusUp/FocusUp.csproj Backend/FocusUp/Directory.Build.props ./
 RUN dotnet restore FocusUp.csproj
-COPY Backend/FocusUp/Program.cs ./
+COPY Backend/FocusUp/Program.cs Backend/FocusUp/GlobalUsings.cs ./
 COPY Backend/FocusUp/Application/ ./Application/
 COPY Backend/FocusUp/Common/ ./Common/
 COPY Backend/FocusUp/Controllers/ ./Controllers/

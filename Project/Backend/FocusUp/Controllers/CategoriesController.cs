@@ -18,6 +18,7 @@ namespace FocusUp.Controllers
         public CategoriesController(CategoryService categoryService) => _categoryService = categoryService;
 
         [HttpGet("")]
+        [ProducesResponseType(typeof(IEnumerable<CategoryDto>), StatusCodes.Status200OK)]
         public IActionResult GetCategories()
         {
             if (!TryGetUserId(out int userId))
@@ -45,6 +46,7 @@ namespace FocusUp.Controllers
         }
 
         [HttpGet("{id}")]
+        [ProducesResponseType(typeof(CategoryDetailResponse), StatusCodes.Status200OK)]
         public IActionResult GetCategoryById(int id)
         {
             if (!TryGetUserId(out int userId))
@@ -60,7 +62,7 @@ namespace FocusUp.Controllers
                 if (category.UserId != userId)
                     return Forbid();
 
-                return Ok(new { category.Name, category.Color });
+                return Ok(new CategoryDetailResponse(category.Name, category.Color));
             }
             catch (Exception)
             {

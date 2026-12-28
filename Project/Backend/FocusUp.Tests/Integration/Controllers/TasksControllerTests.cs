@@ -257,7 +257,6 @@ public class TasksControllerTests
             taskRepo,
             xpService,
             streakService,
-            null!,
             badgeService,
             userStatsRepo,
             xpEventRepo,

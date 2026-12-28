@@ -25,6 +25,7 @@ namespace FocusUp.Controllers
         }
 
         [HttpGet]
+        [ProducesResponseType(typeof(DashboardResponse), StatusCodes.Status200OK)]
         public IActionResult GetDashboardData([FromQuery] int? taskLogLimit)
         {
             int limit = taskLogLimit ?? 20;
@@ -49,7 +50,7 @@ namespace FocusUp.Controllers
 
                 int xpCurrent = _levelService.GetXpCurrentLevel(userStats.TotalXp);
 
-                return Ok(new { userStats.TotalXp, userStats.TasksDone, userStats.TasksOpen, userStats.StreakCount, userStats.BestStreak, userStats.TotalTimeMin, lastCompletedTasks, level, xpNext, progressToNextLevel, xpCurrent });
+                return Ok(new DashboardResponse(userStats.TotalXp, userStats.TasksDone, userStats.TasksOpen, userStats.StreakCount, userStats.BestStreak, userStats.TotalTimeMin, lastCompletedTasks, level, xpNext, progressToNextLevel, xpCurrent));
             }
             catch (Exception)
             {

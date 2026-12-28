@@ -1,5 +1,7 @@
 using System;
 
+namespace FocusUp.Domain.Models;
+
 public class Category : BaseModel
 {
     public int UserId { get; }
