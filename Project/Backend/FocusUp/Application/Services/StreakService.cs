@@ -1,4 +1,4 @@
-﻿using FocusUp.Application.Strategies.Interfaces;
+using FocusUp.Application.Strategies.Interfaces;
 using FocusUp.Infrastructure.Repositories;
 using System;
 using FocusUp.Common.Exceptions;
@@ -23,7 +23,7 @@ namespace FocusUp.Application.Services
             if (_streakStrategy.ShouldResetStreak(userStats, completedAt))
                 userStats.ResetStreak();
 
-            else if(userStats.StreakLastDate.Value.Date != completedAt.Date)
+            else if (userStats.StreakLastDate?.Date != completedAt.Date)
                 userStats.IncrementStreak(completedAt);
 
             _userStatsRepository.UpdateStreak(userId, userStats.StreakCount, userStats.BestStreak, completedAt);
