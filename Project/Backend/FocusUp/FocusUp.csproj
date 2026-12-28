@@ -13,7 +13,7 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.2" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.5" />
     <!-- Override vulnerable transitive versions while keeping the current public APIs. -->
-    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
     <PackageReference Include="Microsoft.OpenApi" Version="2.7.6" />
     <PackageReference Include="Resend" Version="0.23.0" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.1.7" />
