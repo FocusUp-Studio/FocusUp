@@ -17,7 +17,7 @@ namespace FocusUp.Application.Services
         private readonly UserStatsRepository _userStatsRepository;
         private readonly XPEventRepository _xPEventRepository;
         private readonly TaskLogRepository _taskLogRepository;
-        
+
         private readonly DatabaseConnection _dbConnection;
 
         public TaskCompletionService(TaskRepository taskRepository, XPService xPService, StreakService streakService, LevelService levelService, BadgeService badgeService, UserStatsRepository userStatsRepository, XPEventRepository xPEventRepository, TaskLogRepository taskLogRepository, DatabaseConnection databaseConnection)
@@ -45,7 +45,7 @@ namespace FocusUp.Application.Services
             DateTime completedAt = DateTime.Now;
 
             UserStats? userStats = _userStatsRepository.GetByUserId(userId, connection, transaction) ?? throw new UserStatsNotFoundException(userId);
-            
+
             int streakCountBefore = userStats.StreakCount;
             DateTime? lastActiveBeforeCompletion = userStats.LastActiveAt;
 
@@ -107,17 +107,17 @@ namespace FocusUp.Application.Services
         {
             Task? task = _taskRepository.GetById(taskId);
 
-            if(task == null)
+            if (task == null)
                 return false;
 
-            if(task.UserId != userId) return false;
+            if (task.UserId != userId) return false;
 
-            if(task.IsCompleted()) return false;
+            if (task.IsCompleted()) return false;
 
-            if(!task.ValidateData()) return false;
+            if (!task.ValidateData()) return false;
 
             bool isAlreadyCompletedTaskLog = _taskLogRepository.GetAllByTaskId(taskId).Any(t => t.Action == RewardReason.TaskCompleted);
-            if(isAlreadyCompletedTaskLog) return false;
+            if (isAlreadyCompletedTaskLog) return false;
 
             bool isAlreadyCompletedXpEvent = _xPEventRepository.GetAllByTaskId(taskId).Any(t => t.Reason == RewardReason.TaskCompleted);
             if (isAlreadyCompletedXpEvent) return false;
@@ -128,7 +128,7 @@ namespace FocusUp.Application.Services
         public bool IsAlreadyCompleted(int taskId)
         {
             Task? task = _taskRepository.GetById(taskId);
-            if(task == null) return false;
+            if (task == null) return false;
             return task.IsCompleted();
         }
     }

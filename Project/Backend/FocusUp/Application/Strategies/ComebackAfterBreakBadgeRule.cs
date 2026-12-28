@@ -16,7 +16,7 @@ public class ComebackAfterBreakBadgeRule : IBadgeRule
 
     public bool IsUnlocked(BadgeContext context, Badge badge)
     {
-        if(context.Stats.LastActiveAt == null) return false;
+        if (context.Stats.LastActiveAt == null) return false;
 
         int gap = (_timeProvider.GetLocalNow().Date - context.Stats.LastActiveAt.Value.Date).Days;
         return gap >= badge.RuleValue;

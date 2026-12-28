@@ -40,7 +40,9 @@ async function getBadges() {
   )
 }
 
-watch(newBadges, async () => {
+watch(
+  newBadges,
+  async () => {
     await getBadges()
   },
   { immediate: true },
@@ -116,7 +118,9 @@ const nextLevelXP = computed(() => statsStore.dashboardData?.xpNext ?? 0)
 
   <div v-if="step === 4">
     <BadgeUpdate
-      v-if="badgesWithImg[badgeUpdateCount] !== null && badgesWithImg[badgeUpdateCount] !== undefined"
+      v-if="
+        badgesWithImg[badgeUpdateCount] !== null && badgesWithImg[badgeUpdateCount] !== undefined
+      "
       @submit="onClose"
       :key="badgesWithImg[badgeUpdateCount]!.id"
       :badge-name="badgesWithImg[badgeUpdateCount]!.name"

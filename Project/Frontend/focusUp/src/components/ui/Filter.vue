@@ -50,32 +50,25 @@ watch(filter, () => {
   isActive.value = ''
 })
 
-function onSubmit() : void {
+function onSubmit(): void {
   let filteredTasks: Task[] = props.tasks
   const now = new Date()
   const isDueToday = (task: Task) =>
     task.dueDate?.toDateString() === now.toDateString() && !task.completedAt
 
-  if(isActive.value !== ''){
-
-    if(isActive.value === 'today'){
+  if (isActive.value !== '') {
+    if (isActive.value === 'today') {
       filteredTasks = filteredTasks.filter(isDueToday)
-    }
-
-    else if(isActive.value === 'highXp'){
-      filteredTasks = filteredTasks.filter(t => {
+    } else if (isActive.value === 'highXp') {
+      filteredTasks = filteredTasks.filter((t) => {
         return t.xp >= 100
       })
-    }
-
-    else if(isActive.value === 'lowXp'){
-      filteredTasks = filteredTasks.filter(t => {
+    } else if (isActive.value === 'lowXp') {
+      filteredTasks = filteredTasks.filter((t) => {
         return t.xp <= 30
       })
-    }
-
-    else if(isActive.value === 'shortTasks'){
-      filteredTasks = filteredTasks.filter(t => {
+    } else if (isActive.value === 'shortTasks') {
+      filteredTasks = filteredTasks.filter((t) => {
         return t.durationMin <= 15
       })
     }
@@ -107,17 +100,17 @@ function onSubmit() : void {
   }
 
   if (selectedDueDate.value !== null) {
-    if(selectedDueDate.value === 'overdue')
+    if (selectedDueDate.value === 'overdue')
       filteredTasks = filteredTasks.filter((t) => {
-        if(t.dueDate === null || t.dueDate === undefined) return false
+        if (t.dueDate === null || t.dueDate === undefined) return false
         return t.dueDate <= now && t.completedAt === undefined
       })
 
-    if(selectedDueDate.value === 'today'){
+    if (selectedDueDate.value === 'today') {
       filteredTasks = filteredTasks.filter(isDueToday)
     }
 
-    if(selectedDueDate.value === 'week'){
+    if (selectedDueDate.value === 'week') {
       const weekStart = new Date(now)
       weekStart.setHours(0, 0, 0, 0)
       weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7))
@@ -143,7 +136,12 @@ function onSubmit() : void {
   emit('submit', filteredTasks)
 }
 
-function resetFilters(){
+function selectQuickFilter(value: string) {
+  isActive.value = value
+  resetFilters()
+}
+
+function resetFilters() {
   selectedStatus.value = null
   selectedDifficulty.value = null
   selectedCategory.value = null
@@ -161,10 +159,7 @@ function resetFilters(){
       <span class="subtitle">Schnellfilter</span>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
         <div
-          @click="
-            isActive = 'today';
-            resetFilters()
-          "
+          @click="selectQuickFilter('today')"
           :class="isActive === 'today' ? 'active-quick-filter' : ''"
           class="hover:bg-[var(--hover-light-color)] duration-75 transition flex items-center justify-center gap-2 border border-[var(--border-color)] rounded-full px-4 py-2 text-sm cursor-pointer"
         >
@@ -175,10 +170,7 @@ function resetFilters(){
         </div>
 
         <div
-          @click="
-            isActive = 'lowXp';
-            resetFilters()
-          "
+          @click="selectQuickFilter('lowXp')"
           :class="isActive === 'lowXp' ? 'active-quick-filter' : ''"
           class="hover:bg-[var(--hover-light-color)] duration-75 transition flex items-center justify-center gap-2 border border-[var(--border-color)] rounded-full px-4 py-2 text-sm cursor-pointer"
         >
@@ -189,10 +181,7 @@ function resetFilters(){
         </div>
 
         <div
-          @click="
-            isActive = 'highXp';
-            resetFilters()
-          "
+          @click="selectQuickFilter('highXp')"
           :class="isActive === 'highXp' ? 'active-quick-filter' : ''"
           class="hover:bg-[var(--hover-light-color)] duration-75 transition flex items-center justify-center gap-2 border border-[var(--border-color)] rounded-full px-4 py-2 text-sm cursor-pointer"
         >
@@ -203,10 +192,7 @@ function resetFilters(){
         </div>
 
         <div
-          @click="
-            isActive = 'shortTasks';
-            resetFilters()
-          "
+          @click="selectQuickFilter('shortTasks')"
           :class="isActive === 'shortTasks' ? 'active-quick-filter' : ''"
           class="hover:bg-[var(--hover-light-color)] duration-75 transition flex items-center justify-center gap-2 border border-[var(--border-color)] rounded-full px-4 py-2 text-sm cursor-pointer"
         >
@@ -222,8 +208,7 @@ function resetFilters(){
 
     <div class="mt-3">
       <button
-        @click="
-          isExtended = !isExtended"
+        @click="isExtended = !isExtended"
         class="flex items-center justify-between gap-2 w-full cursor-pointer hover:bg-[var(--hover-light-color)] duration-75 transition rounded-lg py-2"
       >
         <span class="subtitle">Erweiterter Filter</span>
@@ -381,8 +366,9 @@ function resetFilters(){
       <div class="w-full h-[1px] bg-[var(--border-color)] rounded-full my-5"></div>
 
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3">
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 items-center justify-center gap-2 w-full sm:w-auto">
+        <div
+          class="grid grid-cols-1 sm:grid-cols-2 items-center justify-center gap-2 w-full sm:w-auto"
+        >
           <button
             @click="resetFilters"
             class="hover:bg-[color-mix(in_srgb,var(--error-color)_12%,var(--surface-color))] hover:border-[var(--error-color)] hover:text-[var(--error-color)] transition duration-75 cursor-pointer px-3 py-2 text-[var(--text-color-light)] border border-[var(--border-color)] rounded-lg text-xs"

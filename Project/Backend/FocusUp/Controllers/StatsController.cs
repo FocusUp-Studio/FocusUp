@@ -59,7 +59,7 @@ namespace FocusUp.Controllers
                 var prodDto = _statsService.GetProductivity(userId, rangeInDays, from, to);
                 return Ok(prodDto);
             }
-            catch(ArgumentException ex)
+            catch (ArgumentException ex)
             {
                 return BadRequest(ex.Message);
             }

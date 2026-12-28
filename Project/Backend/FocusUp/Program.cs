@@ -11,6 +11,7 @@ using Microsoft.OpenApi;
 using static System.Threading.Tasks.Task;
 using System.Text;
 using FocusUp.Infrastructure.Data;
+using FocusUp.Infrastructure.Health;
 using FocusUp.Infrastructure.Backups;
 using Microsoft.AspNetCore.StaticFiles;
 using FocusUp.Infrastructure.Workers;
@@ -110,6 +111,9 @@ if (!string.IsNullOrWhiteSpace(sqliteConfig.DataSource)
 }
 
 new DatabaseMigrationRunner(databaseConnection).Run();
+var readiness = new DeploymentReadiness(connectionString,
+    Path.Combine(Directory.GetCurrentDirectory(), "database", "migrations"),
+    Path.Combine(AppContext.BaseDirectory, "release.json"));
 
 builder.Services.AddSingleton(databaseConnection);
 builder.Services.AddSingleton<PasswordHasher>();
@@ -355,6 +359,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapGet("/health", readiness.Check).AllowAnonymous();
 
 
 var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";

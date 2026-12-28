@@ -1,4 +1,4 @@
 export type ResetPasswordRequest = {
-  token: string,
-  newPassword: string,
+  token: string
+  newPassword: string
 }

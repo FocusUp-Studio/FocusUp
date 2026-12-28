@@ -31,14 +31,14 @@ namespace FocusUp.Controllers
             if (limit is < 1 or > 100)
                 return BadRequest("taskLogLimit must be between 1 and 100.");
 
-            if(!TryGetUserId(out int userId))
+            if (!TryGetUserId(out int userId))
                 return Unauthorized();
 
             try
             {
                 var userStats = _userStatsService.GetUserStats(userId);
 
-                if(userStats == null)
+                if (userStats == null)
                     return NotFound();
 
                 var lastCompletedTasks = _taskLogService.GetRecentLogs(userId, limit);

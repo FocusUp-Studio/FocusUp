@@ -23,7 +23,9 @@ describe('Asynchrone Daten und Teilausfälle', () => {
     await button(page, '1M').trigger('click')
     await button(page, '3M').trigger('click')
     await flushPromises()
-    expect(requests('GET', '/api/stats/productivity').map(r => r.url.searchParams.get('rangeInDays'))).toEqual(expect.arrayContaining(['30', '90']))
+    expect(
+      requests('GET', '/api/stats/productivity').map((r) => r.url.searchParams.get('rangeInDays')),
+    ).toEqual(expect.arrayContaining(['30', '90']))
     quarter.resolve(json([productivity({ xpGained: 90 })]))
     await flushPromises()
     expect(charts(page)[0]?.series[0].data).toEqual([90])
@@ -36,9 +38,10 @@ describe('Asynchrone Daten und Teilausfälle', () => {
     const server = scenario()
     mockHttp({
       ...server.routes,
-      'GET /api/stats/productivity': ({ url }) => url.searchParams.get('rangeInDays') === '91'
-        ? json({ message: 'Heatmap unavailable' }, 503)
-        : json([productivity({ xpGained: 35, completedTasks: 1 })]),
+      'GET /api/stats/productivity': ({ url }) =>
+        url.searchParams.get('rangeInDays') === '91'
+          ? json({ message: 'Heatmap unavailable' }, 503)
+          : json([productivity({ xpGained: 35, completedTasks: 1 })]),
     })
     const page = await openPage('/stats', true, true)
     expect(page.findComponent(Loading).exists()).toBe(false)

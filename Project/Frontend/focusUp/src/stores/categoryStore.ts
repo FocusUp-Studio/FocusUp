@@ -22,7 +22,7 @@ export const useCategoryStore = defineStore('category', () => {
     error.value = null
     try {
       categoriesData.value = await getAllCategoriesApi()
-    }catch(e) {
+    } catch (e) {
       error.value = getUserError(e)
     } finally {
       loading.value = false
@@ -34,7 +34,7 @@ export const useCategoryStore = defineStore('category', () => {
     error.value = null
     try {
       return await getCategoryByIdApi(id)
-    }catch(e) {
+    } catch (e) {
       error.value = getUserError(e)
     } finally {
       loading.value = false
@@ -46,7 +46,7 @@ export const useCategoryStore = defineStore('category', () => {
     error.value = null
     try {
       return await createCategoryApi(category)
-    }catch(e) {
+    } catch (e) {
       error.value = getUserError(e)
     } finally {
       loading.value = false
@@ -58,7 +58,7 @@ export const useCategoryStore = defineStore('category', () => {
     error.value = null
     try {
       await updateCategoryApi(category)
-    }catch(e) {
+    } catch (e) {
       error.value = getUserError(e)
     } finally {
       loading.value = false
@@ -68,13 +68,22 @@ export const useCategoryStore = defineStore('category', () => {
   async function deleteCategory(id: number) {
     error.value = null
     try {
-      categoriesData.value = categoriesData.value?.filter(t => t.id !== id) ?? []
+      categoriesData.value = categoriesData.value?.filter((t) => t.id !== id) ?? []
 
       await deleteCategoryApi(id)
-    }catch(e) {
+    } catch (e) {
       error.value = getUserError(e)
     }
   }
 
-  return {loading, error, categoriesData, getAllCategories, getCategoryById: getCategoryById, createCategory, updateCategory, deleteCategory}
+  return {
+    loading,
+    error,
+    categoriesData,
+    getAllCategories,
+    getCategoryById: getCategoryById,
+    createCategory,
+    updateCategory,
+    deleteCategory,
+  }
 })
