@@ -91,6 +91,25 @@ class ScannerEvidenceTests(unittest.TestCase):
             stage.write_text('abcFakeSecret')
             self.assertEqual(sonar.scanner_diagnostics(stage, log, 1, metadata)['stage'], 'unrecognized')
 
+    def test_trx_sanitizes_test_parameters_failure_messages_stack_and_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            trx = directory / 'sonar-backend-tests.trx'
+            trx.write_text("""<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+              <TestDefinitions><UnitTest id="test-1" name="Checks(secret=private-token-123)">
+                <TestMethod className="FocusUp.Tests.BackupTests, FocusUp.Tests" name="Checks" />
+              </UnitTest></TestDefinitions><Results>
+                <UnitTestResult testId="test-1" testName="Checks(secret=private-token-123)" outcome="Failed">
+                  <Output><ErrorInfo><Message>Assert.Throws() Failure: private-token-123</Message>
+                  <StackTrace>System.InvalidOperationException: private-token-123</StackTrace></ErrorInfo>
+                  <StdOut>private-token-123</StdOut></Output></UnitTestResult>
+              </Results></TestRun>""")
+            result = sonar.summarize_trx(directory)
+            self.assertEqual(result['outcomes'], {'Failed': 1})
+            self.assertEqual(result['failures'], [{'method': 'FocusUp.Tests.BackupTests.Checks',
+                                                  'outcome': 'Failed', 'categories': ['assert-throws', 'invalid-operation']}])
+            self.assertNotIn('private-token-123', json.dumps(result))
+
     def test_explicit_metadata_bound_to_local_project_host_and_task(self):
         with tempfile.TemporaryDirectory() as temporary:
             file = Path(temporary) / 'report-task.txt'

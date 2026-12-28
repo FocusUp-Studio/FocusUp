@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 from pathlib import Path, PurePosixPath
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -278,6 +279,65 @@ def scanner_diagnostics(stage_file: Path, log_file: Path, scanner_exit: int,
             'markers': markers, 'compilerErrorCodes': compiler_codes}
 
 
+TRX_OUTCOMES = frozenset({'Passed', 'Failed', 'Error', 'Timeout', 'Aborted', 'NotExecuted',
+                          'Inconclusive', 'NotRunnable', 'Disconnected'})
+TRX_FAILURES = frozenset({'Failed', 'Error', 'Timeout', 'Aborted', 'Inconclusive', 'NotRunnable', 'Disconnected'})
+TRX_MARKERS = {
+    'assert-equal': r'Assert\.Equal\(\) Failure|Assert\.Equal failed',
+    'assert-throws': r'Assert\.Throws\(\) Failure|Assert\.ThrowsAny',
+    'assert-true-false': r'Assert\.(?:True|False)\(\) Failure',
+    'assert-contains': r'Assert\.(?:Contains|DoesNotContain)\(\) Failure',
+    'assert-empty-single': r'Assert\.(?:Empty|Single)\(\) Failure',
+    'assert-null': r'Assert\.(?:Null|NotNull)\(\) Failure',
+    'test-timeout': r'TaskCanceledException|TimeoutException|OperationCanceledException',
+    'io-error': r'System\.IO\.(?:IOException|FileNotFoundException|DirectoryNotFoundException)',
+    'unauthorized-access': r'System\.UnauthorizedAccessException',
+    'invalid-operation': r'System\.InvalidOperationException',
+    'sqlite-error': r'Microsoft\.Data\.Sqlite\.SqliteException|SQLite Error',
+    'backup-unsafe-path': r'Backup directories must not traverse symbolic links|Backup directory must be accessible only to the service account',
+    'backup-insufficient-space': r'Insufficient free space for a safe backup',
+    'test-database-scope': r'Expected an isolated FocusUp test database',
+    'database-locked': r'database is locked|database is busy',
+    'host-content-root': r'Solution root could not be located|content root path|Could not load file or assembly',
+}
+
+
+def summarize_trx(private_root: Path) -> dict:
+    # TRX is only read inside the temporary directory. Report validated method
+    # identities, outcome counts and fixed diagnostic categories, never test names
+    # with parameter values, raw failure messages, stack traces, or output.
+    files = list(private_root.rglob('sonar-backend-tests.trx'))
+    if len(files) != 1:
+        return {'available': False, 'reason': 'missing' if not files else 'ambiguous'}
+    if files[0].stat().st_size > 32 * 1024 * 1024:
+        return {'available': False, 'reason': 'oversized'}
+    root = ET.parse(files[0]).getroot()
+    methods = {}
+    for unit in root.findall('.//{*}UnitTest'):
+        method = unit.find('{*}TestMethod')
+        if method is None:
+            continue
+        class_name = method.get('className', '').split(',')[0]
+        method_name = method.get('name', '')
+        if (re.fullmatch(r'FocusUp\.Tests\.[A-Za-z0-9_.+`]+', class_name)
+                and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', method_name)):
+            methods[unit.get('id')] = class_name + '.' + method_name
+    outcomes = {}
+    failures = []
+    for result in root.findall('.//{*}UnitTestResult'):
+        raw_outcome = result.get('outcome', '')
+        outcome = raw_outcome if raw_outcome in TRX_OUTCOMES else 'Other'
+        outcomes[outcome] = outcomes.get(outcome, 0) + 1
+        if outcome not in TRX_FAILURES:
+            continue
+        message = result.findtext('{*}Output/{*}ErrorInfo/{*}Message', '')
+        stack = result.findtext('{*}Output/{*}ErrorInfo/{*}StackTrace', '')
+        categories = [label for label, pattern in TRX_MARKERS.items() if re.search(pattern, message + '\n' + stack, re.IGNORECASE)]
+        failures.append({'method': methods.get(result.get('testId'), '(method not available)'),
+                         'outcome': outcome, 'categories': categories})
+    return {'available': True, 'outcomes': outcomes, 'failures': failures}
+
+
 def read_task_metadata(metadata_file: Path) -> tuple[str, str]:
     # The official scanner property writes to our dedicated private path. Older
     # scanner variants may disregard it, so accept exactly one known default file.
@@ -421,7 +481,7 @@ def main():
             # Raw scanner output and all coverage reports are private to this runner and deleted.
             stage_file = Path(private) / 'stage.txt'
             metadata_file = Path(private) / 'report-task.txt'
-            env = {**common, 'SONAR_TOKEN': analysis_token, 'TMPDIR': private,
+            env = {**common, 'SONAR_TOKEN': analysis_token, 'SONAR_PRIVATE_WORK_DIR': private,
                    'SONAR_USER_HOME': str(Path(private) / 'cache'),
                    'SONAR_STAGE_FILE': str(stage_file), 'SONAR_TASK_METADATA': str(metadata_file),
                    'SONAR_USE_HOST_JDK': '1'}
@@ -432,8 +492,17 @@ def main():
             # A nonzero scanner code can indicate a properly failed quality gate. Export first.
             diagnostics = scanner_diagnostics(stage_file, log, scanner.returncode, metadata_file)
             save(directory, 'scanner-diagnostics.json', diagnostics)
+            try:
+                backend_tests = summarize_trx(Path(private))
+            except (ET.ParseError, OSError, ValueError):
+                backend_tests = {'available': False, 'reason': 'invalid'}
+            save(directory, 'backend-test-diagnostics.json', backend_tests)
             print(f'Local scanner stage={diagnostics["stage"]}, exit={scanner.returncode}, '
                   f'task-metadata={diagnostics["explicitTaskMetadataPresent"]}')
+            if backend_tests.get('available'):
+                print(f'Backend test outcomes: {backend_tests["outcomes"]}')
+                for failure in backend_tests['failures']:
+                    print(f'Failed backend test: {failure["method"]}; categories={failure["categories"]}')
             stage = 'compute-engine-and-report-export'
             passed = export_reports(directory, admin_token, scanner.returncode, revision, metadata_file)
         return 0 if passed else 1

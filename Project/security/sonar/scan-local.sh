@@ -18,7 +18,9 @@ PY
 export NO_PROXY="localhost,127.0.0.1,::1,${NO_PROXY:-}"
 export no_proxy="$NO_PROXY"
 command -v dotnet-sonarscanner >/dev/null || { echo 'Install the official SonarScanner for .NET first.' >&2; exit 1; }
-ARTIFACTS=$(mktemp -d "${TMPDIR:-/tmp}/focusup-sonar-XXXXXX")
+# Keep scanner and coverage artifacts private without overriding the application's
+# standard OS temporary directory (the same environment as the normal test job).
+ARTIFACTS=$(mktemp -d "${SONAR_PRIVATE_WORK_DIR:-${TMPDIR:-/tmp}}/focusup-sonar-XXXXXX")
 echo "Coverage artifacts: $ARTIFACTS"
 # Only the fixed stage label is written; logs and task metadata stay runner-private.
 mark_stage() {
@@ -71,7 +73,7 @@ dotnet-sonarscanner begin "${cache_args[@]}" "${metadata_args[@]}" "${jre_args[@
   /k:"$SONAR_PROJECT_KEY" /v:"$VERSION" \
   /d:sonar.host.url="$SONAR_HOST_URL" /d:sonar.token="$SONAR_TOKEN" \
   /d:sonar.projectBaseDir="$ROOT" /d:sonar.scm.revision="$REVISION" /d:sonar.scanner.scanAll=true \
-  /d:sonar.cs.opencover.reportsPaths="$ARTIFACTS/backend/**/coverage.opencover.xml" \
+  /d:sonar.cs.opencover.reportsPaths="$ARTIFACTS/backend/*/coverage.opencover.xml" \
   /d:sonar.javascript.lcov.reportPaths="$ARTIFACTS/lcov.info" \
   /d:sonar.nodejs.executable="$(command -v node)" \
   /d:sonar.exclusions='**/node_modules/**,**/dist/**,**/coverage/**,**/bin/**,**/obj/**,**/test-results/**,**/playwright-report/**' \
@@ -85,9 +87,10 @@ fi
 mark_stage backend-coverage
 dotnet test Project/Backend/FocusUp.Tests/FocusUp.Tests.csproj --configuration Release "${settings[@]}" \
   --collect:'XPlat Code Coverage' --results-directory "$ARTIFACTS/backend" \
+  --logger 'trx;LogFileName=sonar-backend-tests.trx' \
   -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
 mark_stage opencover-validation
-find "$ARTIFACTS/backend" -name coverage.opencover.xml -print -quit | grep -q .
+find "$ARTIFACTS/backend" -mindepth 2 -maxdepth 2 -name coverage.opencover.xml -print -quit | grep -q .
 mark_stage scanner-end
 dotnet-sonarscanner end /d:sonar.token="$SONAR_TOKEN"
 mark_stage completed
