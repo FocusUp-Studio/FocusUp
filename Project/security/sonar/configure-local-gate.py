@@ -4,7 +4,7 @@ import json
 import os
 import sys
 from urllib.parse import urlencode, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
 from urllib.error import HTTPError
 
 host = os.environ.get('SONAR_HOST_URL', 'http://127.0.0.1:9000').rstrip('/')
@@ -15,6 +15,13 @@ admin_token = os.environ.get('SONAR_ADMIN_TOKEN')
 project = os.environ.get('SONAR_PROJECT_KEY')
 if not admin_token or not project:
     sys.exit('Set SONAR_ADMIN_TOKEN and SONAR_PROJECT_KEY in the current shell; do not commit credentials.')
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+# Never send a loopback admin credential through a proxy or HTTP redirect.
+opener = build_opener(ProxyHandler({}), NoRedirect())
 name = 'FocusUp Local Quality'
 conditions = {
     'software_quality_security_rating': ('GT', '1'),
@@ -33,7 +40,7 @@ def call(path, method='GET', **parameters):
                       data=query.encode() if method == 'POST' else None,
                       method=method, headers={'Authorization': 'Bearer ' + admin_token})
     try:
-        with urlopen(request, timeout=30) as reply:
+        with opener.open(request, timeout=30) as reply:
             body = reply.read()
             return json.loads(body) if body else None
     except HTTPError as error:
