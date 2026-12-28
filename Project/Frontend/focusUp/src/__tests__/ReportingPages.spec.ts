@@ -268,4 +268,3 @@ describe('Verlauf erledigter Tasks', () => {
     },
   )
 })
-

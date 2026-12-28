@@ -53,7 +53,8 @@ namespace FocusUp.Controllers
             catch (Microsoft.Data.Sqlite.SqliteException ex) when (ex.SqliteExtendedErrorCode == 2067)
             {
                 return Conflict(new { message = "Registration could not be completed. Please verify your details." });
-            } catch (Exception)
+            }
+            catch (Exception)
             {
                 return StatusCode(500, "An unexpected error has occurred.");
             }
@@ -77,7 +78,8 @@ namespace FocusUp.Controllers
             catch (UnauthorizedAccessException)
             {
                 return Forbid();
-            } catch (Exception)
+            }
+            catch (Exception)
             {
                 return StatusCode(500, "An unexpected error has occurred.");
             }

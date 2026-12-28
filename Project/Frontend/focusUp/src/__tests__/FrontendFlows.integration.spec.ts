@@ -12,7 +12,14 @@ import { useStatsStore } from '@/stores/statsStore'
 import { useCategoryStore } from '@/stores/categoryStore'
 import router from '@/router'
 import { button, category, json, mockHttp, openPage, submit, task } from './testSupport'
-import { deferred, finishRewards, navigate, scenario, selectTasks, titles } from './integrationSupport'
+import {
+  deferred,
+  finishRewards,
+  navigate,
+  scenario,
+  selectTasks,
+  titles,
+} from './integrationSupport'
 
 async function createForm(page: Awaited<ReturnType<typeof openPage>>) {
   await button(page, 'Neue Task').trigger('click')
@@ -26,18 +33,31 @@ async function createForm(page: Awaited<ReturnType<typeof openPage>>) {
 describe('Seitenübergreifende Frontend-Integration', () => {
   it('aktualisiert nach Abschluss Tasks, Dashboard, Statistik und Profil mit denselben Serverdaten', async () => {
     const server = scenario()
-    const requests = mockHttp({ ...server.routes, 'POST /api/tasks/1/complete': () => server.complete(1) })
+    const requests = mockHttp({
+      ...server.routes,
+      'POST /api/tasks/1/complete': () => server.complete(1),
+    })
     const page = await openPage('/tasks', true, true)
-    await page.findAllComponents({ name: 'TasksComponent' })[0]!.get('input[type="checkbox"]').trigger('click')
+    await page
+      .findAllComponents({ name: 'TasksComponent' })[0]!
+      .get('input[type="checkbox"]')
+      .trigger('click')
     await button(page, 'Tasks abschliessen').trigger('click')
     await flushPromises()
     await finishRewards(page)
     expect(titles(page)).toEqual(['Bericht schreiben'])
     await navigate('/dashboard')
-    const xp = page.findAllComponents(StatsOverviewCard).find(card => card.props('statsName') === 'Gesamt XP')
+    const xp = page
+      .findAllComponents(StatsOverviewCard)
+      .find((card) => card.props('statsName') === 'Gesamt XP')
     expect(xp?.props('statsValue')).toBe(35)
     await navigate('/stats')
-    expect(page.findAllComponents(StatsCard).find(card => card.props('title') === 'Erledigte Task')?.props('cardValue')).toBe(1)
+    expect(
+      page
+        .findAllComponents(StatsCard)
+        .find((card) => card.props('title') === 'Erledigte Task')
+        ?.props('cardValue'),
+    ).toBe(1)
     await navigate('/profile')
     expect(page.getComponent(Badges).props('checked')).toBe(true)
     expect(page.text()).toContain('4-Tage-Streak')
@@ -50,7 +70,8 @@ describe('Seitenübergreifende Frontend-Integration', () => {
     const requests = mockHttp({
       ...server.routes,
       'POST /api/tasks/1/complete': () => server.complete(1),
-      'POST /api/tasks/2/complete': () => rejectSecond ? json({ message: 'Unavailable' }, 503) : server.complete(2),
+      'POST /api/tasks/2/complete': () =>
+        rejectSecond ? json({ message: 'Unavailable' }, 503) : server.complete(2),
     })
     const page = await openPage('/tasks', true, true)
     await selectTasks(page)
@@ -90,9 +111,15 @@ describe('Seitenübergreifende Frontend-Integration', () => {
   it('sendet bei Doppelklick auf Abschliessen nur eine Anfrage pro Task', async () => {
     const server = scenario()
     const pending = deferred<Response>()
-    const requests = mockHttp({ ...server.routes, 'POST /api/tasks/1/complete': () => pending.promise })
+    const requests = mockHttp({
+      ...server.routes,
+      'POST /api/tasks/1/complete': () => pending.promise,
+    })
     const page = await openPage('/tasks', true, true)
-    await page.findAllComponents({ name: 'TasksComponent' })[0]!.get('input[type="checkbox"]').trigger('click')
+    await page
+      .findAllComponents({ name: 'TasksComponent' })[0]!
+      .get('input[type="checkbox"]')
+      .trigger('click')
     await button(page, 'Tasks abschliessen').trigger('click')
     await button(page, 'Tasks abschliessen').trigger('click')
     try {
@@ -104,33 +131,41 @@ describe('Seitenübergreifende Frontend-Integration', () => {
     }
   }, 15000)
 
-  it.each([true, false])('erhält Bearbeitungseingaben bei Sitzungsablauf und behandelt Refresh-Erfolg=%s', async (refreshSucceeds) => {
-    const server = scenario()
-    const refresh = deferred<Response>()
-    const requests = mockHttp({
-      ...server.routes,
-      'POST /api/tasks': ({ headers }) => headers.get('Authorization') === 'Bearer refreshed'
-        ? json(3, 201) : json({}, 401),
-      'POST /api/Auth/refresh': () => refresh.promise,
-    })
-    const page = await openPage('/tasks', true, true)
-    const form = await createForm(page)
-    await form.get('form').trigger('submit')
-    await flushPromises()
-    expect(form.get<HTMLInputElement>('input[type="text"]').element.value).toBe('Integration task')
-    refresh.resolve(refreshSucceeds ? json({ newAccessToken: 'refreshed' }) : json({}, 401))
-    await flushPromises()
-    expect(requests('POST', '/api/Auth/refresh')).toHaveLength(1)
-    expect(requests('POST', '/api/tasks')).toHaveLength(refreshSucceeds ? 2 : 1)
-    expect(router.currentRoute.value.path).toBe(refreshSucceeds ? '/tasks' : '/login')
-    expect(useAuthStore().isAuth).toBe(refreshSucceeds)
-    expect(localStorage.getItem('token')).toBeNull()
-    expect(useAuthStore().token).toBe(refreshSucceeds ? 'refreshed' : null)
-    expect(localStorage.getItem(SESSION_HINT)).toBe(refreshSucceeds ? '1' : null)
-    expect(requests('POST', '/api/tasks')[requests('POST', '/api/tasks').length - 1]?.headers.get('Authorization'))
-      .toBe(refreshSucceeds ? 'Bearer refreshed' : 'Bearer test-token')
-
-  }, 15000)
+  it.each([true, false])(
+    'erhält Bearbeitungseingaben bei Sitzungsablauf und behandelt Refresh-Erfolg=%s',
+    async (refreshSucceeds) => {
+      const server = scenario()
+      const refresh = deferred<Response>()
+      const requests = mockHttp({
+        ...server.routes,
+        'POST /api/tasks': ({ headers }) =>
+          headers.get('Authorization') === 'Bearer refreshed' ? json(3, 201) : json({}, 401),
+        'POST /api/Auth/refresh': () => refresh.promise,
+      })
+      const page = await openPage('/tasks', true, true)
+      const form = await createForm(page)
+      await form.get('form').trigger('submit')
+      await flushPromises()
+      expect(form.get<HTMLInputElement>('input[type="text"]').element.value).toBe(
+        'Integration task',
+      )
+      refresh.resolve(refreshSucceeds ? json({ newAccessToken: 'refreshed' }) : json({}, 401))
+      await flushPromises()
+      expect(requests('POST', '/api/Auth/refresh')).toHaveLength(1)
+      expect(requests('POST', '/api/tasks')).toHaveLength(refreshSucceeds ? 2 : 1)
+      expect(router.currentRoute.value.path).toBe(refreshSucceeds ? '/tasks' : '/login')
+      expect(useAuthStore().isAuth).toBe(refreshSucceeds)
+      expect(localStorage.getItem('token')).toBeNull()
+      expect(useAuthStore().token).toBe(refreshSucceeds ? 'refreshed' : null)
+      expect(localStorage.getItem(SESSION_HINT)).toBe(refreshSucceeds ? '1' : null)
+      expect(
+        requests('POST', '/api/tasks')[requests('POST', '/api/tasks').length - 1]?.headers.get(
+          'Authorization',
+        ),
+      ).toBe(refreshSucceeds ? 'Bearer refreshed' : 'Bearer test-token')
+    },
+    15000,
+  )
 
   it('trennt nach Logout und Login mit anderem Benutzer Tasks, Kategorien, Statistik und Auswahl', async () => {
     const server = scenario()
@@ -155,7 +190,11 @@ describe('Seitenübergreifende Frontend-Integration', () => {
     expect(page.text()).not.toContain('Schule')
     expect(page.text()).not.toContain('Mathe üben')
     expect(page.get('select[name="categories"]').text()).toContain('Second category')
-    expect(page.findAll('input[type="checkbox"]').every(input => !(input.element as HTMLInputElement).checked)).toBe(true)
+    expect(
+      page
+        .findAll('input[type="checkbox"]')
+        .every((input) => !(input.element as HTMLInputElement).checked),
+    ).toBe(true)
     expect(localStorage.getItem('checkedTasks_8')).toBeNull()
   }, 15000)
 
@@ -164,9 +203,14 @@ describe('Seitenübergreifende Frontend-Integration', () => {
     const added = { ...category, id: 9, name: 'Integration category', color: '#123456' }
     const requests = mockHttp({
       ...server.routes,
-      'POST /api/categories': () => { server.state.categories.push(added); return json(9, 201) },
+      'POST /api/categories': () => {
+        server.state.categories.push(added)
+        return json(9, 201)
+      },
       'POST /api/tasks': ({ body }) => {
-        server.state.tasks.push(task({ ...(body as object), id: 3, title: 'Integration task', categoryId: 9 }))
+        server.state.tasks.push(
+          task({ ...(body as object), id: 3, title: 'Integration task', categoryId: 9 }),
+        )
         return json(3, 201)
       },
     })
@@ -242,8 +286,7 @@ describe('Seitenübergreifende Frontend-Integration', () => {
     await previousRequest
     await navigate('/tasks')
     expect(titles(page)).toEqual(['New user task'])
-    expect(useTaskStore().allTasksData?.map(item => item.id)).toEqual([8])
+    expect(useTaskStore().allTasksData?.map((item) => item.id)).toEqual([8])
     expect(useAuthStore().user?.id).toBe(8)
   }, 15000)
-
 })

@@ -1,4 +1,4 @@
 export type CreateCategoryType = {
-  name: string,
-  color: string,
+  name: string
+  color: string
 }

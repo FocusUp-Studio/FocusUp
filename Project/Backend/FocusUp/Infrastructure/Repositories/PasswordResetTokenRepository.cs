@@ -76,7 +76,7 @@ namespace FocusUp.Infrastructure.Repositories
             claim.Parameters.AddWithValue("@now", now);
             claim.Parameters.AddWithValue("@token_hash", tokenHash);
 
-            if(claim.ExecuteNonQuery() != 1)
+            if (claim.ExecuteNonQuery() != 1)
             {
                 transaction.Rollback();
                 return false;

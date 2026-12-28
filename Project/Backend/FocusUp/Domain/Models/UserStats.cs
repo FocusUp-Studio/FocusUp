@@ -8,7 +8,7 @@ public class UserStats : BaseModel
     public int TasksOpen { get; private set; }
     public int TotalTimeMin { get; private set; }
     public int StreakCount { get; private set; }
-    public int BestStreak {  get; private set; }
+    public int BestStreak { get; private set; }
     public DateTime? StreakLastDate;
     public DateTime? LastActiveAt;
 
@@ -62,7 +62,7 @@ public class UserStats : BaseModel
 
     public void DecrementTasksOpen()
     {
-        if(TasksOpen > 0)
+        if (TasksOpen > 0)
             TasksOpen--;
     }
 
@@ -82,13 +82,13 @@ public class UserStats : BaseModel
 
     private void RemoveXp(int amount)
     {
-        if(TotalXp > amount)
+        if (TotalXp > amount)
             TotalXp -= amount;
     }
 
     private void DecrementTasksDone()
     {
-        if(TasksDone > 0)
+        if (TasksDone > 0)
             TasksDone--;
     }
 
@@ -97,7 +97,7 @@ public class UserStats : BaseModel
 
     private void RemoveDuration(int durationMin)
     {
-        if(TotalTimeMin > durationMin)
+        if (TotalTimeMin > durationMin)
             TotalTimeMin -= durationMin;
     }
 
@@ -126,7 +126,7 @@ public class UserStats : BaseModel
         StreakCount = currentStreak;
         StreakLastDate = completedAt;
 
-        if(currentStreak > BestStreak)
+        if (currentStreak > BestStreak)
             BestStreak = currentStreak;
     }
 

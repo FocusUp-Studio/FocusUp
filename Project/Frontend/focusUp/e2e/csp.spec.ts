@@ -1,15 +1,21 @@
 import { test, expect } from '@playwright/test'
 
-test('Produktions-CSP blockiert eingeschleuste Inline-CSS und erlaubt gezielte CSSOM-Updates', async ({ page }) => {
-  test.skip(process.env.FOCUSUP_E2E_PRODUCTION !== '1', 'Production bundle with Nginx headers required')
+test('Produktions-CSP blockiert eingeschleuste Inline-CSS und erlaubt gezielte CSSOM-Updates', async ({
+  page,
+}) => {
+  test.skip(
+    process.env.FOCUSUP_E2E_PRODUCTION !== '1',
+    'Production bundle with Nginx headers required',
+  )
   const baselineViolations: string[] = []
   await page.exposeBinding('recordInitialCspViolation', (_source, directive: string) => {
     baselineViolations.push(directive)
   })
   await page.addInitScript(() => {
-    document.addEventListener('securitypolicyviolation', event => {
-      void (window as unknown as { recordInitialCspViolation: (directive: string) => Promise<void> })
-        .recordInitialCspViolation(event.violatedDirective)
+    document.addEventListener('securitypolicyviolation', (event) => {
+      void (
+        window as unknown as { recordInitialCspViolation: (directive: string) => Promise<void> }
+      ).recordInitialCspViolation(event.violatedDirective)
     })
   })
   const response = await page.goto('/')
@@ -21,7 +27,7 @@ test('Produktions-CSP blockiert eingeschleuste Inline-CSS und erlaubt gezielte C
   // The test uses a disposable local page and does not execute external content.
   const result = await page.evaluate(async () => {
     const violations: string[] = []
-    document.addEventListener('securitypolicyviolation', event => {
+    document.addEventListener('securitypolicyviolation', (event) => {
       violations.push(event.violatedDirective)
     })
     const element = document.createElement('div')
@@ -36,7 +42,7 @@ test('Produktions-CSP blockiert eingeschleuste Inline-CSS und erlaubt gezielte C
     element.style.color = 'rgb(0, 0, 255)'
     const cssomApplied = getComputedStyle(element).color === 'rgb(0, 0, 255)'
     // CSP violations arrive asynchronously.
-    await new Promise<void>(resolve => {
+    await new Promise<void>((resolve) => {
       if (violations.length >= 2) return resolve()
       const timeout = window.setTimeout(resolve, 1000)
       document.addEventListener('securitypolicyviolation', () => {

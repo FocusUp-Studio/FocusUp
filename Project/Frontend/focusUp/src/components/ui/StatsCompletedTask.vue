@@ -20,7 +20,9 @@ const props = defineProps<{
       </div>
       <div class="flex flex-col gap-2 font-light">
         <p class="font-semibold text-sm">{{ props.title }}</p>
-        <span class="text-[var(--text-color-light)] text-xs font-semibold">{{ GetTimeFromNow(props.date) }}</span>
+        <span class="text-[var(--text-color-light)] text-xs font-semibold">{{
+          GetTimeFromNow(props.date)
+        }}</span>
       </div>
     </div>
     <div

@@ -37,7 +37,7 @@ namespace FocusUp.Controllers
                 return Unauthorized();
 
             var userStats = _userStatsService.GetUserStats(userId);
-            if(userStats == null)
+            if (userStats == null)
                 return NotFound();
 
             try
@@ -67,7 +67,8 @@ namespace FocusUp.Controllers
             catch (TaskNotFoundException)
             {
                 return NotFound();
-            } catch (Exception)
+            }
+            catch (Exception)
             {
                 return BadRequest("An unexpected error has occurred.");
             }
@@ -112,7 +113,7 @@ namespace FocusUp.Controllers
 
                 return Ok(taskDto);
             }
-            catch(Exception)
+            catch (Exception)
             {
                 return StatusCode(500, "An unexpected error has occurred.");
             }
@@ -127,7 +128,7 @@ namespace FocusUp.Controllers
             if (!TryGetUserId(out int userId))
                 return Unauthorized();
 
-            if (!Enum.TryParse(createTaskRequest.Difficulty,true, out TaskDifficultyType taskDifficulty) || !Enum.IsDefined(taskDifficulty))
+            if (!Enum.TryParse(createTaskRequest.Difficulty, true, out TaskDifficultyType taskDifficulty) || !Enum.IsDefined(taskDifficulty))
                 return BadRequest("Parsing to TaskDifficultyType failed.");
 
             try
@@ -138,7 +139,7 @@ namespace FocusUp.Controllers
                     return BadRequest();
 
                 int taskId = _taskService.CreateTask(task);
-                return StatusCode(201, taskId );
+                return StatusCode(201, taskId);
             }
             catch (UnauthorizedAccessException)
             {
@@ -152,7 +153,7 @@ namespace FocusUp.Controllers
             {
                 return BadRequest(exception.Message);
             }
-            catch(Exception)
+            catch (Exception)
             {
                 return StatusCode(500, "An unexpected error has occurred.");
             }
@@ -167,10 +168,10 @@ namespace FocusUp.Controllers
             if (!TryGetUserId(out int userId))
                 return Unauthorized();
 
-            if (!Enum.TryParse(updateTaskRequest.Difficulty,true, out TaskDifficultyType taskDifficulty) || !Enum.IsDefined(taskDifficulty))
+            if (!Enum.TryParse(updateTaskRequest.Difficulty, true, out TaskDifficultyType taskDifficulty) || !Enum.IsDefined(taskDifficulty))
                 return BadRequest("Parsing to TaskDifficultyType failed.");
 
-            if (!Enum.TryParse(updateTaskRequest.Status,true, out Domain.Enums.TaskStatus taskStatus) || !Enum.IsDefined(taskStatus))
+            if (!Enum.TryParse(updateTaskRequest.Status, true, out Domain.Enums.TaskStatus taskStatus) || !Enum.IsDefined(taskStatus))
                 return BadRequest("Parsing to TaskStatus failed.");
 
             try
@@ -180,7 +181,7 @@ namespace FocusUp.Controllers
                 if (task == null)
                     return NotFound();
 
-                if(task.UserId != userId)
+                if (task.UserId != userId)
                     return Forbid();
 
                 // Reward-bearing completion is allowed only through /complete.
@@ -194,7 +195,7 @@ namespace FocusUp.Controllers
 
                 if (!updatedTask.ValidateData())
                     return BadRequest("Task data is invalid.");
-                
+
                 _taskService.UpdateTask(updatedTask);
                 return Ok(new { updatedTask.Title, updatedTask.Description, updatedTask.Difficulty, updatedTask.DurationMin, updatedTask.CategoryId, updatedTask.DueDate, updatedTask.Status });
             }

@@ -13,7 +13,7 @@ public class EndpointContractsTests
     {
         using var host = new ApiHost();
         using var user = await host.User("anna");
-        int id = TestDatabaseHelper.InsertBadge(new Badge("First","Complete a task",FocusUp.Domain.Enums.BadgeRuleType.tasks_completed,1,BadgeRarity.Common,"#123456","#FFFFFF"));
+        int id = TestDatabaseHelper.InsertBadge(new Badge("First", "Complete a task", FocusUp.Domain.Enums.BadgeRuleType.tasks_completed, 1, BadgeRarity.Common, "#123456", "#FFFFFF"));
         var detail = await user.GetFromJsonAsync<JsonElement>($"/api/badges/{id}");
         Assert.Equal("First", detail.GetProperty("name").GetString());
         Assert.False(detail.GetProperty("hasBadge").GetBoolean());
@@ -46,10 +46,10 @@ public class EndpointContractsTests
     [Theory]
     [InlineData(" ", "#000000")]
     [InlineData("Schule", "invalid")]
-    public async AsyncTask InvalidCategoryRejected(string name,string color)
+    public async AsyncTask InvalidCategoryRejected(string name, string color)
     {
         using var host = new ApiHost();
         using var user = await host.User("anna");
-        Assert.Equal(HttpStatusCode.BadRequest,(await user.PostAsJsonAsync("/api/categories", new { name,color })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await user.PostAsJsonAsync("/api/categories", new { name, color })).StatusCode);
     }
 }
