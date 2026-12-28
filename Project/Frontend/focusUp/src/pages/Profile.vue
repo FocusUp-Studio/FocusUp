@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { getUserError } from '@/utils/userError'
 import NavAuth from '@/components/layout/NavAuth.vue'
 import GreetingsSection from '@/components/ui/GreetingsSection.vue'
 import Tag from '@/components/ui/Tag.vue'
@@ -44,7 +45,7 @@ onMounted(async () => {
     badgeUnlockedInfo.value = badgeStore.badgeUnlockedData
 
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Failed to fetch user'
+    error.value = getUserError(e)
   }
 })
 

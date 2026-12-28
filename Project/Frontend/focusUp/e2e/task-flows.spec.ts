@@ -1,4 +1,4 @@
-import { test, expect, login, createTask, card, selectTask, api, completeSelected } from './support/fixtures'
+import { test, expect, login, createTask, card, selectTask, api, accessToken, completeSelected } from './support/fixtures'
 
 test('Task erstellen und bearbeiten bleibt nach Neuladen gespeichert', async ({ page, account }) => {
   await login(page, account)
@@ -45,7 +45,7 @@ test('Abschluss speichert Belohnung und Statistik und vergibt XP nur einmal', as
   await page.goto('/profile')
   expect((await api(page, '/badges/unlocked')).length).toBeGreaterThan(0)
   await expect(page.getByText('First Step', { exact: true })).toBeVisible()
-  const token = await page.evaluate(() => localStorage.getItem('token'))
+  const token = await accessToken(page)
   const duplicate = await page.request.post(`/api/tasks/${id}/complete`, { headers: { Authorization: `Bearer ${token}` } })
   expect(duplicate.status()).toBe(409)
   expect((await api(page, '/dashboard')).totalXp).toBe(awarded)

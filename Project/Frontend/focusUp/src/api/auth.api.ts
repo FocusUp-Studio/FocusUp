@@ -28,31 +28,22 @@ export async function registerApi(username: string, email: string, password: str
   })
 }
 
-export async function logoutApi(token: string): Promise<void> {
+export async function logoutApi(): Promise<void> {
   return apiFetch('/Auth/logout', {
     method: 'POST',
-    headers: {
-      Authorization: `BEARER ${token}`
-    },
     credentials: 'include'
   })
 }
 
-export async function meApi(token: string) : Promise<User> {
+export async function meApi() : Promise<User> {
   return apiFetch<User>('/Auth/me', {
     method: 'GET',
-    headers: {
-      Authorization: `Bearer ${token}`
-    }
   })
 }
 
-export async function deleteUserApi(token: string) : Promise<void> {
+export async function deleteUserApi() : Promise<void> {
   return apiFetch('/Auth/me', {
     method: 'DELETE',
-    headers: {
-      Authorization: `BEARER ${token}`
-    }
   })
 }
 

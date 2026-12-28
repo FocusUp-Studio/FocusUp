@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { getUserError } from '@/utils/userError'
+import { EMAIL_MAX, validEmail } from '@/utils/authValidation'
 import DefaultNav from '@/components/layout/DefaultNav.vue'
 import { onMounted, ref } from 'vue'
 import { applyUIMode } from '@/utils/modeUI.ts'
@@ -18,8 +20,13 @@ async function sendForgotPassword() {
   error.value = ''
   success.value = ''
 
+  if (!validEmail(email.value.trim())) {
+    error.value = 'Gib eine gültige E-Mail-Adresse ein (maximal 254 Zeichen).'
+    return
+  }
+
   const forgotPasswort : ForgotPasswortRequest = {
-    email: email.value
+    email: email.value.trim()
   }
 
   try{
@@ -27,15 +34,7 @@ async function sendForgotPassword() {
 
     success.value = 'Anfrage erfolgreich gesendet.'
   }catch (e){
-    if (e instanceof Error) {
-      const json = e.message.match(/\{.*\}/)
-
-      if (json) {
-        error.value = JSON.parse(json[0]).message
-      } else {
-        error.value = e.message
-      }
-    }
+    error.value = getUserError(e)
   }
 }
 </script>
@@ -66,6 +65,7 @@ async function sendForgotPassword() {
           </p>
 
           <form
+            novalidate
             @submit.prevent="sendForgotPassword"
             class="flex flex-col items-start justify-center gap-1 mt-4"
           >
@@ -99,6 +99,8 @@ async function sendForgotPassword() {
                 placeholder="max@beispiel.ch"
                 required
                 v-model="email"
+                :maxlength="EMAIL_MAX"
+                autocomplete="email"
               />
             </div>
 

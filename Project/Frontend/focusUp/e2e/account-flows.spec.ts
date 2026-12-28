@@ -1,4 +1,4 @@
-import { test, expect, register, login, createTask, card, selectTask, api, resetLink } from './support/fixtures'
+import { test, expect, register, login, createTask, card, selectTask, api, accessToken, resetLink } from './support/fixtures'
 
 test('Registrieren, anmelden und abmelden schützt private Seiten', async ({ page, request }) => {
   const account = { username: 'ui_' + Date.now(), email: 'ui_' + Date.now() + '@example.test', password: 'E2e-Password123!' }
@@ -18,13 +18,14 @@ test('Registrieren, anmelden und abmelden schützt private Seiten', async ({ pag
   await page.goto('/tasks')
   await expect(page).toHaveURL(/\/login$/)
   expect(await page.evaluate(() => localStorage.getItem('token'))).toBeNull()
+  expect(await page.evaluate(() => localStorage.getItem('focusup-session'))).toBeNull()
   expect((await request.get('/api/tasks')).status()).toBe(401)
 })
 
 test('Benutzerwechsel trennt Daten und Auswahl', async ({ page, request, account }) => {
   await login(page, account)
   // Seed non-empty data so a stale store would be observable after switching users.
-  const token = await page.evaluate(() => localStorage.getItem('token'))
+  const token = await accessToken(page)
   const headers = { Authorization: `Bearer ${token}` }
   expect((await page.request.post('/api/categories', {
     headers, data: { name: 'Private category A', color: '#345678' },
@@ -60,12 +61,14 @@ test('Passwort-Reset aus dem Testpostfach gilt genau einmal', async ({ page, acc
   const link = await resetLink(account)
   const password = 'Changed-E2e-Password123!'
   await page.goto(link)
+  await expect(page).toHaveURL(/\/reset-password$/)
   await page.locator('form input').nth(0).fill(password)
   await page.locator('form input').nth(1).fill(password)
   await page.getByRole('button', { name: /Passwort.*(ändern|zurücksetzen)/i }).click()
   await expect(page.getByText('Das Passwort konnte erfolgreich geändert werden.', { exact: true })).toBeVisible()
   await login(page, { ...account, password })
   await page.goto(link)
+  await expect(page).toHaveURL(/\/reset-password$/)
   await page.locator('form input').nth(0).fill('Another-Password123!')
   await page.locator('form input').nth(1).fill('Another-Password123!')
   await page.getByRole('button', { name: /Passwort.*(ändern|zurücksetzen)/i }).click()
@@ -88,4 +91,35 @@ test('Sitzung bleibt bei Reload und direkter geschützter URL erhalten', async (
   await page.goto('/stats')
   await expect(page).toHaveURL(/\/stats$/)
   expect((await api(page, '/Auth/me')).email).toBe(account.email)
+})
+
+test('Parallele Tabs stellen die Cookie-Sitzung wieder her und werden gemeinsam abgemeldet', async ({ page, context, account }) => {
+  await login(page, account)
+  expect(await page.evaluate(() => localStorage.getItem('token'))).toBeNull()
+  const initialCookies = await context.cookies()
+  const refresh = initialCookies.find(cookie => cookie.name === '__Host-focusup-refresh')
+  expect(refresh?.httpOnly).toBe(true)
+  expect(refresh?.secure).toBe(true)
+
+  const second = await context.newPage()
+  const third = await context.newPage()
+  try {
+    await Promise.all([second.goto('/tasks'), third.goto('/stats')])
+    await expect(second).toHaveURL(/\/tasks$/)
+    await expect(third).toHaveURL(/\/stats$/)
+    await expect(second.getByRole('link', { name: 'Profil', exact: true })).toBeVisible()
+    await expect(third.getByRole('link', { name: 'Profil', exact: true })).toBeVisible()
+    expect(await second.evaluate(() => localStorage.getItem('token'))).toBeNull()
+
+    await page.getByRole('link', { name: 'Profil', exact: true }).click()
+    await page.getByRole('button', { name: 'Logout', exact: true }).click()
+    await expect(page).toHaveURL(/\/login$/)
+    await expect(second).toHaveURL(/\/login$/)
+    await expect(third).toHaveURL(/\/login$/)
+    expect(await second.evaluate(() => localStorage.getItem('focusup-session'))).toBeNull()
+    await expect.poll(async () => (await context.cookies()).some(cookie => cookie.name === '__Host-focusup-refresh')).toBe(false)
+  } finally {
+    await second.close()
+    await third.close()
+  }
 })

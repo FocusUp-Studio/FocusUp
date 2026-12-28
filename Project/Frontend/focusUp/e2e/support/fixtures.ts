@@ -13,8 +13,32 @@ export async function register(request: APIRequestContext): Promise<Account> {
   return account
 }
 
+// The test harness observes only its own disposable API's successful auth
+// responses. Bearer tokens remain in process memory, never in web storage.
+const tokens = new WeakMap<Page, string>()
+
+export async function accessToken(page: Page) {
+  await expect.poll(() => tokens.has(page)).toBe(true)
+  return tokens.get(page)!
+}
+
 export const test = base.extend<{ account: Account }>({
   account: async ({ request }, use) => { await use(await register(request)) },
+  page: async ({ page, baseURL }, use) => {
+    page.on('response', async response => {
+      const url = new URL(response.url())
+      if (url.origin !== new URL(baseURL!).origin || response.request().method() !== 'POST' || !response.ok()) return
+      if (url.pathname === '/api/Auth/logout') {
+        tokens.delete(page)
+      } else if (url.pathname === '/api/Auth/login' || url.pathname === '/api/Auth/refresh') {
+        const body = await response.json().catch(() => null)
+        const token = body?.token ?? body?.newAccessToken
+        if (typeof token === 'string') tokens.set(page, token)
+      }
+    })
+    await use(page)
+    tokens.delete(page)
+  },
 })
 export { expect }
 
@@ -24,12 +48,14 @@ export async function login(page: Page, account: Account) {
   await page.locator('#password').fill(account.password)
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
   await expect(page).toHaveURL(/\/dashboard$/)
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('token'))).toBeTruthy()
+  await accessToken(page)
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('focusup-session'))).toBe('1')
+  expect(await page.evaluate(() => localStorage.getItem('token'))).toBeNull()
   await expect(page.getByText('Gesamt XP', { exact: true })).toBeVisible()
 }
 
 export async function api(page: Page, path: string) {
-  const token = await page.evaluate(() => localStorage.getItem('token'))
+  const token = await accessToken(page)
   const result = await page.request.get('/api' + path, { headers: { Authorization: `Bearer ${token}` } })
   expect(result.ok(), await result.text()).toBeTruthy()
   return result.json()
@@ -109,10 +135,13 @@ export async function resetLink(account: Account) {
   const path = join(process.env.FOCUSUP_E2E_DIR!, 'mail', name)
   let body = ''
   await expect.poll(async () => {
-    try { body = JSON.parse(await readFile(path, 'utf8')).text; return body.includes('?token=') }
+    try { body = JSON.parse(await readFile(path, 'utf8')).text; return /[?#]token=[A-Fa-f0-9]{64}/.test(body) }
     catch { return false }
   }).toBe(true)
-  const token = body.match(/[?]token=([A-Fa-f0-9]+)/)?.[1]
-  expect(token).toBeTruthy()
-  return '/reset-password?token=' + token
+  const link = body.match(/([?#])token=([A-Fa-f0-9]{64})/)
+  expect(link).not.toBeNull()
+  // Newly generated links must keep the token in the fragment.
+  expect(link![1]).toBe('#')
+  // Legacy query links are covered in the isolated frontend unit tests.
+  return '/reset-password' + link![1] + 'token=' + link![2]
 }

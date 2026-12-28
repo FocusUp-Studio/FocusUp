@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { getUserError } from '@/utils/userError'
 import NavAuth from '@/components/layout/NavAuth.vue'
 import GreetingsSection from '@/components/ui/GreetingsSection.vue'
 import Categories from '@/components/ui/Categories.vue'
@@ -149,7 +150,7 @@ onMounted(async () => {
     await statsStore.dashboard('1')
     await categoryStore.getAllCategories()
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Failed to fetch task data'
+    error.value = getUserError(e)
   }
 })
 
@@ -191,7 +192,7 @@ async function submitCategory(category: CreateCategoryType): Promise<void> {
       await categoryStore.getAllCategories()
     }
   } catch (e) {
-    console.error(e)
+    categoryStore.error = getUserError(e)
   }
 }
 
@@ -312,7 +313,7 @@ async function submitUpdateTask(taskId: number, task: UpdateTask) {
   try {
     await taskStore.updateTask(taskId, task)
   } catch (e) {
-    console.error(e)
+    taskStore.error = getUserError(e)
   } finally {
     if (taskStore.error === null) {
       showPopUpUpdate.value = false

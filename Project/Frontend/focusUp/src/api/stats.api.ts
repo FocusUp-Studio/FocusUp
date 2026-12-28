@@ -8,9 +8,6 @@ export async function dashboardApi(taskLogLimit: string): Promise<Dashboard> {
 
   return apiFetch(`/dashboard?${params}`, {
     method: 'GET',
-    headers: {
-      Authorization: `BEARER ${localStorage.getItem('token')}`
-    }
   })
 }
 
@@ -19,9 +16,6 @@ export async function getStatsApi(rangeInDay?: number, from?: Date, to?: Date ):
 
   return apiFetch(`/stats?${params}`, {
     method: 'GET',
-    headers: {
-      Authorization: `BEARER ${localStorage.getItem('token')}`
-    }
   })
 }
 
@@ -32,8 +26,5 @@ export async function getProductivityApi(rangeInDay?: number, from?: Date, to?: 
 
   return apiFetch(`/stats/productivity?${params}`, {
     method: 'GET',
-    headers: {
-      Authorization: `BEARER ${localStorage.getItem('token')}`
-    }
   })
 }

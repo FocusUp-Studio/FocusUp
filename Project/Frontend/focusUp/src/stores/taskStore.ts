@@ -1,3 +1,4 @@
+import { getUserError } from '@/utils/userError'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { Task } from '@/types/task.ts'
@@ -33,7 +34,7 @@ export const useTaskStore = defineStore('task', () => {
         completedAt: t.completedAt ? new Date(t.completedAt) : undefined,
       }))
     }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to fetch tasks'
+      error.value = getUserError(e)
     } finally {
       loading.value = false
     }
@@ -54,7 +55,7 @@ export const useTaskStore = defineStore('task', () => {
         completedAt: data.completedAt ? new Date(data.completedAt) : undefined,
       }
     }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to fetch task by id'
+      error.value = getUserError(e)
     } finally{
       loading.value = false
     }
@@ -68,7 +69,7 @@ export const useTaskStore = defineStore('task', () => {
       await getAllTasks()
       return newTaskId
     }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to create task'
+      error.value = getUserError(e)
     }
   }
 
@@ -78,7 +79,7 @@ export const useTaskStore = defineStore('task', () => {
     try{
       return await updateTaskApi(taskId, task)
     }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to update task'
+      error.value = getUserError(e)
     } finally {
       if(!error.value){
         await getAllTasks()
@@ -91,7 +92,7 @@ export const useTaskStore = defineStore('task', () => {
     try{
       return await completeTaskApi(taskId)
     }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to complete task'
+      error.value = getUserError(e)
     }
   }
 
@@ -102,7 +103,7 @@ export const useTaskStore = defineStore('task', () => {
       await deleteTaskApi(id)
       allTasksData.value = allTasksData.value?.filter(t => t.id !== id) ?? []
     }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to delete task'
+      error.value = getUserError(e)
     }
   }
 

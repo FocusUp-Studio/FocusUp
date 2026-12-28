@@ -1,14 +1,32 @@
 <script lang="ts" setup>
-import { useRoute } from 'vue-router'
+import { getUserError } from '@/utils/userError'
+import { NEW_PASSWORD_MIN, NEW_PASSWORD_MAX, passwordLengthMessage, validNewPassword } from '@/utils/authValidation'
+import { useRoute, useRouter } from 'vue-router'
 import DefaultNav from '@/components/layout/DefaultNav.vue'
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useAuthStore } from '@/stores/authStore.ts'
 import type { ResetPasswordRequest } from '@/types/resetPasswordRequest.ts'
 
 const authStore = useAuthStore()
 
 const route = useRoute()
-const token = typeof route.query.token === 'string' ? route.query.token : ''
+// New links use a fragment so the reset token is not sent in the HTTP URL.
+// Accept one old query parameter for existing links during migration.
+const fragment = new URLSearchParams(route.hash.slice(1))
+const fragmentTokens = fragment.getAll('token')
+const queryToken = route.query.token
+const candidate = fragmentTokens.length === 1 && queryToken === undefined
+  ? fragmentTokens[0]
+  : fragmentTokens.length === 0 && typeof queryToken === 'string'
+    ? queryToken : ''
+const token = candidate && /^[A-Fa-f0-9]{64}$/.test(candidate) ? candidate : ''
+const router = useRouter()
+
+// A reset token is only needed in this page's memory. Replacing the current
+// history entry prevents accidental re-sharing from the address bar.
+onMounted(() => {
+  if ('token' in route.query || fragment.has('token')) void router.replace({ path: route.path })
+})
 
 const isPasswordVisible = ref<boolean>(false)
 const isConfirmPasswordVisible = ref<boolean>(false)
@@ -40,6 +58,11 @@ async function sendPasswordReset(){
     return
   }
 
+  if (!validNewPassword(password.value)) {
+    error.value = passwordLengthMessage
+    return
+  }
+
   try{
     const resetRequest : ResetPasswordRequest = {
       token: token,
@@ -49,15 +72,7 @@ async function sendPasswordReset(){
 
     success.value = 'Das Passwort konnte erfolgreich geändert werden.'
   }catch (e){
-    if (e instanceof Error) {
-      const json = e.message.match(/\{.*\}/)
-
-      if (json) {
-        error.value = JSON.parse(json[0]).message
-      } else {
-        error.value = e.message
-      }
-    }
+    error.value = getUserError(e)
   }
 }
 </script>
@@ -79,7 +94,7 @@ async function sendPasswordReset(){
           </div>
           <p class="mt-3 text-sm text-[var(--text-color-light)]">Gebe ein neues Passwort ein, um wieder Zugang zu deinem Konto zu bekommen.</p>
 
-          <form @submit.prevent="sendPasswordReset" class="flex flex-col items-start justify-center gap-1">
+          <form novalidate @submit.prevent="sendPasswordReset" class="flex flex-col items-start justify-center gap-1">
               <div class="relative flex flex-col items-start justify-center mt-5 gap-1 w-full">
                 <div
                   class="flex items-center justify-start gap-1 text-[var(--text-color-light)] text-xs uppercase"
@@ -94,6 +109,10 @@ async function sendPasswordReset(){
                   placeholder="••••••••"
                   required
                   v-model="password"
+                  :minlength="NEW_PASSWORD_MIN"
+                  :maxlength="NEW_PASSWORD_MAX"
+                  autocomplete="new-password"
+                  aria-describedby="reset-password-rules"
                 />
 
                 <button
@@ -115,6 +134,10 @@ async function sendPasswordReset(){
                 </button>
               </div>
 
+              <p id="reset-password-rules" class="mt-2 text-xs text-[var(--text-color-light)]">
+                12 bis 128 Zeichen. Verwende ein einzigartiges, langes Passwort.
+              </p>
+
               <div class="relative flex flex-col items-start justify-center mt-5 gap-1 w-full">
                 <div
                   class="flex items-center justify-start gap-1 text-[var(--text-color-light)] text-xs uppercase"
@@ -129,6 +152,9 @@ async function sendPasswordReset(){
                   placeholder="••••••••"
                   required
                   v-model="confirmPassword"
+                  :minlength="NEW_PASSWORD_MIN"
+                  :maxlength="NEW_PASSWORD_MAX"
+                  autocomplete="new-password"
                 />
 
                 <button

@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import router from '@/router'
-import { useAuthStore } from '@/stores/authStore'
+import { SESSION_HINT, useAuthStore } from '@/stores/authStore'
 import { dashboard, json, mockHttp, openPage, sessionRoutes, stats } from './testSupport'
 
 describe('Navigation und öffentliche Seiten', () => {
@@ -66,20 +66,25 @@ describe('Navigation und öffentliche Seiten', () => {
     expect(page.text()).toContain('Schnelle Aktionen')
   })
 
-  it('stellt beim Einstieg mit gespeichertem Token den Benutzer wieder her', async () => {
+  it('verwirft beim Einstieg einen alten gespeicherten Token und stellt die Sitzung per Cookie wieder her', async () => {
     const requests = mockHttp({
       ...sessionRoutes,
+      'POST /api/Auth/refresh': () => json({ newAccessToken: 'restored-token' }),
       'GET /api/tasks': () => json([]),
       'GET /api/categories': () => json([]),
       'GET /api/dashboard': () => json(dashboard()),
       'GET /api/stats/productivity': () => json([]),
     })
-    localStorage.setItem('token', 'saved-token')
+    // Legacy bearer must be discarded and never used for authentication.
+    localStorage.setItem('token', 'legacy-token')
     await openPage('/tasks')
     expect(router.currentRoute.value.path).toBe('/tasks')
+    expect(localStorage.getItem('token')).toBeNull()
+    expect(localStorage.getItem(SESSION_HINT)).toBe('1')
+    expect(requests('POST', '/api/Auth/refresh')).toHaveLength(1)
     expect(useAuthStore().user?.username).toBe('NoraTest')
     expect(requests('GET', '/api/Auth/me')[0]?.headers.get('Authorization')).toBe(
-      'Bearer saved-token',
+      'Bearer restored-token',
     )
   })
 })

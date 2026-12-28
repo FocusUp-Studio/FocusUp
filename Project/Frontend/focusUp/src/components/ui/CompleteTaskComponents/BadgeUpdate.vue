@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import SafeBadgeIcon from '@/components/ui/SafeBadgeIcon.vue'
 import PopUpTaskCompletion from '@/components/ui/CompleteTaskComponents/PopUpTaskCompletion.vue'
 
 const props = defineProps<{
@@ -35,7 +36,7 @@ function onSubmit() {
           class="stamp z-1 relative w-[90px] h-[90px] sm:w-[100px] sm:h-[100px] p-5 flex justify-center items-center text-[45px] sm:text-[50px] rounded-full mt-5"
         >
           <div :style="{ background: `${props.backgroundBadgeColor}` }" class="absolute w-full h-full ping rounded-full z-0"></div>
-          <div v-html="props.badgeIcon" class="z-20 w-full h-full"></div>
+          <div class="z-20 w-full h-full"><SafeBadgeIcon :markup="props.badgeIcon" /></div>
         </div>
 
         <div

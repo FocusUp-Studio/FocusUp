@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import Badges from '@/components/ui/Badges.vue'
 import DeleteUser from '@/components/ui/DeleteUser.vue'
 import router from '@/router'
-import { useAuthStore } from '@/stores/authStore'
+import { SESSION_HINT, useAuthStore } from '@/stores/authStore'
 import {
   badge,
   button,
@@ -75,6 +75,7 @@ describe('Profil', () => {
 
     expect(requests('POST', '/api/Auth/logout')).toHaveLength(1)
     expect(localStorage.getItem('token')).toBeNull()
+    expect(localStorage.getItem(SESSION_HINT)).toBeNull()
     expect(useAuthStore().user).toBeNull()
     expect(router.currentRoute.value.path).toBe('/login')
     await router.push('/dashboard')
@@ -102,6 +103,7 @@ describe('Profil', () => {
 
     expect(requests('DELETE', '/api/Auth/me')).toHaveLength(1)
     expect(localStorage.getItem('token')).toBeNull()
+    expect(localStorage.getItem(SESSION_HINT)).toBeNull()
     expect(router.currentRoute.value.path).toBe('/login')
   })
 
