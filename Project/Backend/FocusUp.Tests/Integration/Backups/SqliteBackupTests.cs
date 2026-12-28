@@ -431,7 +431,7 @@ public sealed class SqliteBackupTests : IDisposable
     private SqliteBackupStore Store() => new(BackupSettings.FromConfiguration(
         ConnectionString(Source), Backups, Convert.ToBase64String(_key)));
 
-    private SqliteConnection Open(string file)
+    private static SqliteConnection Open(string file)
     {
         var connection = new SqliteConnection(ConnectionString(file));
         connection.Open();

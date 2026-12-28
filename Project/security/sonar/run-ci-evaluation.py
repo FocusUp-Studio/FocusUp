@@ -243,7 +243,7 @@ def paginated(path, field, token, **parameters):
     raise RuntimeError('Report exceeded the evaluation pagination safety bound')
 
 
-SCAN_STAGES = frozenset({'frontend-install', 'frontend-coverage', 'lcov-normalization',
+SCAN_STAGES = frozenset({'frontend-install', 'frontend-coverage', 'lcov-normalization', 'utility-coverage',
                          'scanner-begin', 'backend-coverage', 'opencover-validation',
                          'scanner-end', 'completed'})
 # Export only fixed labels, counts and compiler codes—not matched lines or raw logs.
