@@ -217,8 +217,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 // New API routes are authenticated unless explicitly marked AllowAnonymous.
-builder.Services.AddAuthorization(options =>
-    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 var app = builder.Build();
 
 // Railway terminates TLS at its edge; the internal HTTP hop remains private.

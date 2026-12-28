@@ -30,3 +30,16 @@ Security Hotspots werden nicht automatisch als sicher markiert. Die jeweilige Co
 ## Einschränkung des isolierten Evaluationslaufs
 
 Der lokale echte Scan am Kandidaten-Quellbaum `e55aeea0683bf88c292e339894035b5bbf1dc894` nutzte SonarQube Community Build 25.12.0.117093, weil Build 26.12.0.136340 im isolierten Evaluationshost an einem fehlenden Linux-Proc-Eintrag (`/proc/self/coredump_filter`) des eingebetteten Elasticsearch scheiterte. Es wurde kein Host-Kernelwert verändert. 25.12 ist hier nur eine zeitlich begrenzte lokale Evaluationsversion; für neue Installationen keine Empfehlung. SonarScanner 12.2 warnte über den älteren Server. Keine externe SonarCloud-Analyse wurde ausgelöst. Aktuelle Regelabweichungen sind möglich.
+
+## Transport-Findings und fehlende Hotspot-Metriken (SonarQube 26.12)
+
+Die tatsächliche isolierte Analyse auf dem Git-Stand `f17da80e07791e1e5b44a74f218cf65b4d28d50b` (GitHub Actions [52212773648](https://github.com/FocusUp-Studio/FocusUp/actions/runs/52212773648)) wurde erfolgreich im Compute Engine verarbeitet; das Quality Gate war **ERROR**. Acht Security-Findings (LOW) wurden anhand der Code-Stellen geprüft:
+
+- `Project/security/dast/test_policy.py:55`: Absichtlich ungültige URL im Negativtest für die Auswertung; der Test führt keine Netzwerkverbindung aus.
+- Nur im separaten Evaluations-Branch: `Project/security/sonar/test_loopback_proxy.py:13,16,23,36` (fünf Findings) prüft synthetische private bzw. abgelehnte öffentliche IP-Adressen. Keine reale externe Verbindung.
+- `Project/Backend/FocusUp/Dockerfile:22`: Entwicklungs-Target; Compose veröffentlicht den Backend-Port nur auf `127.0.0.1`. Das produktive Railway-Image benutzt ein separates Dockerfile.
+- `Project/Backend/FocusUp/Program.cs:261`: HTTP-Listener des Backends hinter dem TLS-terminierenden Railway-Edge. Laut [Railway-Spezifikation](https://docs.railway.com/networking/public-networking/specs-and-limits) gilt öffentlich TLS 1.2+; [Railway Private Networking](https://docs.railway.com/networking/private-networking/how-it-works) nutzt WireGuard. Die tatsächliche FocusUp-Konfiguration ist damit noch nicht verifiziert. Vor Produktivfreigabe prüfen: kein öffentlicher Raw-TCP-Proxy, kein direkter Zugriff auf den internen Zielport, gültiges HTTPS-Zertifikat/DNS und erwarteter HTTP-Redirect. Nicht blind Forwarded Headers vertrauen oder HTTPS-Redirection erzwingen, solange der Proxy-Vertrauenspfad ungeprüft ist.
+
+Es wurden keine Sonar-Issues unterdrückt oder automatisch als sicher markiert. Die sechs synthetischen Test-Findings sind fachlich nachvollziehbar, die zwei Transport-Findings bleiben bis zur Deployment-Prüfung offen. Die Hotspot-API meldete keine erkannten Hotspots; eine fehlende Review-Quote ist bei null Funden **N/A**, nicht automatisch 100 %. Neue-Code-Metriken sind in der ersten isolierten Analyse ohne Historie nicht nachgewiesen. Die Gate-Evaluation bleibt bei fehlender Evidenz offen/fail-closed.
+
+Die modernisierte ASP.NET-Registrierung mit `AddAuthorizationBuilder().SetFallbackPolicy(...)` behält die identische Pflicht zur Anmeldung bei; siehe [Microsoft ASP0025](https://learn.microsoft.com/en-us/aspnet/core/diagnostics/asp0025?view=aspnetcore-10.0). Die regulären Auth-/Security-Regressionstests bleiben verbindlich.
