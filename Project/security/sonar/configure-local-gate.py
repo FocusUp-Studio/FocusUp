@@ -24,6 +24,7 @@ class NoRedirect(HTTPRedirectHandler):
 opener = build_opener(ProxyHandler({}), NoRedirect())
 name = 'FocusUp Local Quality'
 conditions = {
+    'new_violations': ('GT', '0'),
     'software_quality_security_rating': ('GT', '1'),
     'software_quality_reliability_rating': ('GT', '1'),
     'software_quality_maintainability_rating': ('GT', '1'),

@@ -1,0 +1,330 @@
+#!/usr/bin/env python3
+"""Evaluate only the disposable, private SonarQube service on the CI runner.
+
+Report files use an explicit field allowlist; no raw scanner logs, raw Web API
+responses, source snippets, credential-looking messages or coverage XML leave
+this runner. The first analysis has no previous Sonar snapshot, so an
+unassessed new-code condition cannot masquerade as a passing quality gate.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import re
+import secrets
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path, PurePosixPath
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+
+HOST = 'http://127.0.0.1:19000'
+PROJECT = 'focusup-local-ci'
+ROOT = Path(__file__).resolve().parents[3]
+REQUIRED_CONDITIONS = {
+    'software_quality_security_rating': ('GT', 1),
+    'software_quality_reliability_rating': ('GT', 1),
+    'software_quality_maintainability_rating': ('GT', 1),
+    'security_hotspots_reviewed': ('LT', 100),
+    'new_violations': ('GT', 0),
+    'new_security_hotspots_reviewed': ('LT', 100),
+    'new_coverage': ('LT', 85),
+    'new_duplicated_lines_density': ('GT', 3),
+}
+REQUIRED = frozenset(REQUIRED_CONDITIONS)
+METRICS = REQUIRED | frozenset({
+    'ncloc', 'coverage', 'line_coverage', 'branch_coverage', 'lines_to_cover',
+    'uncovered_lines', 'conditions_to_cover', 'uncovered_conditions',
+    'new_line_coverage', 'new_branch_coverage', 'new_lines_to_cover',
+    'duplicated_lines_density', 'security_hotspots', 'software_quality_security_issues',
+    'software_quality_reliability_issues', 'software_quality_maintainability_issues',
+    'bugs', 'vulnerabilities', 'code_smells',
+})
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+OPENER = build_opener(ProxyHandler({}), NoRedirect())
+
+
+def api(path: str, *, token: str | None = None, basic: str | None = None,
+        method: str = 'GET', **parameters):
+    if not path.startswith('/api/') or '//' in path:
+        raise ValueError('Invalid API path')
+    query = urlencode(parameters)
+    url = HOST + path + ('?' + query if method == 'GET' and query else '')
+    headers = {}
+    if token:
+        headers['Authorization'] = 'Bearer ' + token
+    if basic:
+        headers['Authorization'] = 'Basic ' + base64.b64encode(basic.encode()).decode()
+    req = Request(url, method=method, headers=headers,
+                  data=query.encode() if method == 'POST' else None)
+    try:
+        with OPENER.open(req, timeout=30) as reply:
+            content = reply.read()
+            return json.loads(content) if content else None
+    except HTTPError as error:
+        # Never print a raw HTTP response (it may contain sensitive data).
+        raise RuntimeError(f'{path}: HTTP {error.code}') from None
+
+
+def wait_ready(expected: str) -> dict:
+    for _ in range(180):
+        try:
+            result = api('/api/system/status')
+            if result['status'] == 'UP':
+                if result['version'] != expected:
+                    raise RuntimeError('Unexpected SonarQube version')
+                return result
+        except (HTTPError, URLError, TimeoutError, RuntimeError) as error:
+            if str(error) == 'Unexpected SonarQube version':
+                raise
+        time.sleep(2)
+    raise RuntimeError('Disposable SonarQube did not become ready')
+
+
+def mask(value: str):
+    # GitHub Actions consumes this command; subsequent accidental output is masked.
+    print('::add-mask::' + value, flush=True)
+
+
+def save(directory: Path, name: str, data):
+    path = directory / name
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=True) + '\n', encoding='utf-8')
+
+
+def numeric(value):
+    """Only finite, nonnegative numeric metric values can leave the local API."""
+    text = str(value)
+    if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)?', text):
+        raise ValueError('Unexpected non-numeric metric value')
+    return text
+
+
+def identifier(value, *, limit=150):
+    text = str(value)
+    if len(text) > limit or not re.fullmatch(r'[A-Za-z0-9_:.-]+', text):
+        raise ValueError('Unexpected identifier')
+    return text
+
+
+def component_path(component: str):
+    prefix = PROJECT + ':'
+    if component == PROJECT:
+        return '(project)'
+    if not component.startswith(prefix):
+        raise ValueError('Unexpected project scope in finding')
+    path = component[len(prefix):]
+    relative = PurePosixPath(path)
+    if relative.is_absolute() or '..' in relative.parts or len(path) > 512 or not re.fullmatch(r'[A-Za-z0-9_./ ()+@\-]+', path):
+        raise ValueError('Unexpected component path')
+    return relative.as_posix()
+
+
+def sanitize_finding(row: dict, hotspot=False):
+    result = {'rule': identifier(row['ruleKey' if hotspot else 'rule']),
+              'path': component_path(row['component']), 'line': row.get('line'),
+              'status': identifier(row['status'] if hotspot else (row.get('issueStatus') or row['status']))}
+    if result['line'] is not None and (not isinstance(result['line'], int) or result['line'] < 1):
+        raise ValueError('Invalid finding line')
+    # No dynamic issue message, excerpt, author, assignee, comments, flows, or keys.
+    if hotspot:
+        result['probability'] = identifier(row['vulnerabilityProbability'])
+        if row.get('resolution'):
+            result['resolution'] = identifier(row['resolution'])
+    else:
+        result['impacts'] = [{'quality': identifier(x['softwareQuality']),
+                              'severity': identifier(x['severity'])} for x in row.get('impacts', [])]
+        if row.get('type'):
+            result['type'] = identifier(row['type'])
+    return result
+
+
+def sanitized_gate(data: dict):
+    status = data['projectStatus']
+    conditions = []
+    for condition in status['conditions']:
+        row = {key: identifier(condition[key]) for key in ('metricKey', 'status', 'comparator')}
+        row['errorThreshold'] = numeric(condition['errorThreshold'])
+        if condition.get('actualValue') is not None:
+            row['actualValue'] = numeric(condition['actualValue'])
+        conditions.append(row)
+    return {'status': identifier(status['status']), 'conditions': conditions,
+            'ignoredConditions': bool(status.get('ignoredConditions'))}
+
+
+def meets_policy(metric, comparator, threshold):
+    operator, limit = REQUIRED_CONDITIONS[metric]
+    return comparator == operator and ((operator == 'GT' and float(threshold) <= limit)
+                                       or (operator == 'LT' and float(threshold) >= limit))
+
+
+def assess_gate(gate: dict, scanner_exit: int):
+    weaker = sorted(condition['metricKey'] for condition in gate['conditions']
+                    if condition['metricKey'] in REQUIRED and not meets_policy(
+                        condition['metricKey'], condition['comparator'], condition['errorThreshold']))
+    evaluated = {condition['metricKey'] for condition in gate['conditions']
+                 if condition.get('status') in ('OK', 'ERROR') and 'actualValue' in condition}
+    missing = sorted(REQUIRED - evaluated)
+    failed = sorted(condition['metricKey'] for condition in gate['conditions'] if condition['status'] == 'ERROR')
+    passed = (scanner_exit == 0 and gate['status'] == 'OK' and not gate['ignoredConditions']
+              and not missing and not failed and not weaker)
+    return {'passed': passed, 'scannerExit': scanner_exit, 'failedConditions': failed,
+            'unassessedConditions': missing, 'weakerConditions': weaker,
+            'note': 'Fresh evaluation has no earlier project snapshot; missing new-code evidence is not a pass.' if missing else ''}
+
+
+def paginated(path, field, token, **parameters):
+    result = []
+    for page in range(1, 101):
+        data = api(path, token=token, ps=500, p=page, **parameters)
+        batch = data[field]
+        total = data.get('paging', {}).get('total', data.get('total'))
+        if not isinstance(total, int) or total < 0:
+            raise RuntimeError('Missing findings total')
+        result.extend(batch)
+        if len(result) == total:
+            return result
+        if not batch or len(result) > total:
+            raise RuntimeError('Incomplete or inconsistent findings pagination')
+    raise RuntimeError('Report exceeded the evaluation pagination safety bound')
+
+
+def export_reports(directory, admin_token, scanner_exit, revision):
+    # Verify the exact completed analysis, not a leftover project or failed scanner.
+    reports = list((ROOT / '.sonarqube').rglob('report-task.txt'))
+    if len(reports) != 1:
+        raise RuntimeError('Expected one scanner CE task report')
+    task = dict(line.split('=', 1) for line in reports[0].read_text().splitlines() if '=' in line)
+    task_id = identifier(task['ceTaskId'])
+    if task['projectKey'] != PROJECT:
+        raise RuntimeError('Unexpected scanner project')
+    for _ in range(120):
+        ce = api('/api/ce/task', token=admin_token, id=task_id)['task']
+        if ce['status'] == 'SUCCESS' and ce.get('componentKey') == PROJECT:
+            break
+        if ce['status'] in ('FAILED', 'CANCELED'):
+            raise RuntimeError('Sonar compute-engine task failed')
+        time.sleep(2)
+    else:
+        raise RuntimeError('Sonar compute-engine task did not finish')
+    save(directory, 'analysis.json', {'revision': revision, 'taskStatus': 'SUCCESS',
+                                     'analysisId': identifier(ce['analysisId'])})
+    gate = sanitized_gate(api('/api/qualitygates/project_status', token=admin_token,
+                             analysisId=ce['analysisId']))
+    save(directory, 'quality-gate.json', gate)
+    assessment = assess_gate(gate, scanner_exit)
+    save(directory, 'evaluation-status.json', assessment)
+    catalog = api('/api/metrics/search', token=admin_token, ps=500)['metrics']
+    available = METRICS & {x['key'] for x in catalog}
+    metric_data = api('/api/measures/component', token=admin_token, component=PROJECT,
+                      metricKeys=','.join(sorted(available)))
+    measures = {}
+    for item in metric_data['component']['measures']:
+        metric = item['metric']
+        if metric in available:
+            value = item.get('value', item.get('period', {}).get('value'))
+            if value is not None:
+                measures[metric] = numeric(value)
+    save(directory, 'metrics.json', {'measures': measures, 'unavailableMetrics': sorted(METRICS - measures.keys())})
+    # Select a supported parameter from the local server's advertised API schema.
+    schema = api('/api/webservices/list', token=admin_token)
+    search = next(action for service in schema['webServices'] if service['path'] == 'api/issues'
+                  for action in service['actions'] if action['key'] == 'search')
+    params = {p['key'] for p in search['params']}
+    component_parameter = 'components' if 'components' in params else 'componentKeys'
+    if component_parameter not in params:
+        raise RuntimeError('Unsupported issues API scope')
+    issues = paginated('/api/issues/search', 'issues', admin_token, **{component_parameter: PROJECT})
+    hotspots = paginated('/api/hotspots/search', 'hotspots', admin_token, projectKey=PROJECT)
+    save(directory, 'issues.json', {'total': len(issues), 'findings': [sanitize_finding(x) for x in issues]})
+    save(directory, 'hotspots.json', {'total': len(hotspots), 'findings': [sanitize_finding(x, True) for x in hotspots]})
+    print(f'SonarQube gate={gate["status"]}, issues={len(issues)}, hotspots={len(hotspots)}, '
+          f'failed={assessment["failedConditions"]}, unassessed={assessment["unassessedConditions"]}')
+    return assessment['passed']
+
+
+def main():
+    if os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted' or os.environ.get('SONAR_HOST_URL') != HOST:
+        raise RuntimeError('CI evaluation requires a GitHub-hosted runner and the fixed loopback service')
+    directory = Path(os.environ['SONAR_REPORT_DIR']).resolve()
+    runner_temp = Path(os.environ['RUNNER_TEMP']).resolve()
+    if not directory.is_relative_to(runner_temp) or directory == runner_temp:
+        raise RuntimeError('Reports must remain within a dedicated runner-temporary directory')
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    if not re.fullmatch(r'[0-9a-f]{40}', revision):
+        raise RuntimeError('Unexpected revision')
+    stage = 'server-readiness'
+    try:
+        expected = os.environ['SONAR_VERSION_EXPECTED']
+        wait_ready(expected)
+        save(directory, 'environment.json', {'revision': revision, 'sonarVersion': expected,
+                                              'scannerVersion': '12.2.0', 'serverScope': 'runner-loopback'})
+        stage = 'private-project-bootstrap'
+        password = 'Aa9!' + secrets.token_urlsafe(32)
+        mask(password)
+        api('/api/users/change_password', basic='admin:admin', method='POST', login='admin',
+            previousPassword='admin', password=password)
+        basic = 'admin:' + password
+        api('/api/projects/create', basic=basic, method='POST', name='FocusUp CI evaluation',
+            project=PROJECT, visibility='private')
+        admin_token = api('/api/user_tokens/generate', basic=basic, method='POST',
+                          name='evaluation-admin', type='USER_TOKEN')['token']
+        analysis_token = api('/api/user_tokens/generate', basic=basic, method='POST', name='evaluation-analysis',
+                             type='PROJECT_ANALYSIS_TOKEN', projectKey=PROJECT)['token']
+        mask(admin_token)
+        mask(analysis_token)
+        # No project source is sent with an administrative token; use it only for setup and report reads.
+        # Do not let scanner auto-detect GitHub PR analysis (Community edition
+        # evaluates its local main branch), or inherit a workflow credential.
+        common = {k: v for k, v in os.environ.items()
+                  if not k.startswith(('GITHUB_', 'ACTIONS_')) and k not in {
+            'SONAR_TOKEN', 'SONAR_ADMIN_TOKEN', 'GITHUB_TOKEN', 'GH_TOKEN', 'ACTIONS_RUNTIME_TOKEN',
+            'ACTIONS_ID_TOKEN_REQUEST_TOKEN', 'NODE_AUTH_TOKEN', 'NPM_TOKEN', 'NUGET_AUTH_TOKEN'}}
+        common.update(SONAR_HOST_URL=HOST, SONAR_PROJECT_KEY=PROJECT, SONAR_LOCAL_BRANCH='main')
+        stage = 'gate-configuration'
+        setup = subprocess.run([sys.executable, str(ROOT / 'Project/security/sonar/configure-local-gate.py')],
+                               cwd=ROOT, env={**common, 'SONAR_ADMIN_TOKEN': admin_token},
+                               capture_output=True, text=True, check=False)
+        if setup.returncode != 0:
+            raise RuntimeError('Local gate configuration failed; no gate weakening or scan attempted')
+        config = json.loads(setup.stdout)
+        configured = {row['metric']: {'operator': identifier(row['op']), 'threshold': numeric(row['error'])}
+                      for row in config['qualityGate']['conditions']}
+        if not REQUIRED.issubset(configured) or any(not meets_policy(metric, configured[metric]['operator'], configured[metric]['threshold']) for metric in REQUIRED):
+            raise RuntimeError('Required local quality gate conditions are missing or weaker than policy')
+        if config['newCode'].get('branchKey') != 'main' or config['newCode']['type'] != 'NUMBER_OF_DAYS' or str(config['newCode']['value']) != '30':
+            raise RuntimeError('Required local new-code period not confirmed')
+        save(directory, 'gate-configuration.json', {'conditions': configured, 'newCode': {'type': 'NUMBER_OF_DAYS', 'days': 30}})
+        stage = 'coverage-and-scanner'
+        with tempfile.TemporaryDirectory(prefix='focusup-sonar-private-', dir=runner_temp) as private:
+            # Raw scanner output and all coverage reports are private to this runner and deleted.
+            env = {**common, 'SONAR_TOKEN': analysis_token, 'TMPDIR': private,
+                   'SONAR_USER_HOME': str(Path(private) / 'cache')}
+            log = Path(private) / 'scan.log'
+            with log.open('w', encoding='utf-8') as output:
+                scanner = subprocess.run(['bash', 'Project/security/sonar/scan-local.sh'], cwd=ROOT,
+                                         env=env, stdout=output, stderr=subprocess.STDOUT, check=False)
+            # A nonzero scanner code can indicate a properly failed quality gate. Export first.
+            stage = 'compute-engine-and-report-export'
+            passed = export_reports(directory, admin_token, scanner.returncode, revision)
+        return 0 if passed else 1
+    except Exception as error:
+        # Do not print raw exception text from subprocess or API response bodies.
+        save(directory, 'incomplete.json', {'revision': revision, 'passed': False,
+                                           'stage': stage, 'reason': type(error).__name__})
+        print(f'Local Sonar evaluation incomplete at {stage} ({type(error).__name__}); no passing result claimed.', file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

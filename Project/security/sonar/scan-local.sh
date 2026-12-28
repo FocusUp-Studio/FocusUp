@@ -25,7 +25,7 @@ echo "Coverage artifacts: $ARTIFACTS"
   cd Project/Frontend/focusUp
   npm ci --no-audit --no-fund
   # Requires the matching pinned @vitest/coverage-v8 in the checked-in lockfile.
-  npm exec --offline -- vitest run --coverage --coverage.reporter=lcov --coverage.reporter=text-summary --coverage.reportsDirectory="$ARTIFACTS/frontend"
+  npm exec --offline -- vitest run --maxWorkers=2 --coverage --coverage.reporter=lcov --coverage.reporter=text-summary --coverage.reportsDirectory="$ARTIFACTS/frontend"
 )
 python3 - "$ARTIFACTS" "$ROOT" <<'PY'
 import pathlib,sys
@@ -44,7 +44,12 @@ PY
 # The source root includes .NET and Vue/TypeScript; do NOT use the JS scanner alone.
 REVISION=$(git rev-parse HEAD)
 VERSION=$(node -p "require('./Project/Frontend/focusUp/package.json').version")
-dotnet-sonarscanner begin \
+cache_args=()
+if [[ -n ${SONAR_USER_HOME:-} ]]; then
+  mkdir -p "$SONAR_USER_HOME"
+  cache_args=(/d:sonar.userHome="$SONAR_USER_HOME")
+fi
+dotnet-sonarscanner begin "${cache_args[@]}" \
   /k:"$SONAR_PROJECT_KEY" /v:"$VERSION" \
   /d:sonar.host.url="$SONAR_HOST_URL" /d:sonar.token="$SONAR_TOKEN" \
   /d:sonar.projectBaseDir="$ROOT" /d:sonar.scm.revision="$REVISION" /d:sonar.scanner.scanAll=true \
@@ -55,7 +60,11 @@ dotnet-sonarscanner begin \
   /d:sonar.coverage.exclusions='**/__tests__/**,**/e2e/**,**/FocusUp.Tests/**,**/FocusUp.E2EHost/**,**/*.spec.ts,**/*.test.ts' \
   /d:sonar.qualitygate.ignoreSmallChanges=false /d:sonar.qualitygate.wait=true
 # Run real backend tests with an OpenCover report; failure prevents scanner completion.
-dotnet test Project/Backend/FocusUp.Tests/FocusUp.Tests.csproj --configuration Release \
+settings=()
+if [[ -f Project/Backend/FocusUp.Tests/coverage.runsettings ]]; then
+  settings=(--settings Project/Backend/FocusUp.Tests/coverage.runsettings)
+fi
+dotnet test Project/Backend/FocusUp.Tests/FocusUp.Tests.csproj --configuration Release "${settings[@]}" \
   --collect:'XPlat Code Coverage' --results-directory "$ARTIFACTS/backend" \
   -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
 find "$ARTIFACTS/backend" -name coverage.opencover.xml -print -quit | grep -q .

@@ -1,0 +1,96 @@
+import importlib.util
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+MODULE = Path(__file__).with_name('run-ci-evaluation.py')
+spec = importlib.util.spec_from_file_location('sonar_evaluation', MODULE)
+sonar = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sonar)
+
+
+def condition(metric, status='OK', actual='1'):
+    op, threshold = sonar.REQUIRED_CONDITIONS[metric]
+    return {'metricKey': metric, 'status': status, 'actualValue': actual,
+            'comparator': op, 'errorThreshold': str(threshold)}
+
+
+class EvaluationPolicyTests(unittest.TestCase):
+    def test_all_evaluated_pass(self):
+        gate = {'status': 'OK', 'ignoredConditions': False,
+                'conditions': [condition(metric) for metric in sonar.REQUIRED]}
+        self.assertTrue(sonar.assess_gate(gate, 0)['passed'])
+
+    def test_initial_gate_green_with_missing_new_code_is_not_pass(self):
+        gate = {'status': 'OK', 'ignoredConditions': False,
+                'conditions': [condition(metric) for metric in sonar.REQUIRED if not metric.startswith('new_')]}
+        result = sonar.assess_gate(gate, 0)
+        self.assertFalse(result['passed'])
+        self.assertIn('new_coverage', result['unassessedConditions'])
+
+    def test_failed_quality_gate_ignored_condition_or_scanner_fails(self):
+        gate = {'status': 'ERROR', 'ignoredConditions': False,
+                'conditions': [condition(metric, 'ERROR' if metric == 'new_coverage' else 'OK')
+                               for metric in sonar.REQUIRED]}
+        result = sonar.assess_gate(gate, 1)
+        self.assertFalse(result['passed'])
+        self.assertEqual(result['failedConditions'], ['new_coverage'])
+        valid = {'status': 'OK', 'ignoredConditions': True,
+                 'conditions': [condition(metric) for metric in sonar.REQUIRED]}
+        self.assertFalse(sonar.assess_gate(valid, 0)['passed'])
+        valid['ignoredConditions'] = False
+        self.assertFalse(sonar.assess_gate(valid, 1)['passed'])
+
+    def test_green_gate_with_weaker_threshold_is_not_pass(self):
+        conditions = [condition(metric) for metric in sonar.REQUIRED]
+        next(row for row in conditions if row['metricKey'] == 'new_coverage')['errorThreshold'] = '80'
+        gate = {'status': 'OK', 'ignoredConditions': False, 'conditions': conditions}
+        result = sonar.assess_gate(gate, 0)
+        self.assertFalse(result['passed'])
+        self.assertEqual(result['weakerConditions'], ['new_coverage'])
+
+    def test_findings_never_export_raw_message_flows_or_identifying_details(self):
+        row = {'component': sonar.PROJECT + ':Project/Backend/FocusUp/Program.cs',
+               'rule': 'csharpsquid:S2077', 'line': 40, 'status': 'OPEN', 'type': 'BUG',
+               'message': 'potential secret value', 'author': 'private@example.invalid',
+               'flows': [{'message': 'source contents'}], 'key': 'local-random-key',
+               'impacts': [{'softwareQuality': 'SECURITY', 'severity': 'HIGH'}]}
+        output = sonar.sanitize_finding(row)
+        self.assertEqual(output, {'path': 'Project/Backend/FocusUp/Program.cs', 'line': 40,
+                                  'rule': 'csharpsquid:S2077', 'status': 'OPEN', 'type': 'BUG',
+                                  'impacts': [{'quality': 'SECURITY', 'severity': 'HIGH'}]})
+
+    def test_hotspot_sanitizer_keeps_status_not_message(self):
+        output = sonar.sanitize_finding({'component': sonar.PROJECT + ':src/Auth.vue',
+                                         'ruleKey': 'typescript:S2068', 'line': 5,
+                                         'status': 'TO_REVIEW', 'vulnerabilityProbability': 'HIGH',
+                                         'message': 'do not export literal'}, True)
+        self.assertEqual(output['probability'], 'HIGH')
+        self.assertNotIn('message', output)
+
+    def test_reject_other_project_traversal_or_non_numeric_data(self):
+        for value in ('not-our-project:src/safe.ts', sonar.PROJECT + ':../secret', sonar.PROJECT + ':/private'):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                sonar.component_path(value)
+        with self.assertRaises(ValueError):
+            sonar.numeric('some-token')
+
+    def test_paginate_complete_only(self):
+        with patch.object(sonar, 'api', side_effect=[{'issues': [1], 'paging': {'total': 2}},
+                                                     {'issues': [2], 'paging': {'total': 2}}]):
+            self.assertEqual(sonar.paginated('/api/issues/search', 'issues', 'dummy'), [1, 2])
+        with patch.object(sonar, 'api', return_value={'issues': [], 'paging': {'total': 2}}):
+            with self.assertRaises(RuntimeError):
+                sonar.paginated('/api/issues/search', 'issues', 'dummy')
+
+    def test_gate_export_omits_untrusted_payload(self):
+        gate = {'projectStatus': {'status': 'OK', 'ignoredConditions': False,
+                                  'conditions': [condition('new_coverage')],
+                                  'periods': [{'metadata': 'secret'}], 'extra': 'secret'}}
+        output = sonar.sanitized_gate(gate)
+        self.assertNotIn('periods', output)
+        self.assertNotIn('extra', output)
+
+
+if __name__ == '__main__':
+    unittest.main()
