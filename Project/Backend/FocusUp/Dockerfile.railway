@@ -12,7 +12,7 @@ COPY Backend/FocusUp/Infrastructure/ ./Infrastructure/
 COPY Backend/FocusUp/wwwroot/uploads/badges/*.svg ./wwwroot/uploads/badges/
 RUN dotnet publish FocusUp.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS production
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS production
 WORKDIR /app
 COPY --from=build /app/publish ./
 # DatabaseMigrationRunner expects these files; never copy a database or backups.

@@ -32,7 +32,7 @@ RUN dotnet publish FocusUp.csproj \
 
 
 # production server
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS production
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS production
 
 WORKDIR /app
 
