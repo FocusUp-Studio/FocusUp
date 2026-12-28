@@ -12,6 +12,7 @@ import time
 import urllib.request
 from pathlib import Path
 
+from release_policy import PolicyError, select_mode
 from smoke import API_ORIGIN, WEB_ORIGIN, SHA, VERSION, NoRedirect, SmokeFailure, assert_health, check, fetch
 
 ENDPOINT = "https://backboard.railway.app/graphql/v2"
@@ -45,11 +46,13 @@ def require(condition, message):
         raise GateError(message)
 
 
-def config(env=os.environ):
-    require(env.get("GITHUB_REPOSITORY") == "FocusUp-Studio/FocusUp" and
-            env.get("GITHUB_REF") == "refs/heads/main" and
-            env.get("GITHUB_EVENT_NAME") in ("push", "workflow_dispatch") and
-            env.get("FOCUSUP_ENABLE_IMMUTABLE_DEPLOY") == "true", "Protected main and explicit opt-in required")
+def config(env=os.environ, command="preflight"):
+    try:
+        mode = select_mode(env)
+    except PolicyError as error:
+        raise GateError("Protected main and explicit production opt-in required") from error
+    require(mode in ("deploy", "rollback") and (command == "preflight" or command == mode),
+            "Railway operations require the matching production release path")
     keys = ("FOCUSUP_RAILWAY_PROJECT_ID", "FOCUSUP_RAILWAY_ENVIRONMENT_ID",
             "FOCUSUP_RAILWAY_BACKEND_ID", "FOCUSUP_RAILWAY_FRONTEND_ID")
     ids = [env.get(k, "") for k in keys]
@@ -247,7 +250,7 @@ def main():
     p.add_argument("--acknowledge-schema-compatible", action="store_true")
     args = p.parse_args()
     try:
-        railway = Railway(config())
+        railway = Railway(config(command=args.command))
         if args.command == "preflight":
             previous = railway.preflight()
             args.previous.write_text(json.dumps(previous, indent=2) + "\n")
