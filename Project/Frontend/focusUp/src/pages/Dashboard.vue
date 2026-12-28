@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { getUserError } from '@/utils/userError'
 import NavAuth from '@/components/layout/NavAuth.vue'
 import StatsOverviewCard from '@/components/ui/StatsOverviewCard.vue'
 import StatsCompletedTask from '@/components/ui/StatsCompletedTask.vue'
@@ -191,7 +192,7 @@ onMounted(async () => {
       return
     }
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Failed to fetch dashboard data'
+    error.value = getUserError(e)
   } finally {
     loadingDashboard.value = false
   }
@@ -218,7 +219,7 @@ async function submitTask(task: CreateTaskType) : Promise<boolean> {
     showPopUpTask.value = false
     return true
   } catch (e) {
-    console.error(e)
+    taskStore.error = getUserError(e)
     return false
   }
 }

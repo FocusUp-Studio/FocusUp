@@ -101,6 +101,8 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const authStore = useAuthStore()
 
+  await authStore.restoreSession()
+
   if (!authStore.user && authStore.token) {
     try{
         await authStore.me()

@@ -1,0 +1,25 @@
+# Official .NET 10 SDK image pinned by registry manifest digest.
+FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60
+
+WORKDIR /src
+COPY Backend/FocusUp/FocusUp.csproj Backend/FocusUp/
+COPY Backend/FocusUp.E2EHost/FocusUp.E2EHost.csproj Backend/FocusUp.E2EHost/
+RUN dotnet restore Backend/FocusUp.E2EHost/FocusUp.E2EHost.csproj
+
+COPY Backend/FocusUp/ Backend/FocusUp/
+COPY Backend/FocusUp.E2EHost/ Backend/FocusUp.E2EHost/
+COPY Database/ Database/
+RUN dotnet build --no-restore -c Release Backend/FocusUp.E2EHost/FocusUp.E2EHost.csproj \
+    && chown -R app:app /src
+
+# The existing E2E host substitutes a local FileMailbox for the real email provider.
+# Its database and mailbox are stored exclusively in a throwaway tmpfs at runtime.
+ENV FOCUSUP_E2E_DIR=/test-data \
+    PORT=5167 \
+    ASPNETCORE_ENVIRONMENT=Testing \
+    DOTNET_CLI_HOME=/tmp \
+    DOTNET_NOLOGO=1 \
+    DOTNET_CLI_TELEMETRY_OPTOUT=1
+
+USER app
+ENTRYPOINT ["dotnet", "Backend/FocusUp.E2EHost/bin/Release/net10.0/FocusUp.E2EHost.dll"]

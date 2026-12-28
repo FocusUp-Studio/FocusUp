@@ -1,3 +1,4 @@
+import { getUserError } from '@/utils/userError'
 import { useAuthStore } from '@/stores/authStore'
 import { defineStore} from 'pinia'
 import { dashboardApi, getProductivityApi, getStatsApi } from '@/api/stats.api.ts'
@@ -42,7 +43,7 @@ export const useStatsStore = defineStore('stats', () => {
       dashboardData.value = mapped
 
     }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to fetch dashboard'
+      error.value = getUserError(e)
     } finally {
       loading.value = false
     }
@@ -55,7 +56,7 @@ export const useStatsStore = defineStore('stats', () => {
     try{
       statsData.value = await getStatsApi(rangeInDay, from, to)
     }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to fetch stats'
+      error.value = getUserError(e)
     } finally {
       loading.value = false
     }
@@ -81,7 +82,7 @@ export const useStatsStore = defineStore('stats', () => {
 
     }catch(e){
       if (request === productivityRequest) {
-        error.value = e instanceof Error ? e.message : 'Unable to fetch stats'
+        error.value = getUserError(e)
       }
       return null
     } finally {

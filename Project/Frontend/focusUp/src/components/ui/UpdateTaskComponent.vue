@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { getUserError } from '@/utils/userError'
 import { onMounted, ref, watch } from 'vue'
 import { useCategoryStore } from '@/stores/categoryStore.ts'
 import type { Category } from '@/types/category.ts'
@@ -85,7 +86,7 @@ onMounted(async () => {
     await categoryStore.getAllCategories()
     categoryData.value = categoryStore.categoriesData
   }catch(e){
-    error.value = e instanceof Error ? e.message : 'Unable to fetch categories'
+    error.value = getUserError(e)
   }
 })
 </script>

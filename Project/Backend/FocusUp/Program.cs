@@ -4,6 +4,8 @@ using FocusUp.Application.Strategies;
 using FocusUp.Application.Strategies.Interfaces;
 using FocusUp.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using System.IdentityModel.Tokens.Jwt;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using static System.Threading.Tasks.Task;
@@ -16,15 +18,54 @@ using FocusUp.Application.Interfaces;
 using Resend;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 256 * 1024);
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")!;
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("DefaultConnection is required.");
+
+static bool IsPlaceholder(string value) =>
+    value.Contains("PLACEHOLDER", StringComparison.OrdinalIgnoreCase)
+    || value.Contains("PLATZHALTER", StringComparison.OrdinalIgnoreCase)
+    || value.Contains("CHANGE_ME", StringComparison.OrdinalIgnoreCase)
+    || value.Contains("CHANGEME", StringComparison.OrdinalIgnoreCase)
+    || value.StartsWith("YOUR_", StringComparison.OrdinalIgnoreCase);
+
+var jwtSecret = builder.Configuration["Jwt:Secret"];
+var issuer = builder.Configuration["Jwt:Issuer"];
+var audience = builder.Configuration["Jwt:Audience"];
+if (string.IsNullOrWhiteSpace(jwtSecret) || Encoding.UTF8.GetByteCount(jwtSecret) < 32
+    || IsPlaceholder(jwtSecret))
+    throw new InvalidOperationException("Jwt:Secret requires at least 32 bytes of cryptographically random material.");
+if (string.IsNullOrWhiteSpace(issuer) || string.IsNullOrWhiteSpace(audience))
+    throw new InvalidOperationException("Jwt:Issuer and Jwt:Audience are required.");
+
+// The deployment frontend is cross-origin from the API. Only exact declared
+// origins receive credentialed CORS and may submit browser cookie operations.
+var localEnvironment = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing");
+var configuredOrigins = builder.Configuration.GetSection("Security:FrontendOrigins").Get<string[]>()
+    ?? ["https://www.focusup.ch"];
+if (configuredOrigins.Any(value =>
+        !Uri.TryCreate(value, UriKind.Absolute, out var uri) ||
+        !string.Equals(uri.GetLeftPart(UriPartial.Authority), value, StringComparison.OrdinalIgnoreCase) ||
+        !string.IsNullOrEmpty(uri.UserInfo) || value.Contains('*') ||
+        (!localEnvironment && uri.IsLoopback) ||
+        (uri.Scheme != Uri.UriSchemeHttps &&
+            !(localEnvironment && uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback))))
+    throw new InvalidOperationException("Security:FrontendOrigins requires exact HTTPS origins (localhost HTTP only in local environments).");
+var frontendOrigins = configuredOrigins.AsEnumerable();
+if (localEnvironment)
+    frontendOrigins = frontendOrigins.Concat(["http://localhost:5173", "http://localhost:4175", "http://localhost:5167"]);
+var allowedOrigins = frontendOrigins.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
 var resendApiKey = builder.Configuration["Resend:ApiKey"];
 
-if (string.IsNullOrEmpty(resendApiKey))
-{
+if (string.IsNullOrWhiteSpace(resendApiKey))
     throw new InvalidOperationException("Die Konfiguration Resend:ApiKey fehlt.");
-}
+
+if (!localEnvironment && (IsPlaceholder(resendApiKey) ||
+    !resendApiKey.StartsWith("re_", StringComparison.Ordinal) ||
+    resendApiKey.Length < 16 || resendApiKey[3..].All(c => c is 'x' or 'X')))
+    throw new InvalidOperationException("Resend:ApiKey requires a configured production sending key; do not use an example value.");
 
 builder.Services.AddHttpClient<ResendClient>();
 
@@ -35,10 +76,17 @@ builder.Services.Configure<ResendClientOptions>(options =>
 
 builder.Services.AddTransient<IResend, ResendClient>();
 
-var databaseConnection = DatabaseConnection.GetInstance(connectionString);
-
-
 var sqliteConfig = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString);
+// Production data belongs in a persistent, explicitly configured database file.
+if (!localEnvironment && (string.IsNullOrWhiteSpace(sqliteConfig.DataSource) ||
+    IsPlaceholder(sqliteConfig.DataSource) ||
+    sqliteConfig.DataSource.Contains("YOUR_DATABASE", StringComparison.OrdinalIgnoreCase) ||
+    sqliteConfig.DataSource == ":memory:" ||
+    sqliteConfig.Mode == Microsoft.Data.Sqlite.SqliteOpenMode.Memory ||
+    !Path.IsPathFullyQualified(sqliteConfig.DataSource)))
+    throw new InvalidOperationException("Production DefaultConnection must point to a persistent absolute SQLite file.");
+
+var databaseConnection = DatabaseConnection.GetInstance(connectionString);
 
 if (!string.IsNullOrWhiteSpace(sqliteConfig.DataSource)
     && sqliteConfig.DataSource != ":memory:"
@@ -56,6 +104,7 @@ new DatabaseMigrationRunner(databaseConnection).Run();
 
 builder.Services.AddSingleton(databaseConnection);
 builder.Services.AddSingleton<PasswordHasher>();
+builder.Services.AddSingleton<AuthRequestThrottle>();
 builder.Services.AddSingleton<JwtTokenService>();
 
 builder.Services.AddEndpointsApiExplorer();
@@ -93,7 +142,9 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", polity =>
     {
-        polity.WithOrigins("http://localhost:5173", "https://www.focusup.ch").AllowAnyHeader().AllowAnyMethod();
+        polity.WithOrigins(allowedOrigins)
+            .WithHeaders("Content-Type", "Authorization", "X-FocusUp-Request")
+            .WithMethods("GET", "HEAD", "POST", "PUT", "DELETE", "PATCH");
         polity.AllowCredentials();
     });
 });
@@ -148,29 +199,45 @@ builder.Services.AddScoped<PasswordResetService>();
 builder.Services.AddSingleton<PasswordResetQueue>();
 builder.Services.AddHostedService<PasswordResetWorkers>();
 
+// IP-based safeguards intentionally use the actual connection address, not an
+// arbitrary forwarded header. Multi-instance deployments additionally need an edge limit.
+static RateLimitPartition<string> IpWindow(HttpContext context, int permits) =>
+    RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = permits,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true,
+        });
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy("password-reset", context =>
-        RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                _ => new FixedWindowRateLimiterOptions
-                {
-                    PermitLimit = 10,
-                    Window = TimeSpan.FromMinutes(1),
-                    QueueLimit = 0,
-                    AutoReplenishment = true,
-                }
-            )
-    );
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        context.Request.Path.StartsWithSegments("/api")
+            ? IpWindow(context, 600)
+            : RateLimitPartition.GetNoLimiter("non-api"));
+    options.AddPolicy("login", context => IpWindow(context, 30));
+    options.AddPolicy("registration", context => IpWindow(context, 20));
+    options.AddPolicy("refresh", context => IpWindow(context, 60));
+    options.AddPolicy("password-forgot", context => IpWindow(context, 10));
+    options.AddPolicy("password-reset", context => IpWindow(context, 10));
+    options.OnRejected = (context, _) =>
+    {
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+            context.HttpContext.Response.Headers.RetryAfter = Math.Ceiling(retryAfter.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return ValueTask.CompletedTask;
+    };
 });
 
-var key = Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Secret"]!);
+var key = Encoding.UTF8.GetBytes(jwtSecret);
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        options.IncludeErrorDetails = true;
+        options.IncludeErrorDetails = false;
 
         options.MapInboundClaims = false;
 
@@ -180,35 +247,103 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer = builder.Configuration["Jwt:Issuer"],
-            ValidAudience = builder.Configuration["Jwt:Audience"],
+            ValidIssuer = issuer,
+            ValidAudience = audience,
+            RequireExpirationTime = true,
+            RequireSignedTokens = true,
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+            ClockSkew = TimeSpan.FromSeconds(30),
             IssuerSigningKey = new SymmetricSecurityKey(key)
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = context =>
+            {
+                // A valid signature alone is insufficient: logout, account deletion
+                // and password reset must disable an already issued access token.
+                var sid = context.Principal?.FindFirst("sid")?.Value;
+                var subject = context.Principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+                if (!Guid.TryParseExact(sid, "N", out _) ||
+                    !int.TryParse(subject, out int userId) || userId <= 0 ||
+                    !context.HttpContext.RequestServices.GetRequiredService<UserRefreshTokenRepository>()
+                        .IsActiveForUser(sid!, userId))
+                    context.Fail("Inactive session.");
+                return System.Threading.Tasks.Task.CompletedTask;
+            }
         };
     });
 
-builder.Services.AddAuthorization();
+// New API routes are authenticated unless explicitly marked AllowAnonymous.
+builder.Services.AddAuthorization(options =>
+    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 var app = builder.Build();
 
-//app.UseHttpsRedirection();
-
-app.UseCors("Frontend");
-
-app.UseStaticFiles(new StaticFileOptions
+// Railway terminates TLS at its edge. Do not trust user-supplied forwarded
+// headers or redirect the internal HTTP hop; publish HSTS on production replies.
+app.Use(async (context, next) =>
 {
-    OnPrepareResponse = ctx =>
+    context.Response.OnStarting(() =>
     {
-        ctx.Context.Response.Headers["Access-Control-Allow-Origin"] = "https://www.focusup.ch";
-        ctx.Context.Response.Headers["Access-Control-Allow-Credentials"] = "true";
+        var headers = context.Response.Headers;
+        headers["X-Content-Type-Options"] = "nosniff";
+        headers["X-Frame-Options"] = "DENY";
+        headers["Referrer-Policy"] = "no-referrer";
+        headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+        if (!localEnvironment)
+            headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            headers["Cache-Control"] = "no-store";
+            headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'";
+        }
+        else if (context.Request.Path.StartsWithSegments("/uploads/badges") &&
+            string.Equals(Path.GetExtension(context.Request.Path.Value), ".svg", StringComparison.OrdinalIgnoreCase))
+        {
+            headers["Content-Security-Policy"] = "default-src 'none'; sandbox; frame-ancestors 'none'";
+        }
+        return System.Threading.Tasks.Task.CompletedTask;
+    });
+
+    // SameSite=None is needed for the hosted frontend. CORS alone does not
+    // prevent a browser from sending a simple cross-origin state-changing POST.
+    // Require the trusted frontend Origin when a browser supplies it.
+    var browserRequest = context.Request.Headers.ContainsKey("Origin") ||
+        context.Request.Headers.ContainsKey("Sec-Fetch-Site");
+    var authPath = context.Request.Path.Value?.TrimEnd('/');
+    bool cookieMutation = string.Equals(authPath, "/api/auth/login", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(authPath, "/api/auth/refresh", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(authPath, "/api/auth/logout", StringComparison.OrdinalIgnoreCase);
+    if (HttpMethods.IsPost(context.Request.Method) && context.Request.Path.StartsWithSegments("/api/auth") &&
+        ((context.Request.Headers.TryGetValue("Origin", out var origin)
+            ? origin.Count != 1 || !allowedOrigins.Contains(origin[0], StringComparer.OrdinalIgnoreCase)
+            : context.Request.Headers["Sec-Fetch-Site"] == "cross-site") ||
+        (cookieMutation && browserRequest && context.Request.Headers["X-FocusUp-Request"] != "1")))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
     }
+    await next();
 });
+if (!localEnvironment)
+    app.UseExceptionHandler(new ExceptionHandlerOptions
+    {
+        ExceptionHandler = async context =>
+            await Results.Problem(title: "An unexpected error has occurred.", statusCode: 500).ExecuteAsync(context)
+    });
 
-app.UseSwagger();
-app.UseSwaggerUI();
+app.UseRouting();
+app.UseCors("Frontend");
+app.UseStaticFiles();
 
-app.UseAuthentication();
-app.UseAuthorization();
+if (localEnvironment)
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 

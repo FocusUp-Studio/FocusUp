@@ -1,18 +1,18 @@
 name: develop
 
-on: 
-  push: 
+on:
+  push:
     branches: [develop]
-  pull_request: 
+  pull_request:
     branches: [develop]
-  workflow_dispatch: 
-  workflow_call: 
+  workflow_dispatch:
+  workflow_call:
 
 concurrency:
-  group: develop - ${{ github.workflow }} - ${{ github.ref }}
+  group: develop-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-permissions: 
+permissions:
   contents: read
 
 defaults:
@@ -20,55 +20,95 @@ defaults:
     working-directory: Project
 
 jobs:
+  version:
+    name: Semantic Versioning
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate version contract
+        run: |
+          python3 security/version/check_version.py
+          python3 -m unittest discover -s security/version -p 'test_*.py'
+      - name: Validate GitHub Actions workflow syntax
+        working-directory: .
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            -o "$RUNNER_TEMP/actionlint.tar.gz"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint"
+
+  source-security:
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    uses: ./.github/workflows/security-source.yml
+
+  container-security:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/security-containers.yml
+
+  dast-security:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/security-dast.yml
+
   frontend:
     timeout-minutes: 10
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     env:
       VITE_API_URL: http://localhost:8080
-
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: Project/Frontend/focusUp/package-lock.json
-
       - run: npm ci
         working-directory: Project/Frontend/focusUp
-
       - name: Run frontend tests
         run: make test-front
-
       - name: Run linting tests
         run: make lint-front
-
       - name: Run build test
         working-directory: Project/Frontend/focusUp
         run: npm run build
 
   e2e:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
         working-directory: Project/Frontend/focusUp
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: Project/Frontend/focusUp/package-lock.json
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npx tsc -p tsconfig.e2e.json
-      - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npx --no-install tsc -p tsconfig.e2e.json
+      - run: npx --no-install playwright test
+        env:
+          FOCUSUP_E2E_PRODUCTION: '1'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: playwright-results
@@ -76,37 +116,54 @@ jobs:
             Project/Frontend/focusUp/playwright-report/
             Project/Frontend/focusUp/test-results/
           retention-days: 7
-          
+
   backend:
     timeout-minutes: 10
-    runs-on: ubuntu-22.04
-
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
-
       - name: Run backend tests
         run: make utest-back
-        
-      - name: Build backend Docker image
-        run: make build-back
-        
+      # Production container builds are performed once in container-security.
+
   database:
     timeout-minutes: 10
-    runs-on: ubuntu-22.04
-
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Install SQLite
         run: |
           sudo apt-get update
           sudo apt-get install -y sqlite3
-
       - name: Run database tests
         shell: pwsh
         run: ./Database/run-tests.ps1
+
+  quality-gate:
+    name: FocusUp Security and Quality Gate
+    needs: [version, source-security, container-security, dast-security, frontend, e2e, backend, database]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require every security and quality job to succeed
+        working-directory: .
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PYTHON'
+          import json, os, sys
+          jobs = json.loads(os.environ['JOB_RESULTS'])
+          failed = [name for name, job in jobs.items() if job.get('result') != 'success']
+          print('Job results:', {name: job.get('result') for name, job in jobs.items()})
+          if failed:
+              sys.exit('Security and quality gate blocked: ' + ', '.join(failed))
+          PYTHON

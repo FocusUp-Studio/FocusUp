@@ -1,4 +1,5 @@
 using FocusUp.Domain.Enums;
+using FocusUp.Common.Exceptions;
 using Microsoft.Data.Sqlite;
 using System;
 using static FocusUp.Domain.Enums.TaskStatus;
@@ -59,8 +60,10 @@ namespace FocusUp.Infrastructure.Repositories
             using var cmd = connection.CreateCommand();
 
             cmd.CommandText = $@"SELECT * FROM {_tableName}
-                                 WHERE (status = '{Open.ToString()}' OR status = '{InProgress.ToString()}')  AND user_id = @user_id";
+                                 WHERE (status = @open OR status = @in_progress)  AND user_id = @user_id";
             cmd.Parameters.AddWithValue("@user_id", userId);
+            cmd.Parameters.AddWithValue("@open", Open.ToString());
+            cmd.Parameters.AddWithValue("@in_progress", InProgress.ToString());
 
             using var reader = cmd.ExecuteReader();
 
@@ -76,8 +79,9 @@ namespace FocusUp.Infrastructure.Repositories
             using var cmd = connection.CreateCommand();
 
             cmd.CommandText = $@"SELECT * FROM {_tableName}
-                                 WHERE status = '{Completed.ToString()}' AND user_id = @user_id";
+                                 WHERE status = @completed AND user_id = @user_id";
             cmd.Parameters.AddWithValue("@user_id", userId);
+            cmd.Parameters.AddWithValue("@completed", Completed.ToString());
 
             using var reader = cmd.ExecuteReader();
 
@@ -113,14 +117,17 @@ namespace FocusUp.Infrastructure.Repositories
 
         public override void Update(Task task)
         {
-            var connection = _dbConnection.GetConnection();
+            using var connection = _dbConnection.CreateOpenConnection();
             using var cmd = connection.CreateCommand();
 
             cmd.CommandText = $@"UPDATE {_tableName}
                                  SET category_id = @category_id, title = @title, description = @description, difficulty = @difficulty, duration_min = @duration_min, due_date = @due_date, status = @status, completed_at = @completed_at, updated_at = @updated_at
-                                 WHERE id = @id";
+                                 WHERE id = @id AND user_id = @user_id AND status IN ('Open', 'InProgress')";
             
+            if (task.Status is not (Open or InProgress))
+                throw new ArgumentException("Task completion requires the completion endpoint.");
             cmd.Parameters.AddWithValue("@id", task.Id);
+            cmd.Parameters.AddWithValue("@user_id", task.UserId);
             cmd.Parameters.AddWithValue("@category_id", (object?)task.CategoryId ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@title", task.Title);
             cmd.Parameters.AddWithValue("@description", task.Description);
@@ -131,7 +138,8 @@ namespace FocusUp.Infrastructure.Repositories
             cmd.Parameters.AddWithValue("@completed_at", (object?)task.CompletedAt ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@updated_at", task.UpdatedAt);
 
-            cmd.ExecuteNonQuery();
+            if (cmd.ExecuteNonQuery() != 1)
+                throw new TaskAlreadyCompletedException(task.Id);
         }
 
         public bool Exists(int id)
@@ -189,8 +197,10 @@ namespace FocusUp.Infrastructure.Repositories
             using var cmd = connection.CreateCommand();
 
             cmd.CommandText = $@"SELECT COUNT(*) AS 'Count' FROM {_tableName}
-                                 WHERE user_id = @user_id AND (status = '{Open.ToString()}' OR status = '{InProgress.ToString()}')";
+                                 WHERE user_id = @user_id AND (status = @open OR status = @in_progress)";
             cmd.Parameters.AddWithValue("@user_id", userId);
+            cmd.Parameters.AddWithValue("@open", Open.ToString());
+            cmd.Parameters.AddWithValue("@in_progress", InProgress.ToString());
 
             var count = cmd.ExecuteScalar();
 
@@ -203,8 +213,9 @@ namespace FocusUp.Infrastructure.Repositories
             using var cmd = connection.CreateCommand();
 
             cmd.CommandText = $@"SELECT COUNT(*) AS 'Count' FROM {_tableName}
-                                 WHERE user_id = @user_id AND status = '{Completed.ToString()}'";
+                                 WHERE user_id = @user_id AND status = @completed";
             cmd.Parameters.AddWithValue("@user_id", userId);
+            cmd.Parameters.AddWithValue("@completed", Completed.ToString());
 
             var count = cmd.ExecuteScalar();
 
@@ -217,8 +228,9 @@ namespace FocusUp.Infrastructure.Repositories
             using var cmd = connection.CreateCommand();
 
             cmd.CommandText = $@"SELECT COUNT(*) AS 'Count' FROM {_tableName}
-                                 WHERE user_id = @user_id AND status = '{Completed.ToString()}' AND (completed_at BETWEEN @from AND @to)";
+                                 WHERE user_id = @user_id AND status = @completed AND (completed_at BETWEEN @from AND @to)";
             cmd.Parameters.AddWithValue("@user_id", userId);
+            cmd.Parameters.AddWithValue("@completed", Completed.ToString());
             cmd.Parameters.AddWithValue("@from", from);
             cmd.Parameters.AddWithValue("@to", to);
 
@@ -233,8 +245,9 @@ namespace FocusUp.Infrastructure.Repositories
             using var cmd = connection.CreateCommand();
 
             cmd.CommandText = $@"SELECT SUM(duration_min) FROM {_tableName}
-                                 WHERE user_id = @user_id AND status = '{Completed.ToString()}' AND (completed_at BETWEEN @from AND @to)";
+                                 WHERE user_id = @user_id AND status = @completed AND (completed_at BETWEEN @from AND @to)";
             cmd.Parameters.AddWithValue("@user_id", userId);
+            cmd.Parameters.AddWithValue("@completed", Completed.ToString());
             cmd.Parameters.AddWithValue("@from", from);
             cmd.Parameters.AddWithValue("@to", to);
 

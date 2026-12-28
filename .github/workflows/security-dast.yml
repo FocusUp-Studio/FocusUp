@@ -1,0 +1,50 @@
+name: Dynamic Application Security Testing
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dast:
+    name: OWASP ZAP (isolated passive scan)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Project/Frontend/focusUp/package-lock.json
+
+      - name: Test DAST report validation and policy
+        run: python3 -m unittest discover -s Project/security/dast -p 'test_*.py'
+
+      - name: Build static frontend for local test origin
+        working-directory: Project/Frontend/focusUp
+        env:
+          VITE_API_URL: ''
+        run: |
+          npm ci
+          npm run build-only
+
+      - name: Run passive DAST on disposable local application
+        env:
+          DAST_REPORT_DIR: ${{ runner.temp }}/focusup-dast-reports
+        run: bash Project/security/dast/run.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        name: Upload DAST evidence
+        if: always()
+        with:
+          name: focusup-zap-report
+          path: ${{ runner.temp }}/focusup-dast-reports/
+          retention-days: 7
+          if-no-files-found: warn

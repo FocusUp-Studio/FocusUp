@@ -1,3 +1,4 @@
+import { getUserError } from '@/utils/userError'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { Badge } from '@/types/badge.ts'
@@ -29,7 +30,7 @@ export const useBadgeStore = defineStore('badge', () => {
       }))
     }
     catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to fetch badges'
+      error.value = getUserError(e)
     } finally {
       loading.value = false
     }
@@ -42,7 +43,7 @@ export const useBadgeStore = defineStore('badge', () => {
     try{
       badgeUnlockedData.value = await getUnlockedBadgesApi()
     }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to fetch unlocked badges'
+      error.value = getUserError(e)
     } finally {
       loading.value = false
     }
@@ -55,7 +56,7 @@ export const useBadgeStore = defineStore('badge', () => {
     try{
       badgeLockedData.value = await getLockedBadgesApi()
     }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to fetch locked badges'
+      error.value = getUserError(e)
     } finally {
       loading.value = false
     }
@@ -66,7 +67,7 @@ export const useBadgeStore = defineStore('badge', () => {
     try{
       return await getBadgeImgByIdApi(nameSlug)
     }catch(e){
-      error.value = e instanceof Error ? e.message : 'Unable to fetch badge image'
+      error.value = getUserError(e)
     }
   }
 

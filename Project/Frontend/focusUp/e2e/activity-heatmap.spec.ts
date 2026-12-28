@@ -20,7 +20,7 @@ const stats = {
 
 async function openStatistics(page: Page, baseURL: string, heatmap: HeatmapResponse) {
   await page.clock.setFixedTime(new Date('2026-04-04T10:00:00Z'))
-  await page.addInitScript(() => localStorage.setItem('token', 'test-session'))
+  await page.addInitScript(() => localStorage.setItem('focusup-session', '1'))
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url())
     if (url.origin !== new URL(baseURL).origin) {
@@ -29,6 +29,9 @@ async function openStatistics(page: Page, baseURL: string, heatmap: HeatmapRespo
     }
 
     switch (url.pathname) {
+      case '/api/Auth/refresh':
+        await route.fulfill({ json: { newAccessToken: 'test-session' } })
+        break
       case '/api/Auth/me':
         await route.fulfill({
           json: { id: 1, username: 'HeatmapTest', email: 'test@example.test' },
@@ -62,28 +65,32 @@ async function openStatistics(page: Page, baseURL: string, heatmap: HeatmapRespo
 }
 
 async function findCellPixel(canvas: Locator, rgb: [number, number, number]) {
-  return canvas.evaluate((element, [red, green, blue]) => {
-    if (!(element instanceof HTMLCanvasElement)) return null
-    const { width, height } = element
-    const data = element.getContext('2d')?.getImageData(0, 0, width, height).data
-    if (!data) return null
+  return canvas.evaluateAll((elements, [red, green, blue]) => {
+    // ECharts 6.1 uses multiple composited canvas layers. Locate a genuinely
+    // rendered cell in whichever layer contains its colour, not a fixed index.
+    for (const element of elements) {
+      if (!(element instanceof HTMLCanvasElement)) continue
+      const { width, height } = element
+      const data = element.getContext('2d')?.getImageData(0, 0, width, height).data
+      if (!data) continue
+      const bounds = element.getBoundingClientRect()
 
-    // Use a pixel surrounded by the same fill so hovering hits the cell itself.
-    for (let y = 2; y < height - 2; y++) {
-      for (let x = 2; x < width - 2; x++) {
-        const matches = (pixelX: number, pixelY: number) => {
-          const index = (pixelY * width + pixelX) * 4
-          return (
-            data[index] === red &&
-            data[index + 1] === green &&
-            data[index + 2] === blue &&
-            data[index + 3] === 255
-          )
-        }
-        if (matches(x, y) && matches(x - 2, y - 2) && matches(x + 2, y + 2)) {
-          return {
-            x: Math.round((x * element.clientWidth) / width),
-            y: Math.round((y * element.clientHeight) / height),
+      for (let y = 2; y < height - 2; y++) {
+        for (let x = 2; x < width - 2; x++) {
+          const matches = (pixelX: number, pixelY: number) => {
+            const index = (pixelY * width + pixelX) * 4
+            return (
+              data[index] === red &&
+              data[index + 1] === green &&
+              data[index + 2] === blue &&
+              data[index + 3] === 255
+            )
+          }
+          if (matches(x, y) && matches(x - 2, y - 2) && matches(x + 2, y + 2)) {
+            return {
+              x: Math.round(bounds.x + (x * bounds.width) / width),
+              y: Math.round(bounds.y + (y * bounds.height) / height),
+            }
           }
         }
       }
@@ -114,8 +121,9 @@ test('zeichnet die XP-Farben und zeigt Datum und XP beim Überfahren', async ({ 
   await expect.poll(() => findCellPixel(canvas, emptyColor)).not.toBeNull()
   await expect.poll(() => findCellPixel(canvas, maxColor)).not.toBeNull()
 
+  await heatmap.scrollIntoViewIfNeeded()
   const point = await findCellPixel(canvas, maxColor)
-  await canvas.hover({ position: point! })
+  await page.mouse.move(point!.x, point!.y)
   await expect(page.getByText('04.04.2026 · 100 XP', { exact: true })).toBeVisible()
 })
 
@@ -128,7 +136,7 @@ test.describe('kleiner Touchscreen', () => {
   }) => {
     const heatmap = await openStatistics(page, baseURL!, 'activity')
     const canvas = heatmap.locator('canvas')
-    await expect(canvas).toBeVisible()
+    await expect(canvas.first()).toBeVisible()
     expect(await heatmap.evaluate((element) => element.scrollWidth)).toBeGreaterThan(
       await heatmap.evaluate((element) => element.clientWidth),
     )
@@ -137,16 +145,16 @@ test.describe('kleiner Touchscreen', () => {
     await expect(heatmap).toBeFocused()
     await heatmap.press('ArrowRight')
     await expect.poll(() => heatmap.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
+    await heatmap.scrollIntoViewIfNeeded()
     await heatmap.evaluate((element) => {
       element.scrollLeft = element.scrollWidth
     })
     const point = await findCellPixel(canvas, await themeColor(page, '--primary-color'))
     expect(point).not.toBeNull()
-    const bounds = await canvas.boundingBox()
     const region = await heatmap.boundingBox()
-    expect(bounds!.x + point!.x).toBeGreaterThan(region!.x)
-    expect(bounds!.x + point!.x).toBeLessThan(region!.x + region!.width)
-    await canvas.tap({ position: point! })
+    expect(point!.x).toBeGreaterThan(region!.x)
+    expect(point!.x).toBeLessThan(region!.x + region!.width)
+    await page.touchscreen.tap(point!.x, point!.y)
     await expect(page.getByText('04.04.2026 · 100 XP', { exact: true })).toBeVisible()
   })
 })

@@ -109,6 +109,18 @@ namespace FocusUp.Infrastructure.Repositories
 
             invalidate.ExecuteNonQuery();
 
+            // Password reset also terminates every browser session. This belongs in
+            // the same transaction so no old refresh/access token survives a reset.
+            using var revoke = connection.CreateCommand();
+            revoke.Transaction = transaction;
+            revoke.CommandText = """
+                UPDATE UserRefreshToken SET revoked_at = @now
+                WHERE user_id = @user_id AND revoked_at IS NULL;
+                """;
+            revoke.Parameters.AddWithValue("@now", now);
+            revoke.Parameters.AddWithValue("@user_id", userId);
+            revoke.ExecuteNonQuery();
+
             transaction.Commit();
             return true;
         }

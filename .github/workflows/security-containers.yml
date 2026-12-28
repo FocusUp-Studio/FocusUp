@@ -1,0 +1,85 @@
+name: Container security, SBOM and licenses
+
+# Called once by develop.yml; that workflow is also called by main.yml.
+# Direct manual runs are for the same read-only scans, not publishing.
+on:
+  workflow_call:
+    inputs:
+      inventory_only:
+        type: boolean
+        default: false
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  container-security:
+    if: ${{ !inputs.inventory_only }}
+    name: Trivy runtime image (${{ matrix.candidate }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        candidate: [backend-railway, backend-compose, frontend]
+    env:
+      FOCUSUP_PUBLIC_API_URL: ${{ vars.FOCUSUP_PUBLIC_API_URL }}
+      LOCAL_IMAGE: focusup-ci-${{ matrix.candidate }}:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+          cache: false
+      - name: Build candidate and scan exact local image
+        env:
+          CANDIDATE: ${{ matrix.candidate }}
+        run: |
+          set -Eeuo pipefail
+          REPORT_DIR="$RUNNER_TEMP/focusup-container-reports"
+          mkdir -p "$REPORT_DIR"
+          Project/security/container/build-image.sh "$CANDIDATE" "$LOCAL_IMAGE"
+          Project/security/container/scan-image.sh "$LOCAL_IMAGE" "$REPORT_DIR"
+      - name: Publish sanitized scan evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: container-security-${{ matrix.candidate }}
+          path: ${{ runner.temp }}/focusup-container-reports/
+          if-no-files-found: warn
+          retention-days: 7
+
+  dependency-inventory:
+    name: Application dependency SBOM and licenses
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+          cache: false
+      - name: Test evidence gates
+        run: |
+          python3 -m unittest discover -s Project/security/container -p 'test_*.py'
+          bash Project/security/container/test-scanners.sh
+          node --test Project/Frontend/focusUp/scripts/collect-license-notices.test.mjs
+      - name: Scan source dependency manifests
+        run: Project/security/container/scan-dependencies.sh "$RUNNER_TEMP/focusup-dependency-reports"
+      - name: Publish sanitized source dependency evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: application-dependency-inventory
+          path: ${{ runner.temp }}/focusup-dependency-reports/
+          if-no-files-found: warn
+          retention-days: 7

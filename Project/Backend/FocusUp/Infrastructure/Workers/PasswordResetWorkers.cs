@@ -30,15 +30,18 @@ namespace FocusUp.Infrastructure.Workers
                     }
                     catch (ResendException exception)
                     {
-                        _logger.LogError(exception,
+                        // Provider exception bodies may contain the destination or
+                        // reset link. Do not attach the exception to the log.
+                        _logger.LogError(
                             "Resend hat den Versand abgelehnt oder konnte nicht erreicht werden. " +
                             "HTTP-Status: {StatusCode}, Fehlertyp: {ErrorType}.",
                             (int?)exception.StatusCode, exception.ErrorType);
                     }
                     catch (Exception exception)
                     {
-                        _logger.LogError(exception,
-                            "Passwort-Reset-Anfrage konnte nicht verarbeitet werden.");
+                        _logger.LogError(
+                            "Passwort-Reset-Anfrage konnte nicht verarbeitet werden. Fehlertyp: {ErrorType}.",
+                            exception.GetType().Name);
                     }
                 }
             }

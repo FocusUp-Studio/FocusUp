@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const baseURL = 'http://localhost:4175'
+const production = process.env.FOCUSUP_E2E_PRODUCTION === '1'
 const directory = process.env.FOCUSUP_E2E_DIR ?? mkdtempSync(join(tmpdir(), 'focusup-e2e-'))
 process.env.FOCUSUP_E2E_DIR = directory
 
@@ -36,10 +37,12 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: 'npm run dev -- --config vite.e2e.config.ts --host localhost --port 4175 --strictPort',
+      command: production
+        ? 'npm run build-only && npm run preview -- --config vite.e2e.config.ts --host localhost --port 4175 --strictPort'
+        : 'npm run dev -- --config vite.e2e.config.ts --host localhost --port 4175 --strictPort',
       env: { VITE_API_URL: '' },
       url: baseURL,
-      timeout: 60_000,
+      timeout: 120_000,
       reuseExistingServer: false,
     },
   ],

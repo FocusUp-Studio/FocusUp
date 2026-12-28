@@ -30,17 +30,29 @@ namespace FocusUp.Application.Services.Auth
             _databaseConnection = databaseConnection;
         }
 
-        public string Login(string usernameOrEmail, string password)
+        public (string AccessToken, UserRefreshToken RefreshToken, string PlainToken) Login(string usernameOrEmail, string password)
         {
             User? user = _userRepository.GetByEmail(usernameOrEmail) ?? _userRepository.GetByUsername(usernameOrEmail);
-
             if (user == null)
+            {
+                _passwordHasher.VerifyUnknownUser(password);
                 throw new UnauthorizedAccessException("Invalid credentials.");
-            
-            if(!_passwordHasher.PasswordVerify(password, user.PasswordHash))
+            }
+
+            if (!_passwordHasher.PasswordVerify(password, user.PasswordHash, out bool needsUpgrade))
                 throw new UnauthorizedAccessException("Invalid credentials.");
 
-            return _jwtTokenService.CreateToken(user);
+            string? upgradedHash = needsUpgrade
+                ? _passwordHasher.PasswordHashing(password)
+                : null;
+
+            string plain = GenerateSecureToken();
+            var refresh = new UserRefreshToken(user.Id, HashToken(plain), DateTime.UtcNow.AddDays(30));
+            // Prevent creating a new session from credentials invalidated by a concurrent reset.
+            if (!_userRefreshTokenRepository.TryCreateSession(refresh, user.PasswordHash, upgradedHash))
+                throw new UnauthorizedAccessException("Invalid credentials.");
+
+            return (_jwtTokenService.CreateToken(user, refresh.SessionId), refresh, plain);
         }
 
         public int Register(string username, string email, string password)
@@ -54,8 +66,7 @@ namespace FocusUp.Application.Services.Auth
 
             User user = new(username, email, passwordHash);
 
-            using var connection = _databaseConnection.GetConnection();
-            connection.Open();
+            using var connection = _databaseConnection.CreateOpenConnection();
             using var transaction = connection.BeginTransaction();
 
             int userId;
@@ -76,57 +87,28 @@ namespace FocusUp.Application.Services.Auth
             }
         }
 
-        public UserRefreshToken? GetRefreshToken(string refreshToken)
+        public (UserRefreshToken Token, string PlainToken)? RotateRefreshToken(string refreshToken)
         {
-            var hashRefreshToken = HashToken(refreshToken);
+            if (!IsRefreshTokenFormat(refreshToken))
+                return null;
 
-            var userRefreshToken = _userRefreshTokenRepository.GetByToken(hashRefreshToken);
-
-            if(userRefreshToken == null)
-                return null;
-            if (userRefreshToken.RevokedAt != null)
-                return null;
-            if(userRefreshToken.ExpiresAt < DateTime.UtcNow)
-                return null;
-            return userRefreshToken;
+            var plain = GenerateSecureToken();
+            var next = _userRefreshTokenRepository.TryRotate(HashToken(refreshToken), HashToken(plain));
+            return next == null ? null : (next, plain);
         }
 
-        public (UserRefreshToken token, string plainToken) CreateRefreshToken(int userId)
+        public void RevokeRefreshToken(string refreshToken)
         {
-            var plainToken = GenerateSecureToken();
-            var tokenHash = HashToken(plainToken);
-
-            var newToken = new UserRefreshToken(
-                    userId,
-                    tokenHash,
-                    DateTime.UtcNow.AddDays(30)
-                );
-
-            _userRefreshTokenRepository.Insert(newToken);
-            return (newToken, plainToken);
+            if (IsRefreshTokenFormat(refreshToken))
+                _userRefreshTokenRepository.RevokeByHash(HashToken(refreshToken));
         }
 
-        public (UserRefreshToken token, string plainToken) RotateRefreshToken(string refreshToken)
-        {
-            var oldToken = GetRefreshToken(refreshToken) ?? throw new Exception("Token not found.");
+        public void RevokeSession(string sessionId, int userId) =>
+            _userRefreshTokenRepository.RevokeSession(sessionId, userId);
 
-            oldToken.SetRevokedAt(DateTime.UtcNow);
-            _userRefreshTokenRepository.UpdateRevokedAt(oldToken);
-
-            var plainToken = GenerateSecureToken();
-            var tokenHash = HashToken(plainToken);
-
-            var newToken = new UserRefreshToken(
-                    oldToken.UserId,
-                    tokenHash,
-                    DateTime.UtcNow.AddDays(30)
-                );
-
-            _userRefreshTokenRepository.Insert(newToken);
-            return (newToken, plainToken);
-        }
-
-        public void SetRevokedAtRefreshToken(UserRefreshToken userRefreshToken) => _userRefreshTokenRepository.UpdateRevokedAt(userRefreshToken);
+        private static bool IsRefreshTokenFormat(string token) =>
+            token.Length == 86 &&
+            token.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
 
         private string GenerateSecureToken()
         {

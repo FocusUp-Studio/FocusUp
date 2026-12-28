@@ -19,13 +19,16 @@ namespace FocusUp.Application.Services.Auth
             _audience = config["Jwt:Audience"] ?? throw new Exception("Jwt:Audience is missing in appsettings.");
         }
 
-        public string CreateToken(User user)
+        public string CreateToken(User user, string sessionId)
         {
+            var now = DateTime.UtcNow;
             var claims = new List<Claim>
             {
-                new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-                new(JwtRegisteredClaimNames.UniqueName, user.Username),
-                new(JwtRegisteredClaimNames.Email, user.Email)
+                new(JwtRegisteredClaimNames.Sub, user.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                new(JwtRegisteredClaimNames.Iat, new DateTimeOffset(now).ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    ClaimValueTypes.Integer64),
+                new("sid", sessionId),
+                new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
             };
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_secret));
@@ -35,7 +38,8 @@ namespace FocusUp.Application.Services.Auth
                     issuer: _issuer,
                     audience: _audience,
                     claims: claims,
-                    expires: DateTime.UtcNow.AddHours(1),
+                    notBefore: now,
+                    expires: now.AddMinutes(15),
                     signingCredentials: credentials
                 );
 

@@ -31,7 +31,7 @@ async function submit() {
       await router.push('/dashboard')
     }
   } catch (e) {
-    error.value = e instanceof Error ? getUserError(e.message) : 'Anmeldung ist fehlgeschlagen.'
+    error.value = getUserError(e)
   }
 }
 
@@ -190,6 +190,8 @@ onMounted(() => {
                 placeholder="max@beispiel.ch"
                 required
                 v-model="usernameOrEmail"
+                maxlength="254"
+                autocomplete="username"
               />
             </div>
 
@@ -207,6 +209,8 @@ onMounted(() => {
                 placeholder="••••••••"
                 required
                 v-model="password"
+                maxlength="1024"
+                autocomplete="current-password"
               />
 
               <button

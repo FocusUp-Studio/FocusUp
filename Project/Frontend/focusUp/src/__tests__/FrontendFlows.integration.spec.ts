@@ -6,7 +6,7 @@ import Badges from '@/components/ui/Badges.vue'
 import StatsCard from '@/components/ui/StatsCard.vue'
 import StatsOverviewCard from '@/components/ui/StatsOverviewCard.vue'
 import TaskCompleteHandler from '@/components/ui/CompleteTaskComponents/TaskCompleteHandler.vue'
-import { useAuthStore } from '@/stores/authStore'
+import { SESSION_HINT, useAuthStore } from '@/stores/authStore'
 import { useTaskStore } from '@/stores/taskStore'
 import { useStatsStore } from '@/stores/statsStore'
 import { useCategoryStore } from '@/stores/categoryStore'
@@ -124,7 +124,9 @@ describe('Seitenübergreifende Frontend-Integration', () => {
     expect(requests('POST', '/api/tasks')).toHaveLength(refreshSucceeds ? 2 : 1)
     expect(router.currentRoute.value.path).toBe(refreshSucceeds ? '/tasks' : '/login')
     expect(useAuthStore().isAuth).toBe(refreshSucceeds)
-    expect(localStorage.getItem('token')).toBe(refreshSucceeds ? 'refreshed' : null)
+    expect(localStorage.getItem('token')).toBeNull()
+    expect(useAuthStore().token).toBe(refreshSucceeds ? 'refreshed' : null)
+    expect(localStorage.getItem(SESSION_HINT)).toBe(refreshSucceeds ? '1' : null)
     expect(requests('POST', '/api/tasks')[requests('POST', '/api/tasks').length - 1]?.headers.get('Authorization'))
       .toBe(refreshSucceeds ? 'Bearer refreshed' : 'Bearer test-token')
 

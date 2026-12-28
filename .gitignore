@@ -47,3 +47,17 @@ Project/Backend/FocusUp/appsettings.json
 **/test-results/
 **/blob-report/
 **/playwright/.cache/
+# Lokale Konfiguration/Secrets und SQLite-Laufzeitdaten
+.env.*
+!.env.example
+**/appsettings.*.Local.json
+*.csproj.Backup.tmp
+*.db
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+
+# Python Security-Checks
+__pycache__/
+*.py[cod]

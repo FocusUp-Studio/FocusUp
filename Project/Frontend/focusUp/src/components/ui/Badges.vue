@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import SafeBadgeIcon from '@/components/ui/SafeBadgeIcon.vue'
+
 defineOptions({ name: 'AppBadges' })
 
   const props = defineProps<{
@@ -13,7 +15,7 @@ defineOptions({ name: 'AppBadges' })
 <template>
   <div :class="checked ? 'checked lift-hover' : 'unchecked' " class="badge text-center flex flex-col gap-2 justify-center items-center rounded-ls border-2 border-[var(--border-color)]">
     <div class="flex justify-center items-center w-[45px] h-[45px] p-2 bg-[var(--primary-color-light)] text-[var(--primary-color)] rounded-lg">
-      <div v-html="svg" class="w-full h-full"></div>
+      <SafeBadgeIcon :markup="svg" />
     </div>
     <span class="font-semibold text-sm">{{ props.name }}</span>
   </div>

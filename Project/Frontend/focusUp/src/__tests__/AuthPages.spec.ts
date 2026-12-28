@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
 import router from '@/router'
-import { useAuthStore } from '@/stores/authStore'
+import { SESSION_HINT, useAuthStore } from '@/stores/authStore'
+import { registrationFailureMessage } from '@/utils/apiError'
 import { dashboardRoutes, json, mockHttp, noContent, openPage, submit } from './testSupport'
 
 const password = 'TestPasswort42!'
 const email = 'nora@example.test'
+const resetToken = 'aB12'.repeat(16)
 
 async function fillRegistration(page: VueWrapper, confirmation = password) {
   await page.get('input#username').setValue('NoraTest')
@@ -34,7 +36,10 @@ describe('Anmeldung', () => {
     const [request] = requests('POST', '/api/Auth/login')
     expect(request?.body).toEqual({ UsernameOrEmail: email, Password: password })
     expect(request?.credentials).toBe('include')
-    expect(localStorage.getItem('token')).toBe('new-token')
+    expect(request?.headers.get('X-FocusUp-Request')).toBe('1')
+    expect(useAuthStore().token).toBe('new-token')
+    expect(localStorage.getItem('token')).toBeNull()
+    expect(localStorage.getItem(SESSION_HINT)).toBe('1')
     expect(useAuthStore().isAuth).toBe(true)
     expect(router.currentRoute.value.path).toBe('/dashboard')
   })
@@ -71,6 +76,18 @@ describe('Registrierung', () => {
     expect(router.currentRoute.value.path).toBe('/register')
   })
 
+  it('zeigt die Passwort-Längenregel und blockiert zu kurze Passwörter lokal', async () => {
+    const requests = mockHttp()
+    const page = await openPage('/register')
+    await fillRegistration(page)
+    await page.get('#password').setValue('kurz')
+    await page.get('#passwordConfirm').setValue('kurz')
+    await submit(page)
+    expect(page.get('#register-password-rules').text()).toContain('12 bis 128 Zeichen')
+    expect(page.text()).toContain('Das Passwort muss 12 bis 128 Zeichen enthalten.')
+    expect(requests('POST', '/api/Auth/register')).toHaveLength(0)
+  })
+
   it('registriert den Account und meldet ihn anschliessend an', async () => {
     const requests = mockHttp({
       ...dashboardRoutes,
@@ -90,7 +107,9 @@ describe('Registrierung', () => {
       UsernameOrEmail: 'NoraTest',
       Password: password,
     })
-    expect(localStorage.getItem('token')).toBe('registered-token')
+    expect(useAuthStore().token).toBe('registered-token')
+    expect(localStorage.getItem('token')).toBeNull()
+    expect(localStorage.getItem(SESSION_HINT)).toBe('1')
     expect(router.currentRoute.value.path).toBe('/dashboard')
   })
 
@@ -101,7 +120,7 @@ describe('Registrierung', () => {
     await submit(page)
 
     expect(page.text()).toContain(
-      'Dieser Benutzername oder diese E-Mail-Adresse existiert bereits.',
+      registrationFailureMessage,
     )
     expect(router.currentRoute.value.path).toBe('/register')
   })
@@ -151,27 +170,40 @@ describe('Passwort vergessen', () => {
 })
 
 describe('Passwort zurücksetzen', () => {
-  it('sendet den URL-Token und das neue Passwort als JSON', async () => {
+  it.each(['?token=', '#token='])('sendet den %s Token als JSON, entfernt ihn aber aus der URL', async delimiter => {
     const requests = mockHttp({ 'POST /api/Auth/reset-password': () => noContent() })
-    const page = await openPage('/reset-password?token=token%2B123')
+    const page = await openPage('/reset-password' + delimiter + resetToken)
+    expect(router.currentRoute.value.fullPath).toBe('/reset-password')
     await fillReset(page)
     await submit(page)
 
     expect(requests('POST', '/api/Auth/reset-password').map((request) => request.body)).toEqual([
-      { token: 'token+123', newPassword: password },
+      { token: resetToken, newPassword: password },
     ])
     expect(page.text()).toContain('Das Passwort konnte erfolgreich geändert werden.')
     expect(page.find('a[href="/login"]').exists()).toBe(true)
   })
 
   it('sendet bei abweichender Bestätigung keine Anfrage', async () => {
-    const page = await openPage('/reset-password?token=token123')
+    const page = await openPage('/reset-password#token=' + resetToken)
     await fillReset(page, 'AnderesPasswort')
     await submit(page)
     expect(page.text()).toContain('Die beiden Passwörter stimmen nicht überein.')
   })
 
-  it.each(['/reset-password', '/reset-password?token=a&token=b'])(
+  it('blockiert ein zu kurzes neues Passwort und zeigt die Längenregel', async () => {
+    const requests = mockHttp()
+    const page = await openPage('/reset-password#token=' + resetToken)
+    const inputs = page.findAll('form input')
+    await inputs[0]!.setValue('kurz')
+    await inputs[1]!.setValue('kurz')
+    await submit(page)
+    expect(page.get('#reset-password-rules').text()).toContain('12 bis 128 Zeichen')
+    expect(page.text()).toContain('Das Passwort muss 12 bis 128 Zeichen enthalten.')
+    expect(requests('POST', '/api/Auth/reset-password')).toHaveLength(0)
+  })
+
+  it.each(['/reset-password', '/reset-password?token=a&token=b', '/reset-password?token=' + resetToken + '#token=' + resetToken, '/reset-password#token=' + resetToken + '&token=' + resetToken])(
     'verhindert das Absenden ohne eindeutigen Token bei %s',
     async (path) => {
       const page = await openPage(path)
@@ -186,7 +218,7 @@ describe('Passwort zurücksetzen', () => {
       'POST /api/Auth/reset-password': () =>
         json({ message: 'Der Link ist ungültig oder abgelaufen.' }, 400),
     })
-    const page = await openPage('/reset-password?token=expired')
+    const page = await openPage('/reset-password#token=' + resetToken)
     await fillReset(page)
     await submit(page)
     expect(page.text()).toContain('Der Link ist ungültig oder abgelaufen.')

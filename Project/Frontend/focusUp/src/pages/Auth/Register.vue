@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { getUserError } from '@/utils/userError'
+import { EMAIL_MAX, NEW_PASSWORD_MIN, NEW_PASSWORD_MAX, USERNAME_MAX, passwordLengthMessage, validEmail, validNewPassword } from '@/utils/authValidation'
 import Logo from '@/components/ui/Logo.vue'
 import { onMounted, ref } from 'vue'
 import { useAuthStore } from '@/stores/authStore.ts'
@@ -27,19 +29,33 @@ const authStore = useAuthStore()
 const router = useRouter()
 
 async function register() {
+  error.value = null
   if (password.value !== passwordConfirm.value) {
     error.value = 'Beide Passwörter müssen identisch sein.'
     return
   }
 
+  if (!username.value.trim() || username.value.trim().length > USERNAME_MAX) {
+    error.value = 'Der Benutzername muss 1 bis 50 Zeichen enthalten.'
+    return
+  }
+  if (!validEmail(email.value.trim())) {
+    error.value = 'Gib eine gültige E-Mail-Adresse ein (maximal 254 Zeichen).'
+    return
+  }
+  if (!validNewPassword(password.value)) {
+    error.value = passwordLengthMessage
+    return
+  }
+
   try {
-    await authStore.register(username.value, email.value, password.value)
+    await authStore.register(username.value.trim(), email.value.trim(), password.value)
 
     error.value = authStore.error
 
     if (!authStore.loading && !authStore.error) await router.push('/dashboard')
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Beim Registieren ist etwas schief gelaufen.'
+    error.value = getUserError(e)
   }
 }
 
@@ -184,7 +200,7 @@ onMounted(() => {
           </p>
 
           <!-- Form (input elements)-->
-          <form @submit.prevent @submit="register">
+          <form novalidate @submit.prevent="register">
             <div class="flex flex-col items-start justify-center mt-5 gap-1">
               <div
                 class="flex items-center justify-start gap-1 text-[var(--text-color-light)] text-xs uppercase"
@@ -198,6 +214,8 @@ onMounted(() => {
                 type="text"
                 placeholder="max"
                 v-model="username"
+                :maxlength="USERNAME_MAX"
+                autocomplete="username"
                 required
               />
             </div>
@@ -215,6 +233,8 @@ onMounted(() => {
                 type="email"
                 placeholder="max@beispiel.ch"
                 v-model="email"
+                :maxlength="EMAIL_MAX"
+                autocomplete="email"
                 required
               />
             </div>
@@ -232,6 +252,10 @@ onMounted(() => {
                 :type="showPassword() ? 'text' : 'password'"
                 placeholder="••••••••"
                 v-model="password"
+                :minlength="NEW_PASSWORD_MIN"
+                :maxlength="NEW_PASSWORD_MAX"
+                autocomplete="new-password"
+                aria-describedby="register-password-rules"
                 required
               />
 
@@ -254,6 +278,10 @@ onMounted(() => {
               </button>
             </div>
 
+            <p id="register-password-rules" class="mt-2 text-xs text-[var(--text-color-light)]">
+              12 bis 128 Zeichen. Verwende ein einzigartiges, langes Passwort.
+            </p>
+
             <div class="relative flex flex-col items-start justify-center mt-5 gap-1">
               <div
                 class="flex items-center justify-start gap-1 text-[var(--text-color-light)] text-xs uppercase"
@@ -267,6 +295,9 @@ onMounted(() => {
                 :type="showPasswordConfirm() ? 'text' : 'password'"
                 placeholder="••••••••"
                 v-model="passwordConfirm"
+                :minlength="NEW_PASSWORD_MIN"
+                :maxlength="NEW_PASSWORD_MAX"
+                autocomplete="new-password"
                 required
               />
 

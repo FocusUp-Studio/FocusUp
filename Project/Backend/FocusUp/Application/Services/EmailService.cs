@@ -31,9 +31,8 @@ namespace FocusUp.Application.Services
             if (!response.Success)
                 throw response.Exception;
 
-            _logger.LogInformation(
-                "Resend hat die E-Mail angenommen. E-Mail-ID: {EmailId}.",
-                response.Content);
+            // Do not log provider identifiers, recipient addresses or message bodies.
+            _logger.LogInformation("Resend hat die E-Mail angenommen.");
         }
     }
 }

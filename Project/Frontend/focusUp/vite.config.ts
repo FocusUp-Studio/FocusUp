@@ -14,8 +14,11 @@ export default defineConfig({
   server: {
     host: "0.0.0.0",
     port: 5173,
-    allowedHosts: true
+    // Default Vite host validation permits localhost and IPs. Do not allow arbitrary hostnames.
   },
+
+  // Keep fonts and images as same-origin files, matching the production CSP.
+  build: { assetsInlineLimit: 0 },
 
   resolve: {
     alias: {

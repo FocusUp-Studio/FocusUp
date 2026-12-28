@@ -12,7 +12,7 @@ namespace FocusUp.Infrastructure.Repositories
 
         public override User? GetById(int id)
         {
-            var connection = _dbConnection.GetConnection();
+            using var connection = _dbConnection.CreateOpenConnection();
             using var cmd = connection.CreateCommand();
 
             cmd.CommandText = $@"SELECT * FROM {_tableName}
@@ -28,7 +28,7 @@ namespace FocusUp.Infrastructure.Repositories
 
         public User? GetByUsername(string username)
         {
-            var connection = _dbConnection.GetConnection();
+            using var connection = _dbConnection.CreateOpenConnection();
             using var cmd = connection.CreateCommand();
 
             cmd.CommandText = $@"SELECT * FROM {_tableName}
@@ -45,7 +45,7 @@ namespace FocusUp.Infrastructure.Repositories
 
         public User? GetByEmail(string email)
         {
-            var connection = _dbConnection.GetConnection();
+            using var connection = _dbConnection.CreateOpenConnection();
             using var cmd = connection.CreateCommand();
 
             cmd.CommandText = $@"SELECT * FROM {_tableName}
@@ -117,7 +117,7 @@ namespace FocusUp.Infrastructure.Repositories
 
         public bool ExistsByUsername(string username)
         {
-            var connection = _dbConnection.GetConnection();
+            using var connection = _dbConnection.CreateOpenConnection();
             using var cmd = connection.CreateCommand();
 
             cmd.CommandText = $@"SELECT 1 FROM {_tableName}
@@ -134,7 +134,7 @@ namespace FocusUp.Infrastructure.Repositories
 
         public bool ExistsByEmail(string email)
         {
-            var connection = _dbConnection.GetConnection();
+            using var connection = _dbConnection.CreateOpenConnection();
             using var cmd = connection.CreateCommand();
 
             cmd.CommandText = $@"SELECT 1 FROM {_tableName}

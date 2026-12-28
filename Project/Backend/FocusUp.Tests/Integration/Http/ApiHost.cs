@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -25,18 +26,25 @@ public sealed class TestMailbox : IEmailService
     }
 }
 
-public sealed class ApiHost : WebApplicationFactory<AuthController>
+public sealed class ApiHost(string environment = "Development", IReadOnlyDictionary<string, string>? overrides = null) : WebApplicationFactory<AuthController>
 {
     public TestMailbox Mail { get; } = new();
     public DatabaseConnection Db { get; } = TestDatabaseHelper.Db;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.UseEnvironment(environment);
         builder.UseSetting("ConnectionStrings:DefaultConnection", TestDatabaseHelper.ConnectionString);
-        builder.UseSetting("Resend:ApiKey", "test-only");
-        builder.UseSetting("Jwt:Secret", "focusup-integration-tests-only-0123456789abcdef");
+        // Generate unused production-shaped values; the test mailbox never sends externally.
+        builder.UseSetting("Resend:ApiKey", "re_" + Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
+        builder.UseSetting("Jwt:Secret", environment == "Production"
+            ? Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+            : "focusup-integration-tests-only-0123456789abcdef");
         builder.UseSetting("Jwt:Audience", "test-client");
         builder.UseSetting("Jwt:Issuer", "focusup-tests");
+        if (overrides != null)
+            foreach (var (key, value) in overrides)
+                builder.UseSetting(key, value);
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IEmailService>();
