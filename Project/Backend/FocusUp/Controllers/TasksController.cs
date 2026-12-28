@@ -124,11 +124,11 @@ namespace FocusUp.Controllers
         [HttpPost]
         public IActionResult CreateTask([FromBody] CreateTaskRequest createTaskRequest)
         {
-            if (createTaskRequest == null)
-                return BadRequest();
-
             if (!TryGetUserId(out int userId))
                 return Unauthorized();
+
+            if (createTaskRequest == null)
+                return BadRequest();
 
             if (!Enum.TryParse(createTaskRequest.Difficulty, true, out TaskDifficultyType taskDifficulty) || !Enum.IsDefined(taskDifficulty))
                 return BadRequest("Parsing to TaskDifficultyType failed.");
@@ -165,11 +165,11 @@ namespace FocusUp.Controllers
         [ProducesResponseType(typeof(TaskUpdateResponse), StatusCodes.Status200OK)]
         public IActionResult UpdateTask(int id, [FromBody] UpdateTaskRequest updateTaskRequest)
         {
-            if (updateTaskRequest == null)
-                return BadRequest();
-
             if (!TryGetUserId(out int userId))
                 return Unauthorized();
+
+            if (updateTaskRequest == null)
+                return BadRequest();
 
             if (!Enum.TryParse(updateTaskRequest.Difficulty, true, out TaskDifficultyType taskDifficulty) || !Enum.IsDefined(taskDifficulty))
                 return BadRequest("Parsing to TaskDifficultyType failed.");
@@ -297,7 +297,7 @@ namespace FocusUp.Controllers
             if (string.IsNullOrWhiteSpace(userIdClaim))
                 return false;
 
-            return int.TryParse(userIdClaim, out userId);
+            return int.TryParse(userIdClaim, out userId) && userId > 0;
         }
     }
 }
