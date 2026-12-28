@@ -100,7 +100,7 @@ namespace FocusUp.Infrastructure.Repositories
                                  WHERE id = @id";
 
             cmd.Parameters.AddWithValue("@id", userStats.Id);
-            
+
             cmd.Parameters.AddWithValue("@total_xp", userStats.TotalXp);
             cmd.Parameters.AddWithValue("@tasks_done", userStats.TasksDone);
             cmd.Parameters.AddWithValue("@tasks_open", userStats.TasksOpen);

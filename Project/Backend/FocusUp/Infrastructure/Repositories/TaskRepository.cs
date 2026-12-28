@@ -100,7 +100,7 @@ namespace FocusUp.Infrastructure.Repositories
                                  (user_id, category_id, title, description, difficulty, duration_min, due_date, status)
                                  VALUES (@user_id, @category_id, @title, @description, @difficulty, @duration_min, @due_date, @status);
                                  SELECT last_insert_rowid()";
-            
+
             cmd.Parameters.AddWithValue("@user_id", task.UserId);
             cmd.Parameters.AddWithValue("@category_id", (object?)task.CategoryId ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@title", task.Title);
@@ -123,7 +123,7 @@ namespace FocusUp.Infrastructure.Repositories
             cmd.CommandText = $@"UPDATE {_tableName}
                                  SET category_id = @category_id, title = @title, description = @description, difficulty = @difficulty, duration_min = @duration_min, due_date = @due_date, status = @status, completed_at = @completed_at, updated_at = @updated_at
                                  WHERE id = @id AND user_id = @user_id AND status IN ('Open', 'InProgress')";
-            
+
             if (task.Status is not (Open or InProgress))
                 throw new ArgumentException("Task completion requires the completion endpoint.");
             cmd.Parameters.AddWithValue("@id", task.Id);
@@ -174,7 +174,7 @@ namespace FocusUp.Infrastructure.Repositories
             cmd.ExecuteNonQuery();
         }
 
-        public void UpdateStatus(int taskId, Domain.Enums.TaskStatus status, SqliteConnection connection, SqliteTransaction transaction , DateTime? completedAt)
+        public void UpdateStatus(int taskId, Domain.Enums.TaskStatus status, SqliteConnection connection, SqliteTransaction transaction, DateTime? completedAt)
         {
             using var cmd = connection.CreateCommand();
             cmd.Transaction = transaction;
@@ -253,7 +253,7 @@ namespace FocusUp.Infrastructure.Repositories
 
             var duration = cmd.ExecuteScalar();
 
-            if(duration == null || duration == DBNull.Value)
+            if (duration == null || duration == DBNull.Value)
                 return 0;
 
             return Convert.ToInt32(duration);

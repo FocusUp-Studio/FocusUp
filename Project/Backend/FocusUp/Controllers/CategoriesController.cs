@@ -54,14 +54,15 @@ namespace FocusUp.Controllers
             {
                 var category = _categoryService.GetCategoryById(id);
 
-                if(category == null)
+                if (category == null)
                     return NotFound();
 
                 if (category.UserId != userId)
                     return Forbid();
 
                 return Ok(new { category.Name, category.Color });
-            } catch(Exception)
+            }
+            catch (Exception)
             {
                 return StatusCode(500, "An unexpected error has occurred.");
             }
@@ -70,7 +71,7 @@ namespace FocusUp.Controllers
         [HttpPost("")]
         public IActionResult CreateCategory([FromBody] CategoryRequest categoryRequest)
         {
-            if(categoryRequest == null)
+            if (categoryRequest == null)
                 return BadRequest();
 
             if (!TryGetUserId(out int userId))
@@ -83,7 +84,7 @@ namespace FocusUp.Controllers
             {
                 var category = new Category(userId, categoryRequest.Name, categoryRequest.Color);
 
-                if(!category.ValidateData())
+                if (!category.ValidateData())
                     return BadRequest();
 
                 int categoryId = _categoryService.CreateCategory(category);
@@ -109,7 +110,7 @@ namespace FocusUp.Controllers
             {
                 var category = _categoryService.GetCategoryById(id);
 
-                if(category == null)
+                if (category == null)
                     return NotFound();
 
                 if (category.UserId != userId)
