@@ -415,8 +415,9 @@ def export_reports(directory, admin_token, scanner_exit, revision, metadata_file
     if component_parameter not in params:
         raise RuntimeError('Unsupported issues API scope')
     issues = paginated('/api/issues/search', 'issues', admin_token, **{component_parameter: PROJECT})
-    hotspots = paginated('/api/hotspots/search', 'hotspots', admin_token, projectKey=PROJECT)
     save(directory, 'issues.json', {'total': len(issues), 'findings': [sanitize_finding(x) for x in issues]})
+    # SonarQube 26.12 removed projectKey from the hotspots search API.
+    hotspots = paginated('/api/hotspots/search', 'hotspots', admin_token, project=PROJECT)
     save(directory, 'hotspots.json', {'total': len(hotspots), 'findings': [sanitize_finding(x, True) for x in hotspots]})
     print(f'SonarQube gate={gate["status"]}, issues={len(issues)}, hotspots={len(hotspots)}, '
           f'failed={assessment["failedConditions"]}, unassessed={assessment["unassessedConditions"]}')
