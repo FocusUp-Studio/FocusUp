@@ -261,8 +261,13 @@ public sealed class SqliteBackupTests : IDisposable
 
         if (!OperatingSystem.IsWindows())
         {
-            Directory.CreateDirectory(Backups, UnixFileMode.UserRead | UnixFileMode.UserWrite |
-                UnixFileMode.UserExecute | UnixFileMode.OtherRead);
+            // A restrictive CI umask may strip unsafe bits during creation.
+            // Set and verify the unsafe mode explicitly before exercising the guard.
+            var insecureMode = UnixFileMode.UserRead | UnixFileMode.UserWrite |
+                UnixFileMode.UserExecute | UnixFileMode.OtherRead;
+            Directory.CreateDirectory(Backups);
+            File.SetUnixFileMode(Backups, insecureMode);
+            Assert.Equal(insecureMode, File.GetUnixFileMode(Backups));
             Assert.Throws<InvalidOperationException>(() => Store());
         }
     }
