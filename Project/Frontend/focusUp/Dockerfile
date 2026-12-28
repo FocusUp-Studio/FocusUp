@@ -25,5 +25,11 @@ FROM nginx:stable-alpine AS production
 RUN apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
+# Source identity is baked into an immutable runtime file, never read from Railway variables.
+ARG FOCUSUP_SOURCE_REVISION=development
+ARG FOCUSUP_RELEASE_VERSION=development
+RUN case "$FOCUSUP_SOURCE_REVISION" in development) ;; *[!0-9a-f]*|'') exit 1 ;; *) test "${#FOCUSUP_SOURCE_REVISION}" -eq 40 ;; esac \
+    && case "$FOCUSUP_RELEASE_VERSION" in ''|*[!A-Za-z0-9.+-]*) exit 1 ;; *) test "${#FOCUSUP_RELEASE_VERSION}" -le 80 ;; esac \
+    && printf '{"status":"ok","revision":"%s","version":"%s"}\n' "$FOCUSUP_SOURCE_REVISION" "$FOCUSUP_RELEASE_VERSION" > /usr/share/nginx/html/health.json
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

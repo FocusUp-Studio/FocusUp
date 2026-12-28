@@ -36,6 +36,12 @@ ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
 
 RUN mkdir -p /app/Data && chown -R app:app /app/Data
+# Source identity is baked into an immutable runtime file, never read from Railway variables.
+ARG FOCUSUP_SOURCE_REVISION=development
+ARG FOCUSUP_RELEASE_VERSION=development
+RUN case "$FOCUSUP_SOURCE_REVISION" in development) ;; *[!0-9a-f]*|'') exit 1 ;; *) test "${#FOCUSUP_SOURCE_REVISION}" -eq 40 ;; esac \
+    && case "$FOCUSUP_RELEASE_VERSION" in ''|*[!A-Za-z0-9.+-]*) exit 1 ;; *) test "${#FOCUSUP_RELEASE_VERSION}" -le 80 ;; esac \
+    && printf '{"revision":"%s","version":"%s"}\n' "$FOCUSUP_SOURCE_REVISION" "$FOCUSUP_RELEASE_VERSION" > /app/release.json
 USER app
 
 ENTRYPOINT ["dotnet", "FocusUp.dll"]

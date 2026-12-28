@@ -71,6 +71,7 @@ jobs:
       - name: Test evidence gates
         run: |
           python3 -m unittest discover -s Project/security/container -p 'test_*.py'
+          python3 -m unittest discover -s Project/security/deployment -p 'test_*.py'
           bash Project/security/container/test-scanners.sh
           node --test Project/Frontend/focusUp/scripts/collect-license-notices.test.mjs
       - name: Scan source dependency manifests
