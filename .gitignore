@@ -64,3 +64,10 @@ __pycache__/
 
 # Local coverage measurement
 /Project/coverage/
+# FocusUp backup artifacts (encrypted data, partials, lock, restored test copies)
+*.fubak
+*.fubak.partial
+.focusup-backup.lock
+.write-test-*
+focusup-restored-*/
+*.sqlite-journal

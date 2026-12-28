@@ -49,3 +49,8 @@ Project/Backend/FocusUp/appsettings.json
 **/*.db-*
 **/*.sqlite*
 **/*.tmp
+**/*.fubak
+**/*.fubak.partial
+**/.focusup-backup.lock
+**/.write-test-*
+**/focusup-restored-*/
