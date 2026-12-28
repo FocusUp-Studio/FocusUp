@@ -38,6 +38,9 @@ public class ApiTests
         var login = await user.PostAsJsonAsync("/api/auth/login", new { usernameOrEmail = email, password = "Test-Password123!" });
         login.EnsureSuccessStatusCode();
         var header = login.Headers.GetValues("Set-Cookie").Single();
+        Assert.StartsWith("__Host-focusup-refresh=", header);
+        Assert.Contains("path=/", header.ToLowerInvariant());
+        Assert.DoesNotContain("domain=", header.ToLowerInvariant());
         Assert.Contains("httponly", header.ToLowerInvariant());
         Assert.Contains("secure", header.ToLowerInvariant());
         Assert.Contains("samesite=none", header.ToLowerInvariant());

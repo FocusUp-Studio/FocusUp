@@ -110,8 +110,9 @@ namespace FocusUp.Infrastructure.Repositories
                                 INNER JOIN Task ON {_tableName}.task_id = Task.id
                                 WHERE Task.user_id = @user_id
                                 ORDER BY {_tableName}.created_at DESC
-                                LIMIT {limit}";
+                                LIMIT @limit";
             cmd.Parameters.AddWithValue("@user_id", userId);
+            cmd.Parameters.AddWithValue("@limit", limit);
 
             using var reader = cmd.ExecuteReader();
 

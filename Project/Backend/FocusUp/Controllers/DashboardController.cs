@@ -28,6 +28,8 @@ namespace FocusUp.Controllers
         public IActionResult GetDashboardData([FromQuery] int? taskLogLimit)
         {
             int limit = taskLogLimit ?? 20;
+            if (limit is < 1 or > 100)
+                return BadRequest("taskLogLimit must be between 1 and 100.");
 
             if(!TryGetUserId(out int userId))
                 return Unauthorized();

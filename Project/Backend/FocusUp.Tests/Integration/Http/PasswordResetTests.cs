@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using FocusUp.Application.Services;
+using FocusUp.Application.Services.Auth;
 using Microsoft.Extensions.DependencyInjection;
 using AsyncTask = System.Threading.Tasks.Task;
 
@@ -26,7 +27,7 @@ public class PasswordResetTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var mail = await host.Mail.Sent.Reader.ReadAsync(timeout.Token);
         Assert.Equal("alice@example.test", mail.Recipient);
-        var match = Regex.Match(mail.Body, @"[?]token=([A-Fa-f0-9]+)");
+        var match = Regex.Match(mail.Body, @"[#]token=([A-Fa-f0-9]+)");
         Assert.True(match.Success);
         if (expired)
         {
@@ -60,7 +61,7 @@ public class PasswordResetTests
         using var host = new ApiHost();
         using var client = host.Client();
         for (int i = 0; i < 10; i++)
-            (await client.PostAsJsonAsync("/api/auth/forgot-password", new { email = "unknown@example.test" })).EnsureSuccessStatusCode();
+            (await client.PostAsJsonAsync("/api/auth/forgot-password", new { email = $"unknown{i}@example.test" })).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.TooManyRequests,
             (await client.PostAsJsonAsync("/api/auth/forgot-password", new { email = "unknown@example.test" })).StatusCode);
     }
@@ -71,7 +72,7 @@ public class PasswordResetTests
         var queue = new PasswordResetQueue();
         for (int i = 0; i < 256; i++) Assert.True(queue.TryEnqueue("test@example.test"));
         var service = new PasswordResetService(null!, null!, null!, queue, null!);
-        var controller = new FocusUp.Controllers.AuthController(null!, null!, null!, service);
+        var controller = new FocusUp.Controllers.AuthController(null!, null!, null!, service, new AuthRequestThrottle());
         var result = controller.ForgotPassword(new() { Email = "another@example.test" });
         Assert.Equal(503, Assert.IsType<Microsoft.AspNetCore.Mvc.ObjectResult>(result).StatusCode);
     }

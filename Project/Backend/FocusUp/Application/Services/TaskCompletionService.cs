@@ -55,8 +55,24 @@ namespace FocusUp.Application.Services
             if (task.UserId != userId)
                 throw new UnauthorizedTaskAccessException(taskId, userId);
 
-            if(task.IsCompleted())
+            if (task.Status is not (Open or InProgress))
                 throw new TaskAlreadyCompletedException(taskId);
+
+            // Protect against historical rows whose status was changed outside
+            // the completion endpoint. Check inside the same write transaction.
+            using (var history = connection.CreateCommand())
+            {
+                history.Transaction = transaction;
+                history.CommandText = """
+                    SELECT 1 FROM TaskLog WHERE task_id = @task AND action = 'TaskCompleted'
+                    UNION ALL SELECT 1 FROM XPEvent
+                    WHERE task_id = @task AND reason IN ('TaskCompleted', '0')
+                    LIMIT 1;
+                    """;
+                history.Parameters.AddWithValue("@task", taskId);
+                if (history.ExecuteScalar() != null)
+                    throw new TaskAlreadyCompletedException(taskId);
+            }
 
             task.MarkAsCompleted();
             int currentStreak = _streakService.CalculateNewStreak(userStats, completedAt);

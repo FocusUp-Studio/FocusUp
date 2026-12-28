@@ -127,7 +127,7 @@ namespace FocusUp.Controllers
             if (!TryGetUserId(out int userId))
                 return Unauthorized();
 
-            if (!Enum.TryParse(createTaskRequest.Difficulty,true, out TaskDifficultyType taskDifficulty))
+            if (!Enum.TryParse(createTaskRequest.Difficulty,true, out TaskDifficultyType taskDifficulty) || !Enum.IsDefined(taskDifficulty))
                 return BadRequest("Parsing to TaskDifficultyType failed.");
 
             try
@@ -143,6 +143,10 @@ namespace FocusUp.Controllers
             catch (UnauthorizedAccessException)
             {
                 return Forbid();
+            }
+            catch (TaskAlreadyCompletedException)
+            {
+                return Conflict();
             }
             catch (ArgumentException exception)
             {
@@ -163,10 +167,10 @@ namespace FocusUp.Controllers
             if (!TryGetUserId(out int userId))
                 return Unauthorized();
 
-            if (!Enum.TryParse(updateTaskRequest.Difficulty,true, out TaskDifficultyType taskDifficulty))
+            if (!Enum.TryParse(updateTaskRequest.Difficulty,true, out TaskDifficultyType taskDifficulty) || !Enum.IsDefined(taskDifficulty))
                 return BadRequest("Parsing to TaskDifficultyType failed.");
 
-            if (!Enum.TryParse(updateTaskRequest.Status,true, out Domain.Enums.TaskStatus taskStatus))
+            if (!Enum.TryParse(updateTaskRequest.Status,true, out Domain.Enums.TaskStatus taskStatus) || !Enum.IsDefined(taskStatus))
                 return BadRequest("Parsing to TaskStatus failed.");
 
             try
@@ -178,6 +182,13 @@ namespace FocusUp.Controllers
 
                 if(task.UserId != userId)
                     return Forbid();
+
+                // Reward-bearing completion is allowed only through /complete.
+                // Finished or archived tasks cannot be edited or reopened.
+                if (task.Status is Domain.Enums.TaskStatus.Completed or Domain.Enums.TaskStatus.Archived)
+                    return Conflict();
+                if (taskStatus is not (Domain.Enums.TaskStatus.Open or Domain.Enums.TaskStatus.InProgress))
+                    return BadRequest("Task completion requires the completion endpoint.");
 
                 var updatedTask = new Task(task.Id, task.UserId, updateTaskRequest.Title, updateTaskRequest.Description, taskDifficulty, updateTaskRequest.DurationMin, taskStatus, updateTaskRequest.CategoryId, updateTaskRequest.DueDate);
 
@@ -191,11 +202,15 @@ namespace FocusUp.Controllers
             {
                 return Forbid();
             }
+            catch (TaskAlreadyCompletedException)
+            {
+                return Conflict();
+            }
             catch (ArgumentException exception)
             {
                 return BadRequest(exception.Message);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, "An unexpected error has occurred.");
             }
@@ -252,9 +267,9 @@ namespace FocusUp.Controllers
             {
                 return Forbid();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                return StatusCode(500, ex.Message);
+                return StatusCode(500, "An unexpected error has occurred.");
             }
         }
 

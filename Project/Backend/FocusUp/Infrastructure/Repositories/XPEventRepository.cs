@@ -191,9 +191,10 @@ namespace FocusUp.Infrastructure.Repositories
 
             cmd.CommandText = $@"SELECT * FROM {_tableName}
                                  WHERE user_id = @user_id
-                                 LIMIT {limit}";
+                                 LIMIT @limit";
 
             cmd.Parameters.AddWithValue("@user_id", userId);
+            cmd.Parameters.AddWithValue("@limit", limit);
 
             using var reader = cmd.ExecuteReader();
 

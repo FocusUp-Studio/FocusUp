@@ -1,6 +1,6 @@
 -- FocusUp database tests for SQLite 3.16+.
 -- Source: develop / a857ee13d89fc2a19d2a9e029411d31b0c8754e0
--- Prerequisite: create.sql and schema migrations 001, 002, 004 applied.
+-- Prerequisite: create.sql and schema migrations 001, 002, 004, 005 applied.
 -- Migration 003 contains optional badge seed data.
 -- insert.sql is optional. Use an idle test database or a copy.
 --
@@ -176,6 +176,11 @@ INSERT INTO UserRefreshToken(user_id,token_hash,expires_at) VALUES((SELECT id FR
 
 INSERT INTO __focusup_ids VALUES ('refresh', last_insert_rowid());
 
+INSERT INTO UserRefreshToken(user_id,token_hash,expires_at)
+VALUES((SELECT id FROM __focusup_ids WHERE name='user'),(SELECT value FROM __focusup_run)||'_second_session','2099-01-01 12:00:00');
+
+INSERT INTO __focusup_ids VALUES ('second_refresh', last_insert_rowid());
+
 INSERT INTO PasswordResetToken(user_id,token_hash,expires_at) VALUES((SELECT id FROM __focusup_ids WHERE name='user'),(SELECT value FROM __focusup_run),'2099-01-01 12:00:00');
 
 INSERT INTO __focusup_ids VALUES ('reset', last_insert_rowid());
@@ -211,6 +216,23 @@ SELECT 'UserBadge timestamp default', COALESCE(((SELECT awarded_at FROM UserBadg
 
 INSERT INTO __focusup_results(name, passed)
 SELECT 'Refresh token initially active fields', COALESCE((EXISTS(SELECT 1 FROM UserRefreshToken WHERE id=(SELECT id FROM __focusup_ids WHERE name='refresh') AND created_at IS NOT NULL AND revoked_at IS NULL)), 0);
+
+INSERT INTO __focusup_results(name, passed)
+SELECT 'Independent refresh sessions receive distinct random family IDs', COALESCE((
+    SELECT COUNT(DISTINCT session_id)=2
+        AND MIN(length(session_id))=32 AND MAX(length(session_id))=32
+    FROM UserRefreshToken
+    WHERE id IN (SELECT id FROM __focusup_ids WHERE name IN ('refresh','second_refresh'))
+), 0);
+
+INSERT INTO __focusup_results(name, passed)
+SELECT 'Refresh family and token-hash indexes exist', COALESCE((
+    SELECT COUNT(*)=2 FROM pragma_index_list('UserRefreshToken')
+    WHERE name IN ('idx_refresh_token_hash','idx_refresh_session_user')
+), 0);
+
+INSERT INTO __focusup_results(name, passed)
+SELECT 'Legacy refresh inserts retain foreign key integrity', COALESCE((NOT EXISTS(SELECT 1 FROM pragma_foreign_key_check('UserRefreshToken'))), 0);
 
 INSERT INTO __focusup_results(name, passed)
 SELECT 'Reset token initially unused', COALESCE((EXISTS(SELECT 1 FROM PasswordResetToken WHERE id=(SELECT id FROM __focusup_ids WHERE name='reset') AND created_at IS NOT NULL AND used_at IS NULL)), 0);
