@@ -49,13 +49,21 @@ def call(path, method='GET', **parameters):
 gates = call('qualitygates/list')['qualitygates']
 if not any(gate['name'] == name for gate in gates):
     call('qualitygates/create', 'POST', name=name)
-# Fail closed instead of changing an independently maintained gate's conditions.
-existing = {entry['metric']: (entry['op'], str(entry['error'])) for entry in call('qualitygates/show', name=name)['conditions']}
-if any(conditions.get(metric) != value for metric, value in existing.items()):
-    sys.exit('Existing local gate differs from the documented policy. Review it manually; no condition was removed or weakened.')
+# Recent Sonar builds seed new gates with Sonar Way conditions. Keep additional
+# conditions, and only introduce or strengthen required limits; never weaken a gate.
+existing = {entry['metric']: entry for entry in call('qualitygates/show', name=name)['conditions']}
 for metric, (operator, limit) in conditions.items():
     if metric not in existing:
         call('qualitygates/create_condition', 'POST', gateName=name, metric=metric, op=operator, error=limit)
+        continue
+    entry = existing[metric]
+    if entry['op'] != operator:
+        sys.exit(f'Existing {metric} uses a different comparison. Review the local gate; no condition was weakened.')
+    old_limit = float(entry['error'])
+    new_limit = float(limit)
+    strengthens = (operator == 'GT' and new_limit < old_limit) or (operator == 'LT' and new_limit > old_limit)
+    if strengthens:
+        call('qualitygates/update_condition', 'POST', id=entry['id'], metric=metric, op=operator, error=limit)
 call('qualitygates/select', 'POST', gateName=name, projectKey=project)
 # Rolling baseline is explicitly defined. Keep the independent per-language coverage checks.
 call('new_code_periods/set', 'POST', project=project, type='NUMBER_OF_DAYS', value='30')
