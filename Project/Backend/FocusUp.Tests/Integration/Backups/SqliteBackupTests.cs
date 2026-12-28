@@ -327,6 +327,9 @@ public sealed class SqliteBackupTests : IDisposable
             Assert.Equal(1, BackupCommand.Execute(["backup-create"]));
             Environment.SetEnvironmentVariable("Backup__EncryptionKey", "invalid");
             Assert.Equal(1, BackupCommand.Execute(["backup-verify", file]));
+            Environment.SetEnvironmentVariable("Backup__EncryptionKey", Convert.ToBase64String(_key));
+            Environment.SetEnvironmentVariable("ConnectionStrings__DefaultConnection", null);
+            Assert.Equal(1, BackupCommand.Execute(["backup-create"]));
             Assert.Single(Directory.GetFiles(Backups, "*.fubak"));
             Assert.True(File.Exists(Source));
         }
@@ -345,6 +348,79 @@ public sealed class SqliteBackupTests : IDisposable
         Assert.Throws<InvalidDataException>(() => Store().Create(Now));
         Assert.Empty(Directory.GetFiles(Backups, "*.fubak"));
         Assert.Empty(Directory.GetFiles(Backups, "*.partial"));
+    }
+
+    [Fact]
+    public void AuthenticatedContainerRejectsImpossibleLengthWithoutRestoringPlaintext()
+    {
+        var artifact = Store().Create(Now).Artifact;
+        var malformed = File.ReadAllBytes(artifact.FilePath);
+        // An attacker-controlled size must not overflow the container length calculation
+        // or trigger disk allocation for an impossible plaintext size.
+        System.Buffers.Binary.BinaryPrimitives.WriteInt64BigEndian(
+            malformed.AsSpan(24, 8), long.MaxValue);
+        var file = Path.Combine(_temp.FullName, "impossible-length.fubak");
+        File.WriteAllBytes(file, malformed);
+
+        Assert.Throws<InvalidDataException>(() => SqliteBackupStore.VerifyFile(file, _key));
+        Assert.Throws<InvalidDataException>(() => SqliteBackupStore.RestoreCopy(file, _key, Restores));
+        Assert.Empty(Directory.GetDirectories(Restores));
+        Assert.Equal(Now, SqliteBackupStore.VerifyFile(artifact.FilePath, _key));
+    }
+
+    [Fact]
+    public void BackupRejectsDatabaseWithCorruptedIndexAndPreservesLastGoodSnapshot()
+    {
+        var store = Store();
+        var previous = store.Create(Now.AddDays(-31), retainThirtyDays: false).Artifact;
+        int indexPage;
+        int pageSize;
+        using (var connection = Open(Source))
+        {
+            Assert.Equal("delete", Scalar(connection, "PRAGMA journal_mode=DELETE;"));
+            Execute(connection, "CREATE INDEX synthetic_title_index ON Task(title);");
+            indexPage = Convert.ToInt32(Scalar(connection,
+                "SELECT rootpage FROM sqlite_master WHERE name='synthetic_title_index';"));
+            pageSize = Convert.ToInt32(Scalar(connection, "PRAGMA page_size;"));
+        }
+
+        // Damage only the index's stored key; the table row and SQLite page
+        // structure remain intact, so integrity_check must detect disagreement.
+        var bytes = File.ReadAllBytes(Source);
+        int pageOffset = (indexPage - 1) * pageSize;
+        int keyOffset = bytes.AsSpan(pageOffset, pageSize).IndexOf("Before snapshot"u8);
+        Assert.True(keyOffset >= 0, "Expected synthetic key in the index page.");
+        bytes[pageOffset + keyOffset] = (byte)'X';
+        File.WriteAllBytes(Source, bytes);
+
+        var failure = Assert.Throws<InvalidDataException>(() => store.Create(Now));
+        Assert.Equal("SQLite integrity check failed.", failure.Message);
+        Assert.Equal(previous.FilePath, Assert.Single(Directory.GetFiles(Backups, "*.fubak")));
+        Assert.Equal(previous.CapturedAt, SqliteBackupStore.VerifyFile(previous.FilePath, _key));
+        Assert.Empty(Directory.GetFiles(Backups, "*.partial"));
+    }
+
+    [Fact]
+    public void SchedulingHandlesInitialRunClockRollbackAndExactDueBoundary()
+    {
+        Assert.True(SqliteBackupWorker.IsDue(null, Now));
+        Assert.True(SqliteBackupWorker.IsDue(Now.AddTicks(1), Now));
+        Assert.False(SqliteBackupWorker.IsDue(Now, Now));
+        Assert.False(SqliteBackupWorker.IsDue(Now.AddHours(-23).AddTicks(1), Now));
+        Assert.True(SqliteBackupWorker.IsDue(Now.AddHours(-23), Now));
+    }
+
+    [Fact]
+    public void BackupDirectoryMayBeSiblingOfWebRootButCannotBeItsDescendant()
+    {
+        var webRoot = Path.Combine(_temp.FullName, "wwwroot");
+        var sibling = Path.Combine(_temp.FullName, "wwwroot-private");
+        var allowed = BackupSettings.FromConfiguration(ConnectionString(Source), sibling,
+            Convert.ToBase64String(_key), webRoot);
+        Assert.Equal(sibling, allowed.DirectoryPath);
+        Assert.Throws<InvalidOperationException>(() => BackupSettings.FromConfiguration(
+            ConnectionString(Source), Path.Combine(webRoot, "private"),
+            Convert.ToBase64String(_key), webRoot));
     }
 
     private SqliteBackupStore Store() => new(BackupSettings.FromConfiguration(
