@@ -1,9 +1,5 @@
 <Project>
-  <PropertyGroup>
-    <!-- Pin the SDK's default .NET analyzer rules to the target framework.
-         New rule sets need a reviewed update instead of silently changing CI. -->
-    <EnableNETAnalyzers>true</EnableNETAnalyzers>
-    <AnalysisLevel>10.0</AnalysisLevel>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-  </PropertyGroup>
+  <!-- Keep one policy for the application, xUnit, and E2EHost. The application
+       also builds in a narrower Docker context without its parent directory. -->
+  <Import Project="$(MSBuildThisFileDirectory)FocusUp/Directory.Build.props" />
 </Project>

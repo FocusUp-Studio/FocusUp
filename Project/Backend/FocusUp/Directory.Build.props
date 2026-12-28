@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <!-- Pin the SDK's default .NET analyzer rules to the target framework.
+         New rule sets need a reviewed update instead of silently changing CI. -->
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>10.0</AnalysisLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>
