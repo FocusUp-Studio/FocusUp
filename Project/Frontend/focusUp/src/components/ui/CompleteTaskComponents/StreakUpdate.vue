@@ -6,9 +6,7 @@ const props = defineProps<{
   streakCountBefore: number
 }>()
 
-const emit = defineEmits<{
-  (e: 'submit'): void
-}>()
+const emit = defineEmits<(e: 'submit') => void>()
 
 function onSubmit() {
   emit('submit')

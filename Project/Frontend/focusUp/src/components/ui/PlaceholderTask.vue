@@ -6,13 +6,10 @@
   >
     <div class="h-full w-0.5 bg-transparent absolute top-0 left-0"></div>
 
-    <label>
-      <input
-        type="checkbox"
-        class="w-[25px] h-[25px] appearance-none placeholder bg-[var(--border-color)]!"
-      />
-      <span class="rounded-full"></span>
-    </label>
+    <span
+      aria-hidden="true"
+      class="inline-block shrink-0 w-[25px] h-[25px] rounded placeholder bg-[var(--border-color)]!"
+    ></span>
 
     <div class="flex items-center justify-between w-full">
       <div class="flex flex-col items-start justify-center gap-2">

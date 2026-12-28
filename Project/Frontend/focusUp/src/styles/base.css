@@ -81,7 +81,6 @@ body {
 
 .base-element:hover {
   box-shadow: var(--shadow-xl);
-  /*border-color: oklch(98.5% 0.002 247.839);*/
 }
 
 section {

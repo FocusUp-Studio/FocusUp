@@ -11,9 +11,7 @@ const props = defineProps<{
   rarity: string
 }>()
 
-const emit = defineEmits<{
-  (e: 'submit'): void
-}>()
+const emit = defineEmits<(e: 'submit') => void>()
 
 function onSubmit() {
   emit('submit')
@@ -108,10 +106,6 @@ function onSubmit() {
   100% {
     opacity: 1;
   }
-}
-
-.stamp {
-  animation: stamp 0.6s ease-in forwards;
 }
 
 .stamp {

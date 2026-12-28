@@ -69,22 +69,6 @@ async function sendForgotPassword() {
             @submit.prevent="sendForgotPassword"
             class="flex flex-col items-start justify-center gap-1 mt-4"
           >
-            <!--            <div-->
-            <!--              class="flex items-center justify-start gap-1 text-[var(&#45;&#45;text-color-light)] text-xs uppercase"-->
-            <!--            >-->
-            <!--              <i class="fa-regular fa-envelope"></i>-->
-            <!--              <label class="font-semibold" for="email">E-Mail</label>-->
-            <!--            </div>-->
-            <!--            <input-->
-            <!--              required-->
-            <!--              class="border border-[var(&#45;&#45;border-color)] rounded-xl px-4 py-3 w-full outline-[var(&#45;&#45;primary-color)]"-->
-            <!--              placeholder="name@beispiel.ch"-->
-            <!--              id="email"-->
-            <!--              name="email"-->
-            <!--              type="email"-->
-            <!--              v-model="email"-->
-            <!--            />-->
-
             <div class="flex flex-col items-start justify-center gap-1 w-full mb-1">
               <div
                 class="flex items-center justify-start gap-1 text-[var(--text-color-light)] text-xs uppercase"

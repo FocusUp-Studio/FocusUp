@@ -53,8 +53,9 @@ unter `public/`. `npm ci` und die Security-Checks prüfen Abhängigkeiten separa
 `dotnet format whitespace` prüft alle C#-Anwendungs- und Testdateien im Backend
 im Folder-Modus; die `bin/`- und `obj/`-Buildverzeichnisse sind ausgenommen.
 Der Folder-Modus braucht keine zusätzliche MSBuild-Projektauflösung.
-Die .NET-10-Standardanalyzer sind über `Project/Backend/Directory.Build.props`
-für Anwendung, xUnit und E2E-Host aktiviert. Compiler- und Analyzer-Warnungen
+Die .NET-10-Standardanalyzer sind zentral in `Project/Backend/FocusUp/Directory.Build.props`
+konfiguriert; `Project/Backend/Directory.Build.props` importiert dieselbe Policy für
+xUnit und E2E-Host. Auch der eingeschränkte lokale Docker-Build-Kontext enthält sie. Compiler- und Analyzer-Warnungen
 werden beim Build als Fehler behandelt. Es gibt keine pauschalen
 Unterdrückungen bestehender Warnungen.
 
@@ -76,3 +77,14 @@ Check-Namen erfordern.
 Coverage-Messung und die zusätzlichen Grenzwerte aus Abschnitt 6.1 werden
 in einer separaten Phase eingeführt. Performance-, SonarQube-, Accessibility-
 und Mutationstests sind nicht Bestandteil dieser Formatierungsphase.
+
+## Git-Hook-Installation
+
+Der npm-Prepare-Schritt verwendet ausschliesslich feste Git-Systempfade und niemals
+ein Git-Programm aus dem npm- oder Repository-PATH. Unterstützt werden typische
+Linux-/macOS-Systeminstallationen und Git for Windows unter Program Files. Bei
+abweichenden oder portablen Installationen wird die automatische Einrichtung
+übersprungen. Aus der eigenen vertrauenswürdigen Git-Shell kann der Hook manuell
+mit `git config --local core.hooksPath .githooks` konfiguriert werden; vorhandene
+Hook-Konfiguration vorher prüfen. CI testet die Installationslogik ohne echten
+Git-Konfigurationszugriff.

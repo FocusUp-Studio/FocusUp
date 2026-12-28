@@ -12,11 +12,19 @@ using Microsoft.OpenApi;
 using static System.Threading.Tasks.Task;
 using System.Text;
 using FocusUp.Infrastructure.Data;
+using FocusUp.Infrastructure.Health;
+using FocusUp.Infrastructure.Backups;
 using Microsoft.AspNetCore.StaticFiles;
 using FocusUp.Infrastructure.Workers;
 using System.Threading.RateLimiting;
 using FocusUp.Application.Interfaces;
 using Resend;
+
+if (BackupCommand.IsBackupCommand(args))
+{
+    Environment.ExitCode = BackupCommand.Execute(args);
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 256 * 1024);
@@ -39,10 +47,15 @@ builder.Services.Configure<ResendClientOptions>(options =>
 builder.Services.AddTransient<IResend, ResendClient>();
 
 var sqliteConfig = StartupSecurity.GetSqliteSettings(connectionString, localEnvironment);
+builder.AddFocusUpBackups(connectionString);
+
 var databaseConnection = DatabaseConnection.GetInstance(connectionString);
 StartupSecurity.CreateDatabaseDirectory(sqliteConfig);
 
 new DatabaseMigrationRunner(databaseConnection).Run();
+var readiness = new DeploymentReadiness(connectionString,
+    Path.Combine(Directory.GetCurrentDirectory(), "database", "migrations"),
+    Path.Combine(AppContext.BaseDirectory, "release.json"));
 
 builder.Services.AddSingleton(databaseConnection);
 builder.Services.AddSingleton<PasswordHasher>();
@@ -241,6 +254,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapGet("/health", readiness.Check).AllowAnonymous();
 
 
 var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";

@@ -9,9 +9,7 @@ const props = defineProps<{
   nextLevelXP: number
 }>()
 
-const emit = defineEmits<{
-  (e: 'submit'): void
-}>()
+const emit = defineEmits<(e: 'submit') => void>()
 
 function onSubmit() {
   emit('submit')
@@ -122,12 +120,3 @@ const progress = computed(() => {
     </div>
   </PopUpTaskCompletion>
 </template>
-
-<style scoped>
-.level-increase {
-  animation: levelIncrease 1s;
-}
-
-@keyframes levelIncrease {
-}
-</style>

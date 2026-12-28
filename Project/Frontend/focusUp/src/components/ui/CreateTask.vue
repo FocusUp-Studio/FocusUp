@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { CreateTaskType } from '@/types/createTaskType.ts'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, useId } from 'vue'
 import { useCategoryStore } from '@/stores/categoryStore.ts'
 import PopUpWindow from '@/components/ui/PopUpWindow.vue'
 
@@ -9,9 +9,9 @@ const props = defineProps<{
   onSubmit: (task: CreateTaskType) => Promise<boolean>
 }>()
 
-const emit = defineEmits<{
-  (e: 'cancel'): void
-}>()
+const emit = defineEmits<(e: 'cancel') => void>()
+
+const fieldId = useId()
 
 const title = ref<string>('')
 const description = ref<string>('')
@@ -24,9 +24,15 @@ const error = ref<string | null>(null)
 const submitting = ref(false)
 async function submit() {
   if (submitting.value) return
-  if (difficulty.value === null) return (error.value = 'Schwierigkeit nicht festgelegt.')
+  if (difficulty.value === null) {
+    error.value = 'Schwierigkeit nicht festgelegt.'
+    return
+  }
 
-  if (duration.value === null) return (error.value = 'Dauer ist leer.')
+  if (duration.value === null) {
+    error.value = 'Dauer ist leer.'
+    return
+  }
 
   const diffRecord: Record<number, string> = {
     1: 'Easy',
@@ -91,23 +97,25 @@ onMounted(async () => {
     <div class="mx-auto w-full max-w-[34rem]">
       <form @submit.prevent="submit" class="w-full flex flex-col gap-3 sm:gap-4 mt-3 sm:mt-5">
         <div class="flex items-start justify-center flex-col gap-1.5">
-          <label class="text-sm font-semibold ml-0.5" for="title">Task Titel *</label>
+          <label class="text-sm font-semibold ml-0.5" :for="`${fieldId}-title`">Task Titel *</label>
           <input
             required
             v-model="title"
             class="input-hover w-full px-3 py-1 border border-[var(--border-color)] rounded-lg outline-[var(--primary-color)] text-sm sm:text-base"
-            id="title"
+            :id="`${fieldId}-title`"
             type="text"
             placeholder="Was musst du als nächstes machen?"
           />
         </div>
 
         <div class="flex items-start justify-center flex-col gap-1.5">
-          <label class="text-sm font-semibold ml-0.5" for="title">Beschreibung</label>
+          <label class="text-sm font-semibold ml-0.5" :for="`${fieldId}-description`"
+            >Beschreibung</label
+          >
           <textarea
             v-model="description"
             class="input-hover w-full px-3 py-1 border border-[var(--border-color)] rounded-lg outline-[var(--primary-color)] h-[80px] sm:h-[100px] text-sm sm:text-base resize-none"
-            id="title"
+            :id="`${fieldId}-description`"
             placeholder="Füge details oder notizen hinzu ..."
           ></textarea>
         </div>
@@ -144,13 +152,15 @@ onMounted(async () => {
           </div>
 
           <div class="flex items-start justify-center flex-col gap-1.5 w-full">
-            <label class="text-sm font-semibold ml-0.5" for="title">Dauer (min) *</label>
+            <label class="text-sm font-semibold ml-0.5" :for="`${fieldId}-duration`"
+              >Dauer (min) *</label
+            >
             <input
               required
               v-model="duration"
               class="input-hover w-full px-3 py-1 border border-[var(--border-color)] rounded-lg outline-[var(--primary-color)] text-sm sm:text-base"
               type="number"
-              id="title"
+              :id="`${fieldId}-duration`"
               placeholder="30"
             />
           </div>
@@ -158,11 +168,13 @@ onMounted(async () => {
 
         <div class="flex flex-col sm:flex-row items-start justify-center gap-3 w-full">
           <div class="flex items-start justify-center flex-col gap-1.5 w-full">
-            <label class="text-sm font-semibold ml-0.5" for="title">Kategorie</label>
+            <label class="text-sm font-semibold ml-0.5" :for="`${fieldId}-category`"
+              >Kategorie</label
+            >
             <select
               v-model="categoryId"
               class="input-hover w-full px-3 py-1 border border-[var(--border-color)] rounded-lg outline-[var(--primary-color)] text-sm sm:text-base"
-              id="title"
+              :id="`${fieldId}-category`"
             >
               <option :value="null">Auswählen</option>
               <option v-for="category in categoryData" :key="category.id" :value="category.id">
@@ -172,12 +184,14 @@ onMounted(async () => {
           </div>
 
           <div class="flex items-start justify-center flex-col gap-1.5 w-full">
-            <label class="text-sm font-semibold ml-0.5" for="title">Abschlussdatum</label>
+            <label class="text-sm font-semibold ml-0.5" :for="`${fieldId}-due-date`"
+              >Abschlussdatum</label
+            >
             <input
               v-model="dueDate"
               class="input-hover cursor-pointer w-full px-3 py-1 border border-[var(--border-color)] rounded-lg outline-[var(--primary-color)] text-sm sm:text-base"
               type="date"
-              id="title"
+              :id="`${fieldId}-due-date`"
               placeholder="30"
             />
           </div>
