@@ -19,7 +19,7 @@ bash Project/security/sonar/scan-local.sh
 unset SONAR_TOKEN
 ```
 
-Der Scan führt Vitest mit LCOV und xUnit/Coverlet mit OpenCover aus, analysiert den .NET- und Vue-/TypeScript-Code gemeinsam und wartet auf das Quality Gate. Die Coverage-Plugin-Version gehört zum Frontend-Lockfile. Es werden nur generierte Artefakte und Testdateien von der **Coverage-Berechnung** ausgeschlossen; Produktivcode bleibt im Scan. Die Ausgabe nennt den dedizierten temporären Reportordner. Prüfe im lokalen Dashboard, dass beide Coverage-Formate eingelesen und alle relevanten Dateien analysiert wurden. Test- und Scannerergebnisse sind separate Belege.
+Der Scan führt Vitest mit LCOV, xUnit/Coverlet mit OpenCover und die isolierten Python-/Node-Utility-Tests mit zusätzlichen Cobertura-/LCOV-Reports aus, analysiert den .NET- und Vue-/TypeScript-Code gemeinsam und wartet auf das Quality Gate. Die Coverage-Plugin-Version gehört zum Frontend-Lockfile. Es werden nur generierte Artefakte und Testdateien von der **Coverage-Berechnung** ausgeschlossen; Produktivcode bleibt im Scan. Die Ausgabe nennt den dedizierten temporären Reportordner. Prüfe im lokalen Dashboard, dass alle Coverage-Reports eingelesen und alle relevanten Dateien analysiert wurden. Siehe [Utility-Coverage](SonarQube-Utility-Coverage.md) für Messumfang, Abhängigkeiten und Ergebnisse. Test- und Scannerergebnisse sind separate Belege.
 
 ## Quality Gate / Baseline
 

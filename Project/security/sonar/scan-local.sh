@@ -41,6 +41,10 @@ with raw.open() as old, output.open('w') as new:
             line=f'SF:{path}\n'
         new.write(line)
 PY
+# Run only the repository's isolated utility tests; no analysis/deployment token
+# is needed by Python or Node CLI coverage collection.
+env -u SONAR_TOKEN -u SONAR_ADMIN_TOKEN -u RAILWAY_TOKEN \
+  bash Project/security/sonar/collect-utility-coverage.sh "$ARTIFACTS/utilities"
 # The source root includes .NET and Vue/TypeScript; do NOT use the JS scanner alone.
 REVISION=$(git rev-parse HEAD)
 VERSION=$(node -p "require('./Project/Frontend/focusUp/package.json').version")
@@ -49,9 +53,10 @@ dotnet-sonarscanner begin \
   /d:sonar.host.url="$SONAR_HOST_URL" /d:sonar.token="$SONAR_TOKEN" \
   /d:sonar.projectBaseDir="$ROOT" /d:sonar.scm.revision="$REVISION" /d:sonar.scanner.scanAll=true \
   /d:sonar.cs.opencover.reportsPaths="$ARTIFACTS/backend/**/coverage.opencover.xml" \
-  /d:sonar.javascript.lcov.reportPaths="$ARTIFACTS/lcov.info" \
+  /d:sonar.javascript.lcov.reportPaths="$ARTIFACTS/lcov.info,$ARTIFACTS/utilities/node.lcov" \
+  /d:sonar.python.coverage.reportPaths="$ARTIFACTS/utilities/python.xml" \
   /d:sonar.nodejs.executable="$(command -v node)" \
-  /d:sonar.exclusions='**/node_modules/**,**/dist/**,**/coverage/**,**/bin/**,**/obj/**,**/test-results/**,**/playwright-report/**' \
+  /d:sonar.exclusions='**/node_modules/**,**/dist/**,Project/Frontend/focusUp/coverage/**,Project/coverage/**,**/bin/**,**/obj/**,**/test-results/**,**/playwright-report/**' \
   /d:sonar.coverage.exclusions='**/__tests__/**,**/e2e/**,**/FocusUp.Tests/**,**/FocusUp.E2EHost/**,**/*.spec.ts,**/*.test.ts' \
   /d:sonar.qualitygate.ignoreSmallChanges=false /d:sonar.qualitygate.wait=true
 # Run real backend tests with an OpenCover report; failure prevents scanner completion.
