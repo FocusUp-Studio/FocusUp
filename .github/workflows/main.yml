@@ -17,11 +17,15 @@ concurrency:
 jobs:
   develop:
     name: Run CI Pipeline
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
     uses: ./.github/workflows/develop.yml
     
   deploy:
     name: Deploy to Railway
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     
     needs: [develop]
@@ -31,23 +35,26 @@ jobs:
       (github.event_name == 'push' ||
       github.event_name == 'workflow_dispatch')
 
-    env:
-      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-    
     environment: production
     
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
       - name: Install Railway CLI
-        run: npm install -g @railway/cli
+        run: npm install -g @railway/cli@5.91.2
 
       - name: Deploy Backend
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
         run: railway redeploy --service focusup-api --yes
 
       - name: Deploy Frontend
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
         run: railway redeploy --service focusup-frontend --yes

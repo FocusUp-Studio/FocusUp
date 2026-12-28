@@ -1,0 +1,28 @@
+name: Weekly dependency and image security review
+
+# Detect newly disclosed findings even if there has been no source change.
+# Scheduled workflows run on the default branch; no staging/production deploy.
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-maintenance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-security:
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    uses: ./.github/workflows/security-source.yml
+
+  container-security:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/security-containers.yml

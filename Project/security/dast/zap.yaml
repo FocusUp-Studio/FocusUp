@@ -1,0 +1,98 @@
+# Both origins share an isolated Docker network namespace with no interfaces but loopback.
+# Do not add production URLs or authenticated accounts to this plan.
+env:
+  contexts:
+    - name: FocusUp frontend
+      urls:
+        - http://127.0.0.1
+      includePaths:
+        - 'http://127\.0\.0\.1(?:/.*)?'
+    - name: FocusUp local API
+      urls:
+        - http://127.0.0.1:5167
+      includePaths:
+        - 'http://127\.0\.0\.1:5167(?:/.*)?'
+  parameters:
+    failOnError: true
+    failOnWarning: true
+    continueOnFailure: false
+    progressToStdout: true
+    maxDuration: 300
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      scanOnlyInScope: true
+
+  # Ensure the actual application and protected API routes are reached, not just
+  # an empty site tree or a proxy error page. Only safe GET requests.
+  - type: requestor
+    requests:
+      - url: http://127.0.0.1/
+        method: GET
+        responseCode: 200
+      - url: http://127.0.0.1/login
+        method: GET
+        responseCode: 200
+      - url: http://127.0.0.1/register
+        method: GET
+        responseCode: 200
+      - url: http://127.0.0.1/forgot-password
+        method: GET
+        responseCode: 200
+      - url: http://127.0.0.1/privacy-policy
+        method: GET
+        responseCode: 200
+      - url: http://127.0.0.1/legal-notice
+        method: GET
+        responseCode: 200
+      - url: http://127.0.0.1:5167/api/Auth/me
+        method: GET
+        responseCode: 401
+      - url: http://127.0.0.1:5167/api/tasks
+        method: GET
+        responseCode: 401
+      - url: http://127.0.0.1:5167/api/categories
+        method: GET
+        responseCode: 401
+      - url: http://127.0.0.1:5167/api/stats
+        method: GET
+        responseCode: 401
+      - url: http://127.0.0.1/api/Auth/me
+        method: GET
+        responseCode: 401
+
+  - type: spider
+    parameters:
+      context: FocusUp frontend
+      url: http://127.0.0.1/
+      maxDuration: 1
+      maxDepth: 4
+      processForm: false
+      postForm: false
+      parseRobotsTxt: false
+      parseSitemapXml: false
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 3
+
+  - type: report
+    name: JSON
+    alwaysRun: true
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: zap-report.json
+      reportTitle: FocusUp local passive DAST
+      displayReport: false
+
+  - type: report
+    name: HTML
+    alwaysRun: true
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: zap-report.html
+      reportTitle: FocusUp local passive DAST
+      displayReport: false
