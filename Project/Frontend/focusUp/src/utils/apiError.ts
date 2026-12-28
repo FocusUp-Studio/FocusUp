@@ -36,6 +36,7 @@ function httpMessage(status: number, endpoint: string): string {
   if (status === 401) return 'Session abgelaufen. Bitte erneut einloggen.'
   if (status === 403) return 'Du hast keine Berechtigung für diese Aktion.'
   if (status === 404) return 'Die angefragte Ressource wurde nicht gefunden.'
-  if (status === 409) return 'Die Aktion konnte nicht abgeschlossen werden. Bitte aktualisiere deine Daten.'
+  if (status === 409)
+    return 'Die Aktion konnte nicht abgeschlossen werden. Bitte aktualisiere deine Daten.'
   return 'Die Anfrage konnte nicht abgeschlossen werden.'
 }

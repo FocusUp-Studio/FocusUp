@@ -5,7 +5,8 @@ import { parseBadgeIcon } from '@/utils/badgeIcon'
 import { getBadgeImgByIdApi } from '@/api/badge.api'
 import { mockHttp } from './testSupport'
 
-const validIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M0 0L1 1Z"/></svg>'
+const validIcon =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M0 0L1 1Z"/></svg>'
 
 describe('Sichere Badge-Grafik', () => {
   it('stellt eine zugelassene Pfadgeometrie mit currentColor dar', () => {
@@ -18,7 +19,10 @@ describe('Sichere Badge-Grafik', () => {
 
   it('übernimmt für Pfadgeometrie keine externen Füll-URLs', () => {
     const wrapper = mount(SafeBadgeIcon, {
-      props: { markup: '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0L1 1" fill="url(https://evil.invalid/x)"/></svg>' },
+      props: {
+        markup:
+          '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0L1 1" fill="url(https://evil.invalid/x)"/></svg>',
+      },
     })
     expect(wrapper.get('svg').attributes('onload')).toBeUndefined()
     expect(wrapper.get('path').attributes('onclick')).toBeUndefined()
@@ -41,7 +45,7 @@ describe('Sichere Badge-Grafik', () => {
     '<!DOCTYPE svg [<!ENTITY payload SYSTEM "file:///etc/passwd">]><svg xmlns="http://www.w3.org/2000/svg"/>',
     '<img src=x onerror=alert(1)>',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 Infinity 0"/>',
-  ])('lehnt aktive, fehlerhafte oder ressourcenintensive Inhalte ab: %s', markup => {
+  ])('lehnt aktive, fehlerhafte oder ressourcenintensive Inhalte ab: %s', (markup) => {
     expect(parseBadgeIcon(markup)).toBeNull()
     const wrapper = mount(SafeBadgeIcon, { props: { markup } })
     expect(wrapper.find('svg').exists()).toBe(false)

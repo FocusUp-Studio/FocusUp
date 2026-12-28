@@ -9,16 +9,16 @@ const props = defineProps<{
   timeMin: number
   xp: number
   date?: Date
-  completed: boolean,
-  difficulty: number,
-  isChecked: boolean,
-  isCompleted: boolean,
+  completed: boolean
+  difficulty: number
+  isChecked: boolean
+  isCompleted: boolean
 }>()
 
 const emit = defineEmits<{
-  (e: 'delete') : void
-  (e: 'update') : void
-  (e: 'checked') : void
+  (e: 'delete'): void
+  (e: 'update'): void
+  (e: 'checked'): void
 }>()
 
 function deleteTask() {
@@ -30,7 +30,7 @@ function updateTask() {
 }
 
 const month = computed(() => {
-  if(props.date == null) {
+  if (props.date == null) {
     return
   }
   return Intl.DateTimeFormat('de-CH', { month: 'short' }).format(props.date)
@@ -49,39 +49,95 @@ function changeChecked() {
     :class="isChecked ? 'checked' : 'unchecked'"
     class="flex flex-col sm:flex-row min-h-[120px] shrink-0 group hover:!border-[var(--primary-color)] transition-all duration-100 overflow-hidden relative border-1 border-transparent cursor-pointer base-element w-full items-center justify-start gap-4"
   >
-    <div class="h-full w-0.5 group-hover:bg-[var(--primary-color)] transition-all duration-100 bg-transparent absolute top-0 left-0"></div>
+    <div
+      class="h-full w-0.5 group-hover:bg-[var(--primary-color)] transition-all duration-100 bg-transparent absolute top-0 left-0"
+    ></div>
 
     <div class="sm:hidden flex items-center justify-start gap-3 w-full">
       <label class="inline container -translate-y-2.5">
-        <input @click="changeChecked" type="checkbox" :checked="isChecked" :disabled="props.isCompleted" />
-        <span class="checkmark rounded-2xl" :style="{ backgroundColor: props.isCompleted ? 'var(--text-color-light)' : '' }"></span>
+        <input
+          @click="changeChecked"
+          type="checkbox"
+          :checked="isChecked"
+          :disabled="props.isCompleted"
+        />
+        <span
+          class="checkmark rounded-2xl"
+          :style="{ backgroundColor: props.isCompleted ? 'var(--text-color-light)' : '' }"
+        ></span>
       </label>
 
       <div class="flex flex-col items-start justify-center">
         <span class="title font-semibold truncate">{{ props.taskTitle }}</span>
-        <span class="text-[var(--text-color-light)] text-sm line-clamp-2 sm:line-clamp-1">{{ props.taskDescription }}</span>
+        <span class="text-[var(--text-color-light)] text-sm line-clamp-2 sm:line-clamp-1">{{
+          props.taskDescription
+        }}</span>
       </div>
     </div>
 
     <label class="hidden sm:inline container -translate-y-2.5">
-      <input @click="changeChecked" type="checkbox" :checked="isChecked" :disabled="props.isCompleted" />
-      <span class="checkmark rounded-2xl" :style="{ backgroundColor: props.isCompleted ? 'var(--text-color-light)' : '' }"></span>
+      <input
+        @click="changeChecked"
+        type="checkbox"
+        :checked="isChecked"
+        :disabled="props.isCompleted"
+      />
+      <span
+        class="checkmark rounded-2xl"
+        :style="{ backgroundColor: props.isCompleted ? 'var(--text-color-light)' : '' }"
+      ></span>
     </label>
 
     <div class="flex items-center justify-between w-full">
       <div class="flex flex-col items-start justify-center">
         <span class="hidden sm:block title font-semibold truncate">{{ props.taskTitle }}</span>
-        <span class="hidden sm:block text-[var(--text-color-light)] text-sm line-clamp-2 sm:line-clamp-1">{{ props.taskDescription }}</span>
+        <span
+          class="hidden sm:block text-[var(--text-color-light)] text-sm line-clamp-2 sm:line-clamp-1"
+          >{{ props.taskDescription }}</span
+        >
         <div class="mt-1 flex items-center justify-start gap-2">
           <!-- Tags-->
           <slot></slot>
-          <Tag v-if="difficulty === 1 && !props.isCompleted && !props.isChecked" name="Einfach" color-hex="color-mix(in srgb, var(--accent-color) 12%, var(--surface-color))" text-color-hex="var(--accent-color)" border-color-hex="var(--accent-color)"></Tag>
-          <Tag v-if="difficulty === 2 && !props.isCompleted && !props.isChecked" name="Mittel" color-hex="color-mix(in srgb, var(--warning-color) 12%, var(--surface-color))" text-color-hex="var(--warning-color)" border-color-hex="var(--warning-color)"></Tag>
-          <Tag v-if="difficulty === 3 && !props.isCompleted && !props.isChecked" name="Schwer" color-hex="color-mix(in srgb, var(--error-color) 12%, var(--surface-color))" text-color-hex="var(--error-color)" border-color-hex="var(--error-color)"></Tag>
+          <Tag
+            v-if="difficulty === 1 && !props.isCompleted && !props.isChecked"
+            name="Einfach"
+            color-hex="color-mix(in srgb, var(--accent-color) 12%, var(--surface-color))"
+            text-color-hex="var(--accent-color)"
+            border-color-hex="var(--accent-color)"
+          ></Tag>
+          <Tag
+            v-if="difficulty === 2 && !props.isCompleted && !props.isChecked"
+            name="Mittel"
+            color-hex="color-mix(in srgb, var(--warning-color) 12%, var(--surface-color))"
+            text-color-hex="var(--warning-color)"
+            border-color-hex="var(--warning-color)"
+          ></Tag>
+          <Tag
+            v-if="difficulty === 3 && !props.isCompleted && !props.isChecked"
+            name="Schwer"
+            color-hex="color-mix(in srgb, var(--error-color) 12%, var(--surface-color))"
+            text-color-hex="var(--error-color)"
+            border-color-hex="var(--error-color)"
+          ></Tag>
 
-          <Tag v-if="difficulty === 1 && (props.isCompleted || props.isChecked)" name="Einfach" color-hex="var(--border-color)" text-color-hex="var(--text-color-light)"></Tag>
-          <Tag v-if="difficulty === 2 && (props.isCompleted || props.isChecked)" name="Mittel" color-hex="var(--border-color)" text-color-hex="var(--text-color-light)"></Tag>
-          <Tag v-if="difficulty === 3 && (props.isCompleted || props.isChecked)" name="Schwer" color-hex="var(--border-color)" text-color-hex="var(--text-color-light)"></Tag>
+          <Tag
+            v-if="difficulty === 1 && (props.isCompleted || props.isChecked)"
+            name="Einfach"
+            color-hex="var(--border-color)"
+            text-color-hex="var(--text-color-light)"
+          ></Tag>
+          <Tag
+            v-if="difficulty === 2 && (props.isCompleted || props.isChecked)"
+            name="Mittel"
+            color-hex="var(--border-color)"
+            text-color-hex="var(--text-color-light)"
+          ></Tag>
+          <Tag
+            v-if="difficulty === 3 && (props.isCompleted || props.isChecked)"
+            name="Schwer"
+            color-hex="var(--border-color)"
+            text-color-hex="var(--text-color-light)"
+          ></Tag>
 
           <!-- Time-->
           <div
@@ -108,11 +164,20 @@ function changeChecked() {
           </div>
         </div>
       </div>
-      <div v-if="!props.isCompleted" class="group group-hover:opacity-100 opacity-0 flex duration-200 transition items-center justify-center gap-2">
-        <button @click="updateTask" class="hover:bg-[var(--hover-light-color)] transition duration-200 cursor-pointer flex items-center justify-center text-[var(--text-color)] border-[var(--border-color)] border w-[35px] h-[35px] rounded-lg">
+      <div
+        v-if="!props.isCompleted"
+        class="group group-hover:opacity-100 opacity-0 flex duration-200 transition items-center justify-center gap-2"
+      >
+        <button
+          @click="updateTask"
+          class="hover:bg-[var(--hover-light-color)] transition duration-200 cursor-pointer flex items-center justify-center text-[var(--text-color)] border-[var(--border-color)] border w-[35px] h-[35px] rounded-lg"
+        >
           <i class="fa-solid fa-pencil"></i>
         </button>
-        <button @click="deleteTask" class="hover:border-[var(--error-color)] hover:text-[var(--error-color)] transition duration-200 border-1 border-transparent cursor-pointer flex items-center justify-center text-[var(--error-color)] bg-[color-mix(in_srgb,var(--error-color)_12%,var(--surface-color))] w-[35px] h-[35px] rounded-lg">
+        <button
+          @click="deleteTask"
+          class="hover:border-[var(--error-color)] hover:text-[var(--error-color)] transition duration-200 border-1 border-transparent cursor-pointer flex items-center justify-center text-[var(--error-color)] bg-[color-mix(in_srgb,var(--error-color)_12%,var(--surface-color))] w-[35px] h-[35px] rounded-lg"
+        >
           <i class="fa-solid fa-trash-can"></i>
         </button>
       </div>

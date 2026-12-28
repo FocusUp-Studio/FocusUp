@@ -1,27 +1,26 @@
-
-:root{
-  --primary-color: #14B8A6;
+:root {
+  --primary-color: #14b8a6;
   --primary-color-light: #ebf8f7;
 
-  --secondary-color: #0EA5E9;
+  --secondary-color: #0ea5e9;
   --secondary-color-light: rgba(189, 234, 255, 0.63);
 
-  --background-color: #F1F5F9;
-  --surface-color: #FFFFFF;
+  --background-color: #f1f5f9;
+  --surface-color: #ffffff;
 
-  --text-color: #0F172A;
-  --text-color-white: #FFFFFF;
+  --text-color: #0f172a;
+  --text-color-white: #ffffff;
   --text-color-light: #94a0af;
 
-  --accent-color: #84CC16;
-  --warning-color: #A16207;
-  --streak-color: #C2410C;
+  --accent-color: #84cc16;
+  --warning-color: #a16207;
+  --streak-color: #c2410c;
 
   --border-color: var(--color-gray-200);
 
   --hover-light-color: var(--color-gray-100);
 
-  --error-color: #F44336;
+  --error-color: #f44336;
 
-  --font-family: "Figtree Variable", sans-serif;
+  --font-family: 'Figtree Variable', sans-serif;
 }

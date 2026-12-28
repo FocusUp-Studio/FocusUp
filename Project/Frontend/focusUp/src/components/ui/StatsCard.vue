@@ -10,7 +10,10 @@ const props = defineProps<{
 
 <template>
   <div class="relative base-element w-full overflow-hidden">
-    <div :style="{backgroundColor: `${props.primaryColor}`}" class="absolute top-0 left-0 w-full h-1"></div>
+    <div
+      :style="{ backgroundColor: `${props.primaryColor}` }"
+      class="absolute top-0 left-0 w-full h-1"
+    ></div>
     <div class="flex items-center justify-start">
       <div
         :style="{ color: `${props.primaryColor}`, backgroundColor: `${props.secondaryColor}` }"
