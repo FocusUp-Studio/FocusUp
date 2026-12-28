@@ -7,6 +7,12 @@ public sealed class SqliteBackupWorker(SqliteBackupStore store, TimeProvider tim
     // Check every 15 minutes; begin the next attempt before the 24-hour RPO target.
     private static readonly TimeSpan Interval = TimeSpan.FromHours(23);
     private static readonly TimeSpan Poll = TimeSpan.FromMinutes(15);
+    private static readonly Action<ILogger, DateTimeOffset, Exception?> BackupCreated =
+        LoggerMessage.Define<DateTimeOffset>(LogLevel.Information, new EventId(0),
+            "FocusUp SQLite encrypted backup created and restored successfully at {CapturedUtc}.");
+    private static readonly Action<ILogger, int, Exception?> RetentionCompleted =
+        LoggerMessage.Define<int>(LogLevel.Information, new EventId(0),
+            "SQLite backup retention removed {ExpiredCount} expired files.");
     private DateTimeOffset? _lastVerified;
 
     public static bool IsDue(DateTimeOffset? previous, DateTimeOffset now) =>
@@ -24,12 +30,11 @@ public sealed class SqliteBackupWorker(SqliteBackupStore store, TimeProvider tim
 
         var result = store.Create(now, token: token);
         _lastVerified = result.Artifact.CapturedAt;
-        logger.LogInformation("FocusUp SQLite encrypted backup created and restored successfully at {CapturedUtc}.",
-            result.Artifact.CapturedAt);
+        BackupCreated(logger, result.Artifact.CapturedAt, null);
         if (!result.RetentionSucceeded)
             logger.LogError("SQLite backup retention cleanup failed; investigate protected backup storage.");
         else
-            logger.LogInformation("SQLite backup retention removed {ExpiredCount} expired files.", result.ExpiredFilesRemoved);
+            RetentionCompleted(logger, result.ExpiredFilesRemoved, null);
         return true;
     }
 

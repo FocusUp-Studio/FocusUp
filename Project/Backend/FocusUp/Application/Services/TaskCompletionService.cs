@@ -42,12 +42,12 @@ namespace FocusUp.Application.Services
 
             DateTime completedAt = DateTime.Now;
 
-            UserStats? userStats = _userStatsRepository.GetByUserId(userId, connection, transaction) ?? throw new UserStatsNotFoundException(userId);
+            UserStats? userStats = UserStatsRepository.GetByUserId(userId, connection, transaction) ?? throw new UserStatsNotFoundException(userId);
 
             int streakCountBefore = userStats.StreakCount;
             DateTime? lastActiveBeforeCompletion = userStats.LastActiveAt;
 
-            Task? task = _taskRepository.GetById(taskId, connection, transaction) ?? throw new TaskNotFoundException(taskId);
+            Task? task = TaskRepository.GetById(taskId, connection, transaction) ?? throw new TaskNotFoundException(taskId);
             taskCompleteDto.Task = task;
 
             if (task.UserId != userId)

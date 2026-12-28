@@ -175,7 +175,7 @@ namespace FocusUp.Controllers
             }
         }
 
-        private IActionResult TooManyAttempts(int retryAfterSeconds)
+        private ObjectResult TooManyAttempts(int retryAfterSeconds)
         {
             Response.Headers.RetryAfter = retryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
             return StatusCode(StatusCodes.Status429TooManyRequests, new { message = "Please try again later." });

@@ -42,7 +42,7 @@ namespace FocusUp.Application.Services
             XpEvent xpEvent = new(task.UserId, awardXp, reason, task.Id);
             _xPEventRepository.Insert(xpEvent, connection, transaction);
 
-            UserStats? userStats = _userStatsRepository.GetByUserId(task.UserId, connection, transaction) ?? throw new UserStatsNotFoundException(task.UserId);
+            UserStats? userStats = UserStatsRepository.GetByUserId(task.UserId, connection, transaction) ?? throw new UserStatsNotFoundException(task.UserId);
             userStats.AddXp(awardXp);
             _userStatsRepository.UpdateTotalXp(task.UserId, userStats.TotalXp, connection, transaction);
 

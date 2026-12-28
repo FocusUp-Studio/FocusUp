@@ -30,7 +30,7 @@ namespace FocusUp.Infrastructure.Repositories
         public List<Badge> GetAll()
             => GetAll(_dbConnection.GetConnection(), null);
 
-        internal List<Badge> GetAll(SqliteConnection connection, SqliteTransaction? transaction)
+        internal static List<Badge> GetAll(SqliteConnection connection, SqliteTransaction? transaction)
         {
             using var cmd = connection.CreateCommand();
             cmd.Transaction = transaction;

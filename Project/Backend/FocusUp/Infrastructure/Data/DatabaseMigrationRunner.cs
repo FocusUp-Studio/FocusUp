@@ -26,14 +26,14 @@ namespace FocusUp.Infrastructure.Data
             RunMigrationScript(connection);
         }
 
-        private void EnableForeignKeys(SqliteConnection connection)
+        private static void EnableForeignKeys(SqliteConnection connection)
         {
             using var cmd = connection.CreateCommand();
             cmd.CommandText = "PRAGMA foreign_keys = ON;";
             cmd.ExecuteNonQuery();
         }
 
-        private void CreateMigrationTable(SqliteConnection connection)
+        private static void CreateMigrationTable(SqliteConnection connection)
         {
             using var cmd = connection.CreateCommand();
 
@@ -95,7 +95,7 @@ namespace FocusUp.Infrastructure.Data
             }
         }
 
-        private bool WasScriptAlreadyExecuted(SqliteConnection connection, string scriptName)
+        private static bool WasScriptAlreadyExecuted(SqliteConnection connection, string scriptName)
         {
             using var cmd = connection.CreateCommand();
             cmd.CommandText = @$"
@@ -110,7 +110,7 @@ namespace FocusUp.Infrastructure.Data
             return Convert.ToInt32(result) > 0;
         }
 
-        private void ExecuteSqlFile(SqliteConnection connection, string filePath)
+        private static void ExecuteSqlFile(SqliteConnection connection, string filePath)
         {
             var sql = File.ReadAllText(filePath);
 
@@ -131,7 +131,7 @@ namespace FocusUp.Infrastructure.Data
             }
         }
 
-        private void MarkScriptAsExecuted(SqliteConnection connection, string scriptName)
+        private static void MarkScriptAsExecuted(SqliteConnection connection, string scriptName)
         {
             using var cmd = connection.CreateCommand();
             cmd.CommandText = @$"

@@ -73,13 +73,13 @@ namespace FocusUp.Application.Services
         {
             DateTime awardedAt = DateTime.Now;
 
-            var badges = _badgeRepository.GetAll(connection, transaction);
-            UserStats? userStats = _userStatsRepository.GetByUserId(userId, connection, transaction) ?? throw new UserStatsNotFoundException(userId);
+            var badges = BadgeRepository.GetAll(connection, transaction);
+            UserStats? userStats = UserStatsRepository.GetByUserId(userId, connection, transaction) ?? throw new UserStatsNotFoundException(userId);
 
             // Badge evaluation needs the previous activity, before completion updated the database.
             userStats.LastActiveAt = lastActiveBeforeCompletion ?? userStats.LastActiveAt;
 
-            var tasks = _taskRepository.GetAllByUserId(userId, connection, transaction);
+            var tasks = TaskRepository.GetAllByUserId(userId, connection, transaction);
 
             List<Badge> awardedBadges = new();
 
