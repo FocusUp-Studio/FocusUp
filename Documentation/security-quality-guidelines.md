@@ -207,7 +207,8 @@ flowchart TD
 
 - Pull Requests und Pushes auf `develop`: CI ausführen, kein Production-Deployment.
 - Pull Requests auf `main`: CI ausführen, kein Production-Deployment.
-- Pushes auf `main`: CI ausführen; nur bei Erfolg Images veröffentlichen und deployen.
+- Pushes auf `main`: CI ausführen; nur bei Erfolg und expliziter Produktionsfreigabe Images veröffentlichen und deployen. Ohne Produktionsfreigabe bleibt bei erfolgreichen Tests die CI grün und überspringt die Release-Jobs ausdrücklich.
+- Manuelle Staging-Kandidaten: separater Freigabeschalter und geschütztes Environment mit unabhängiger Review; dieselben Scan-/Signaturprüfungen, keine Railway-Produktionscredentials oder Deployment-Aktionen. Produktionsfreigabe bleibt bis zum erfolgreichen Staging-Test deaktiviert.
 - Manuelle Production-Deployments: ausschliesslich autorisierte Ausführung auf `main` mit denselben Quality-Gates.
 - Railway Image Auto Updates deaktivieren, wenn GitHub Actions den Deployment-Zeitpunkt steuert.
 - Beide Images müssen gebaut und geprüft sein, bevor das Production-Deployment beginnt.

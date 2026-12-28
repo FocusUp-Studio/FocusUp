@@ -3,7 +3,10 @@
 set -Eeuo pipefail
 [[ "${GITHUB_REPOSITORY:-}" == FocusUp-Studio/FocusUp && "${GITHUB_REF:-}" == refs/heads/main &&
    ( "${GITHUB_EVENT_NAME:-}" == push || "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ) &&
-   "${FOCUSUP_ENABLE_IMMUTABLE_DEPLOY:-}" == true && "${GITHUB_SHA:-}" == "$(git rev-parse HEAD)" ]]
+   "${GITHUB_SHA:-}" == "$(git rev-parse HEAD)" ]]
+[[ $# == 1 && ( "$1" == candidate || "$1" == deploy ) ]]
+# Re-evaluate the selection before reading any credentials or contacting Docker Hub.
+python3 Project/security/deployment/release_policy.py --expect "$1" >/dev/null
 [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ && "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ ]]
 [[ "${FOCUSUP_DOCKERHUB_NAMESPACE:-}" =~ ^[a-z0-9][a-z0-9_-]{1,29}$ ]]
 : "${DOCKERHUB_USERNAME:?}" "${DOCKERHUB_TOKEN:?}"
