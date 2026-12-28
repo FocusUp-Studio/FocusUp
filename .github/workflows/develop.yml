@@ -4,11 +4,12 @@ on:
   push: 
     branches: [develop]
   pull_request: 
-    branches: [main, develop]
+    branches: [develop]
   workflow_dispatch: 
+  workflow_call: 
 
 concurrency:
-  group: ${{ github.workflow }} - ${{ github.ref }}
+  group: develop - ${{ github.workflow }} - ${{ github.ref }}
   cancel-in-progress: true
 
 permissions: 
