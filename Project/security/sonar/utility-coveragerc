@@ -1,0 +1,14 @@
+[run]
+branch = True
+relative_files = True
+# The universal wheel is reproducible across Linux, macOS and Windows.
+core = pytrace
+source =
+    .
+[report]
+include =
+    .github/scripts/*.py
+    Project/security/**/*.py
+# Do not count execution of test files as production utility coverage.
+omit =
+    */test_*.py
