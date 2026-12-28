@@ -77,7 +77,13 @@ def api(path: str, *, token: str | None = None, basic: str | None = None,
 
 
 def wait_ready(expected: str) -> dict:
-    for _ in range(180):
+    for attempt in range(180):
+        if attempt % 10 == 0:
+            # The container may exit during bootstrap. Fail without dumping logs or API bodies.
+            running = subprocess.run(['docker', 'inspect', '--format', '{{.State.Running}}',
+                                      'focusup-sonar-evaluation'], capture_output=True, text=True, check=False)
+            if running.returncode != 0 or running.stdout.strip() != 'true':
+                raise RuntimeError('Disposable SonarQube container exited during startup')
         try:
             result = api('/api/system/status')
             if result['status'] == 'UP':

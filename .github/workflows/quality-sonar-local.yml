@@ -72,17 +72,30 @@ jobs:
           fi
           test "$(sysctl -n fs.file-max)" -ge 131072
           docker pull --platform linux/amd64 "$SONAR_IMAGE"
-          # An internal bridge has no external default route. Only loopback is published.
+          # An internal bridge has no external default route. Do not publish any container ports.
           docker network create --internal focusup-sonar-isolated
           docker run --detach --name focusup-sonar-evaluation \
             --platform linux/amd64 --network focusup-sonar-isolated \
             --user 1000:0 --security-opt no-new-privileges:true \
             --ulimit nofile=131072:131072 --ulimit nproc=8192:8192 \
-            --publish 127.0.0.1:19000:9000 \
             --env SONAR_TELEMETRY_ENABLE=false --env SONAR_UPDATECENTER_ACTIVATE=false \
             "$SONAR_IMAGE" >/dev/null
-          test "$(docker port focusup-sonar-evaluation 9000/tcp)" = '127.0.0.1:19000'
           test "$(docker network inspect --format '{{.Internal}}' focusup-sonar-isolated)" = true
+          test "$(docker exec focusup-sonar-evaluation id -u)" = 1000
+          # Docker intentionally does not publish ports on an internal bridge.
+          # A bounded runner-host relay validates the container's private IP and
+          # exposes only this fixed destination on 127.0.0.1, with no data logging.
+          ready="$RUNNER_TEMP/focusup-sonar-proxy.ready"
+          nohup python3 Project/security/sonar/loopback-proxy.py "$ready" \
+            > "$RUNNER_TEMP/focusup-sonar-proxy.log" 2>&1 </dev/null &
+          proxy_pid=$!
+          printf '%s\n' "$proxy_pid" > "$RUNNER_TEMP/focusup-sonar-proxy.pid"
+          for attempt in {1..20}; do
+            kill -0 "$proxy_pid" 2>/dev/null || { echo 'Private Sonar loopback relay failed to start.' >&2; exit 1; }
+            if [ -f "$ready" ]; then break; fi
+            sleep 1
+          done
+          test -f "$ready"
 
       - name: Analyze exact revision and evaluate configured gate
         env:
@@ -103,5 +116,14 @@ jobs:
         if: always()
         shell: bash
         run: |
+          pidfile="$RUNNER_TEMP/focusup-sonar-proxy.pid"
+          if [ -f "$pidfile" ]; then
+            pid=$(cat "$pidfile")
+            if [[ "$pid" =~ ^[0-9]+$ ]] && [ -r "/proc/$pid/cmdline" ] &&
+               tr '\0' ' ' < "/proc/$pid/cmdline" | grep -Fq 'Project/security/sonar/loopback-proxy.py'; then
+              kill "$pid" 2>/dev/null || true
+            fi
+          fi
+          docker inspect --format 'Sonar container status={{.State.Status}} exitCode={{.State.ExitCode}}' focusup-sonar-evaluation 2>/dev/null || true
           docker rm --force --volumes focusup-sonar-evaluation >/dev/null 2>&1 || true
           docker network rm focusup-sonar-isolated >/dev/null 2>&1 || true
