@@ -62,4 +62,36 @@ Baseline suites: 149 frontend tests and 195 backend tests passed. First regressi
 
 The tests in this PR cover stale and concurrent login/session restoration, malformed success responses, no persistent bearer/token leakage, constrained account deletion, sanitized request errors, desktop task category/filter state, partial batch completion and cross-account in-flight events, reward animations and local identity validation; real SQLite ownership and transaction behavior, user-scoped refresh-family revocation, stale verified credentials, historical reward idempotence, XP persistence, per-user task counts, badge ownership, profile/password changes, API ownership and missing-record handling, auth throttling windows, and invalid reward metadata/counters. All tests are assertions on observable behavior.
 
-**Release status:** a failing hard threshold keeps the candidate blocked. Do not label it compliant or merge it on the strength of passing test counts alone. Recompute on the actual integrated source tree, including all concurrent remediation changes. The baseline's denominators may change when production code changes.
+### Final candidate evidence
+
+The isolated coverage candidate (commit `728efcf`, same production source tree as the baseline) achieved all absolute thresholds with 27 additional frontend and 57 additional backend tests. The changed-code metrics have no denominator because no production sources were changed by this test-only candidate.
+
+| Scope | Measured lines | Required | Measured branches | Required | Gate |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Frontend overall | 1,849/2,015 (91.76%) | 75% | 1,454/1,716 (84.73%) | 65% | PASS |
+| Frontend critical | 901/934 (96.47%) | 95% | 756/819 (92.31%) | 90% | PASS |
+| Backend overall | 3,392/3,632 (93.39%) | 80% | 754/848 (88.92%) | 75% | PASS |
+| Backend critical | 2,902/3,048 (95.21%) | 95% | 696/768 (90.62%) | 90% | PASS |
+| Frontend changed | 0/0 (N/A) | 85% | 0/0 (N/A) | 80% | N/A |
+| Backend changed | 0/0 (N/A) | 85% | 0/0 (N/A) | 80% | N/A |
+
+Observed test and gate output:
+
+```text
+Vitest 4.1.12
+Test Files  15 passed (15)
+Tests       176 passed (176)
+frontend_gate_status=0
+
+xUnit / .NET 10.0
+Passed! - Failed: 0, Passed: 252, Skipped: 0, Total: 252
+backend_gate_status=0
+
+Python coverage gate unit tests: 7 passed
+Actionlint: passed
+New frontend tests: vue-tsc, ESLint, Oxlint and Prettier passed
+```
+
+Additional final regressions include dependency-injected controller identity guards, unsafe production configuration rejection, rollback of failed password changes, missing and replayed reset tokens, sanitized SQL failures and recovery after failed registration/category writes, ineligible deadline/evening/recovery badges, and user-model identity/profile boundaries.
+
+**Release status:** both isolated absolute coverage gates are green, not a release or deployment approval. The backend critical margin is small (6 sequence points and 4 branch points above the minimum). Recompute on the actual integrated source tree, including all concurrent remediation changes and their new-code comparison. The denominators may legitimately change when production code changes. A failing hard threshold keeps the integrated candidate blocked; do not lower the target, exclude authored production code, or label the release compliant on the strength of passing test counts alone.
