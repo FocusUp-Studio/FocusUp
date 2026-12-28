@@ -66,6 +66,11 @@ for metric, (operator, limit) in conditions.items():
         call('qualitygates/update_condition', 'POST', id=entry['id'], metric=metric, op=operator, error=limit)
 call('qualitygates/select', 'POST', gateName=name, projectKey=project)
 # Rolling baseline is explicitly defined. Keep the independent per-language coverage checks.
-call('new_code_periods/set', 'POST', project=project, type='NUMBER_OF_DAYS', value='30')
-print(json.dumps({'qualityGate': call('qualitygates/show', name=name),
-                  'newCode': call('new_code_periods/show', project=project)}, indent=2))
+# Community projects use their primary local branch. Verify the branch-effective
+# period: SHOW without branch may report the inherited global setting instead.
+branch = os.environ.get('SONAR_LOCAL_BRANCH', 'main')
+call('new_code_periods/set', 'POST', project=project, branch=branch, type='NUMBER_OF_DAYS', value='30')
+period = call('new_code_periods/show', project=project, branch=branch)
+if period.get('type') != 'NUMBER_OF_DAYS' or str(period.get('value')) != '30':
+    sys.exit('New-code period is not confirmed as 30 days for the local main branch.')
+print(json.dumps({'qualityGate': call('qualitygates/show', name=name), 'newCode': period}, indent=2))

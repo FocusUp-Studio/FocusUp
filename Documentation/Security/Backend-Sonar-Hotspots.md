@@ -4,7 +4,7 @@ Baseline: 81 S2077 High-Hotspots aus der tatsächlichen SonarQube-Community-Anal
 
 Ursache: `_tableName` war ein veränderbares Feld aus den Repository-Konstruktoren. Die Konstruktoren verwendeten zwar fixe Tabellennamen, aber der Scanner konnte die Herkunft nicht beweisen. Eingabewerte wurden bereits parametrisiert. Die neue Implementierung enthält keine String-Interpolation in den Repository-SQL-Kommandos und der gemeinsam verwendete `Delete(int id)`-Pfad verwendet einen geschlossenen Enum-Switch mit konstanten SQL-Anweisungen und gebundenem `@id`. Neue Tabellen erfordern eine bewusste Codeänderung.
 
-Die Tabelle dokumentiert jeden ursprünglichen Finding separat. «Literal» bedeutet strukturell überprüft, nicht manuell im SonarQube-UI als sicher erklärt. Der neue Scan muss die Beseitigung bestätigen.
+Die Tabelle dokumentiert jeden ursprünglichen Finding separat. «Literal» bedeutet strukturell überprüft, nicht manuell im SonarQube-UI als sicher erklärt. Der anschliessende echte lokale Scan bestätigte 0 verbleibende S2077-Hotspots.
 
 | Datei | Baseline-Zeile | Kandidat-Zeile | Fixe SQL-Operation / Tabelle | Platzhalter |
 |---|---:|---:|---|---|
@@ -103,3 +103,9 @@ Die Tabelle dokumentiert jeden ursprünglichen Finding separat. «Literal» bede
 - S107: `Task` und `UserStats` werden aus mehreren Datenbankfeldern hydriert; `TaskCompletionService` ist der transaktionale Orchestrator mehrerer fachlicher Repositories und benötigt nach Entfernen des ungenutzten `LevelService` acht Abhängigkeiten. Eine allgemeine Parameter-Hülle allein wäre keine Verbesserung. Eine spätere fachliche Aufteilung muss Atomizität und öffentliche Konstruktorverträge wahren. Die Findings bleiben offen.
 - S6667: Provider-Fehler werden bewusst ohne vollständiges Exception-Objekt geloggt, weil Resend-Fehler Adressen und Reset-Links reflektieren können. Keine allgemeine Unterdrückung; bei späterer strukturierter, redigierter Fehlerklassifikation erneut prüfen.
 - Frontend- und Docker-Hotspots werden durch separate PRs bearbeitet. Keine pauschalen Safe-Markierungen.
+
+## Ergebnis der erneuten lokalen SonarQube-Analyse
+
+Die erneute Analyse der Backend-Kandidatenänderungen (Frontend noch vor separater Sonar-Frontend-PR) wurde vom SonarQube Compute Engine verarbeitet. Sie ergab im Backend **0 Reliability-Issues, 0 High Maintainability-Issues, 0 S2077 SQL-Hotspots**. 81 Maintainability-Issues bleiben: vier S107 Medium, 52 Low und 25 Info. Die drei verbleibenden Backend-Hotspots (`Dockerfile` recursive COPY und interner HTTP-Listener, `Program.cs` interner HTTP-Listener) sind **TO_REVIEW**.
+
+Gesamtes temporäres Projekt: Security 0, Reliability 21 (D), Maintainability 247 (A), 20 offene Hotspots, 74.2 % Sonar Coverage, 74.4 % Lines, 73.6 % Conditions. Dies ist ausdrücklich nicht der kombinierte Stand aller PRs. Der benutzerdefinierte Quality Gate **ERROR**, weil Reliability D und Hotspot Review 0 % die Gesamtbedingungen verletzen. Die Security- und Maintainability-Rating-Bedingungen waren OK. Die lokalen API-Einstellungen bestätigten die acht Gate-Bedingungen und die 30-Tage-New-Code-Baseline auf `main`; erste Projektanalyse hatte noch keine gemessenen New-Code-Bedingungen. Keine Safe-Markierung und keine Produktionsfreigabe.
