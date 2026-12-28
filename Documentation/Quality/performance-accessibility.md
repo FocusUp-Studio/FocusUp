@@ -26,7 +26,21 @@ The seed uses five synthetic users, one category per account, 20 tasks per user 
 
 The separate **Performance (local k6) / API p95 and 5xx (isolated)** workflow runs on develop/main pull requests and manual dispatch, with a verified k6 download and a short-lived summary artifact. It fails if any threshold fails; no production secrets or paid service required. CI logs are the evidence for that run and commit. The 10-second smoke mode is not used by CI.
 
-Local wiring check: 63 measured requests, p95 ordinary 14.36 ms, statistics 29.96 ms, 0/63 5xx, 126/126 functional checks successful, no dropped iterations. This was measured on the isolated local host, not Railway; the three-minute run is the representative local acceptance workload.
+Local wiring check: 63 measured requests, p95 ordinary 14.36 ms, statistics 29.96 ms, 0/63 5xx, 126/126 functional checks successful, no dropped iterations.
+
+**Full benchmark evidence (2026-12-28, local candidate `63d8e69`, k6 v2.4.0):** all seven threshold groups passed, exit code 0. Linux x86-64 sandbox, nine reported logical CPUs, .NET 10 Release E2E host and isolated file SQLite, loopback without internet latency. This was a shared development machine (separate browser E2E work ran during the initial part), not a dedicated benchmark host or Railway production.
+
+| Observed metric | Result |
+| --- | ---: |
+| Ordinary API p95 (722 samples) | 12.38 ms |
+| Statistics API p95 (361 samples) | 21.65 ms |
+| HTTP 5xx | 0 / 1,083 (0.00%) |
+| Functional checks | 2,166 / 2,166 passed |
+| Failed load requests / dropped iterations | 0 / 0 |
+| Measured requests / completed iterations | 1,083 / 361 |
+| Configured workload duration | 180 seconds |
+
+These measurements apply to this workload and candidate only. Repeat against the integrated revision before release.
 
 The small read workload does not establish maximum capacity, write concurrency, database performance at production size, availability, or browser Core Web Vitals. Increase dataset sizes and load in a separate staging benchmark after observing actual traffic and resources; keep the same thresholds, record cold/warm behaviour, host resources, build SHA, p95, 5xx, throughput, and test data. Keep results comparable and do not silently adjust thresholds to hide regressions.
 
