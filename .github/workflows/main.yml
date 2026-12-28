@@ -35,6 +35,16 @@ on:
 permissions:
   contents: read
 
+env:
+  FOCUSUP_ENABLE_IMMUTABLE_DEPLOY: ${{ vars.FOCUSUP_ENABLE_IMMUTABLE_DEPLOY }}
+  FOCUSUP_ENABLE_CANDIDATE_PUBLISH: ${{ vars.FOCUSUP_ENABLE_CANDIDATE_PUBLISH }}
+  BOOTSTRAP: ${{ inputs.bootstrap_publish_only }}
+  PRIOR_SHA: ${{ inputs.rollback_revision }}
+  PRIOR_VERSION: ${{ inputs.rollback_version }}
+  PRIOR_BACKEND: ${{ inputs.rollback_backend }}
+  PRIOR_FRONTEND: ${{ inputs.rollback_frontend }}
+  ACK: ${{ inputs.acknowledge_schema_compatible }}
+
 concurrency:
   group: main - ${{ github.workflow }} - ${{ github.ref }}
   cancel-in-progress: false
@@ -49,23 +59,67 @@ jobs:
     uses: ./.github/workflows/develop.yml
 
   release-preflight:
-    name: Verify explicit immutable release authorization
+    name: Select authorized release path
     if: github.repository == 'FocusUp-Studio/FocusUp' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: develop
     runs-on: ubuntu-24.04
-    env:
-      FOCUSUP_ENABLE_IMMUTABLE_DEPLOY: ${{ vars.FOCUSUP_ENABLE_IMMUTABLE_DEPLOY }}
+    outputs:
+      mode: ${{ steps.policy.outputs.mode }}
     steps:
-      - run: |
-          test "$FOCUSUP_ENABLE_IMMUTABLE_DEPLOY" = true || {
-            echo "::error::Immutable deployment is disabled. Complete documented provider migration first."
-            exit 1
-          }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Evaluate release authorization without credentials
+        id: policy
+        run: |
+          mode=$(python3 Project/security/deployment/release_policy.py)
+          printf 'mode=%s\n' "$mode" >> "$GITHUB_OUTPUT"
+          if [[ "$mode" == disabled ]]; then
+            echo "::notice::CI passed. Immutable deployment is disabled; publication and deployment are skipped."
+            echo "### CI successful; production release deliberately disabled" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  publish-candidate:
+    name: Publish signed staging candidates (no Railway access)
+    needs: [develop, release-preflight]
+    if: needs.release-preflight.outputs.mode == 'candidate'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: release-candidate
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      FOCUSUP_DOCKERHUB_NAMESPACE: ${{ vars.FOCUSUP_DOCKERHUB_NAMESPACE }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+          cache: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
+      - name: Build, scan, publish and sign isolated candidates
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: Project/security/deployment/publish.sh candidate
+      - name: Retain candidate evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: focusup-staging-candidate
+          path: ${{ runner.temp }}/focusup-release/
+          if-no-files-found: warn
+          retention-days: 30
 
   deploy:
     name: Publish signed immutable images and verify Railway deployment
     needs: [develop, release-preflight]
-    if: github.repository == 'FocusUp-Studio/FocusUp' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: needs.release-preflight.outputs.mode == 'deploy' || needs.release-preflight.outputs.mode == 'rollback'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     environment: production
@@ -73,7 +127,6 @@ jobs:
       contents: read
       id-token: write
     env:
-      FOCUSUP_ENABLE_IMMUTABLE_DEPLOY: ${{ vars.FOCUSUP_ENABLE_IMMUTABLE_DEPLOY }}
       FOCUSUP_DOCKERHUB_NAMESPACE: ${{ vars.FOCUSUP_DOCKERHUB_NAMESPACE }}
       FOCUSUP_RAILWAY_PROJECT_ID: ${{ vars.FOCUSUP_RAILWAY_PROJECT_ID }}
       FOCUSUP_RAILWAY_ENVIRONMENT_ID: ${{ vars.FOCUSUP_RAILWAY_ENVIRONMENT_ID }}
@@ -91,35 +144,26 @@ jobs:
         with:
           cosign-release: v3.1.7
       - name: Record signed prior release and verify Railway setup
-        if: github.event_name != 'workflow_dispatch' || !inputs.bootstrap_publish_only
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
         run: |
           mkdir -p "$RUNNER_TEMP/focusup-release"
           python3 Project/security/deployment/railway.py preflight --previous "$RUNNER_TEMP/focusup-release/previous.json"
-      - name: Validate manual release or rollback selection
-        env:
-          BOOTSTRAP: ${{ inputs.bootstrap_publish_only }}
-          PRIOR_SHA: ${{ inputs.rollback_revision }}
-          PRIOR_VERSION: ${{ inputs.rollback_version }}
-          PRIOR_BACKEND: ${{ inputs.rollback_backend }}
-          PRIOR_FRONTEND: ${{ inputs.rollback_frontend }}
-          ACK: ${{ inputs.acknowledge_schema_compatible }}
+      - name: Record explicitly approved rollback target
+        if: needs.release-preflight.outputs.mode == 'rollback'
         run: |
           mkdir -p "$RUNNER_TEMP/focusup-release"
-          if [[ -n "$PRIOR_SHA$PRIOR_VERSION$PRIOR_BACKEND$PRIOR_FRONTEND" || "$ACK" == true ]]; then
-            [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$BOOTSTRAP" != true && "$ACK" == true ]]
-            [[ -n "$PRIOR_SHA" && -n "$PRIOR_VERSION" && -n "$PRIOR_BACKEND" && -n "$PRIOR_FRONTEND" ]]
-            jq -n --arg sha "$PRIOR_SHA" --arg version "$PRIOR_VERSION" --arg backend "$PRIOR_BACKEND" --arg frontend "$PRIOR_FRONTEND"               '{schema:1,revision:$sha,version:$version,backend:$backend,frontend:$frontend}' > "$RUNNER_TEMP/focusup-release/rollback-target.json"
-          fi
+          jq -n --arg sha "$PRIOR_SHA" --arg version "$PRIOR_VERSION" \
+            --arg backend "$PRIOR_BACKEND" --arg frontend "$PRIOR_FRONTEND" \
+            '{schema:1,revision:$sha,version:$version,backend:$backend,frontend:$frontend}' > "$RUNNER_TEMP/focusup-release/rollback-target.json"
       - name: Build, scan, publish and sign both immutable digests
-        if: github.event_name != 'workflow_dispatch' || inputs.rollback_revision == ''
+        if: needs.release-preflight.outputs.mode == 'deploy'
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-        run: Project/security/deployment/publish.sh
+        run: Project/security/deployment/publish.sh deploy
       - name: Update environment-scoped Railway image and verify exact release
-        if: github.event_name != 'workflow_dispatch' || (!inputs.bootstrap_publish_only && inputs.rollback_revision == '')
+        if: needs.release-preflight.outputs.mode == 'deploy'
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
         run: |
@@ -127,11 +171,13 @@ jobs:
             --previous "$RUNNER_TEMP/focusup-release/previous.json" \
             --release "$RUNNER_TEMP/focusup-release/release.json"
       - name: Roll back to an explicitly chosen signed release
-        if: github.event_name == 'workflow_dispatch' && inputs.rollback_revision != '' && inputs.acknowledge_schema_compatible
+        if: needs.release-preflight.outputs.mode == 'rollback'
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
         run: |
-          python3 Project/security/deployment/railway.py rollback --acknowledge-schema-compatible             --previous "$RUNNER_TEMP/focusup-release/previous.json"             --release "$RUNNER_TEMP/focusup-release/rollback-target.json"
+          python3 Project/security/deployment/railway.py rollback --acknowledge-schema-compatible \
+            --previous "$RUNNER_TEMP/focusup-release/previous.json" \
+            --release "$RUNNER_TEMP/focusup-release/rollback-target.json"
       - name: Retain release and rollback evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
