@@ -2,6 +2,8 @@ using FocusUp.Domain.Enums;
 using System;
 using System.Text.Json.Serialization;
 
+namespace FocusUp.Domain.Models;
+
 public class Badge : BaseModel
 {
     public string Name { get; private set; } = string.Empty;

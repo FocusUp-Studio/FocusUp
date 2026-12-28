@@ -1,11 +1,13 @@
 using System;
 using Microsoft.Data.Sqlite;
 
+namespace FocusUp.Infrastructure.Data;
+
 public class DatabaseConnection
 {
     private static DatabaseConnection? _instance;
-    private string _connectionString;
-    private SqliteConnection _connection;
+    private readonly string _connectionString;
+    private readonly SqliteConnection _connection;
 
     private DatabaseConnection(string connectionString)
     {

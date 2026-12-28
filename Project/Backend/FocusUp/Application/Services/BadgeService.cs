@@ -45,7 +45,7 @@ namespace FocusUp.Application.Services
             var badges = GetAvailableBadges();
             UserStats? userStats = _userStatsRepository.GetByUserId(userId) ?? throw new UserStatsNotFoundException(userId);
 
-            var tasks = _taskRepository.GetAllByUserId(userId) ?? throw new Exception("Tasks not found");
+            var tasks = _taskRepository.GetAllByUserId(userId) ?? throw new InvalidOperationException("Tasks not found");
 
             List<Badge> awardedBadges = new();
 

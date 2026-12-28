@@ -18,6 +18,7 @@ namespace FocusUp.Controllers
         public StatsController(StatsService statsService) => _statsService = statsService;
 
         [HttpGet]
+        [ProducesResponseType(typeof(StatsDto), StatusCodes.Status200OK)]
         public IActionResult GetStats([FromQuery] int? rangeInDays, [FromQuery] DateTime? from, [FromQuery] DateTime? to)
         {
             if (!TryGetUserId(out int userId))
@@ -46,6 +47,7 @@ namespace FocusUp.Controllers
         }
 
         [HttpGet("productivity")]
+        [ProducesResponseType(typeof(List<ProductivityDto>), StatusCodes.Status200OK)]
         public IActionResult GetProductivityStats([FromQuery] int? rangeInDays, [FromQuery] DateTime? from, [FromQuery] DateTime? to)
         {
             if (!TryGetUserId(out int userId))

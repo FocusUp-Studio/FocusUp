@@ -1,5 +1,7 @@
 using System.Threading.Channels;
 
+namespace FocusUp.Infrastructure.Queue;
+
 public class PasswordResetQueue
 {
     private readonly Channel<string> _channel =

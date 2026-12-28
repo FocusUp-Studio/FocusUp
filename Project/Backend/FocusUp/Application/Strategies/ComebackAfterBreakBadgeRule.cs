@@ -3,6 +3,8 @@ using FocusUp.Application.Strategies.Interfaces;
 using FocusUp.Domain.Enums;
 using System;
 
+namespace FocusUp.Application.Strategies;
+
 public class ComebackAfterBreakBadgeRule : IBadgeRule
 {
     private readonly BadgeRuleType _ruleType = BadgeRuleType.comeback_after_break;

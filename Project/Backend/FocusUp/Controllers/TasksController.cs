@@ -31,6 +31,7 @@ namespace FocusUp.Controllers
         }
 
         [HttpGet]
+        [ProducesResponseType(typeof(IEnumerable<TaskDto>), StatusCodes.Status200OK)]
         public IActionResult GetAllTasks()
         {
             if (!TryGetUserId(out int userId))
@@ -75,6 +76,7 @@ namespace FocusUp.Controllers
         }
 
         [HttpGet("{id}")]
+        [ProducesResponseType(typeof(TaskDto), StatusCodes.Status200OK)]
         public IActionResult GetTaskById(int id)
         {
             if (!TryGetUserId(out int userId))
@@ -160,6 +162,7 @@ namespace FocusUp.Controllers
         }
 
         [HttpPut("{id}")]
+        [ProducesResponseType(typeof(TaskUpdateResponse), StatusCodes.Status200OK)]
         public IActionResult UpdateTask(int id, [FromBody] UpdateTaskRequest updateTaskRequest)
         {
             if (updateTaskRequest == null)
@@ -184,12 +187,8 @@ namespace FocusUp.Controllers
                 if (task.UserId != userId)
                     return Forbid();
 
-                // Reward-bearing completion is allowed only through /complete.
-                // Finished or archived tasks cannot be edited or reopened.
-                if (task.Status is Domain.Enums.TaskStatus.Completed or Domain.Enums.TaskStatus.Archived)
-                    return Conflict();
-                if (taskStatus is not (Domain.Enums.TaskStatus.Open or Domain.Enums.TaskStatus.InProgress))
-                    return BadRequest("Task completion requires the completion endpoint.");
+                if (ValidateStateTransition(task, taskStatus) is { } invalidTransition)
+                    return invalidTransition;
 
                 var updatedTask = new Task(task.Id, task.UserId, updateTaskRequest.Title, updateTaskRequest.Description, taskDifficulty, updateTaskRequest.DurationMin, taskStatus, updateTaskRequest.CategoryId, updateTaskRequest.DueDate);
 
@@ -197,7 +196,7 @@ namespace FocusUp.Controllers
                     return BadRequest("Task data is invalid.");
 
                 _taskService.UpdateTask(updatedTask);
-                return Ok(new { updatedTask.Title, updatedTask.Description, updatedTask.Difficulty, updatedTask.DurationMin, updatedTask.CategoryId, updatedTask.DueDate, updatedTask.Status });
+                return Ok(new TaskUpdateResponse(updatedTask.Title, updatedTask.Description, updatedTask.Difficulty, updatedTask.DurationMin, updatedTask.CategoryId, updatedTask.DueDate, updatedTask.Status));
             }
             catch (UnauthorizedAccessException)
             {
@@ -215,6 +214,17 @@ namespace FocusUp.Controllers
             {
                 return StatusCode(500, "An unexpected error has occurred.");
             }
+        }
+
+        private IActionResult? ValidateStateTransition(Task task, Domain.Enums.TaskStatus requestedStatus)
+        {
+            // Reward-bearing completion is allowed only through /complete.
+            // Finished or archived tasks cannot be edited or reopened.
+            if (task.Status is Domain.Enums.TaskStatus.Completed or Domain.Enums.TaskStatus.Archived)
+                return Conflict();
+            return requestedStatus is not (Domain.Enums.TaskStatus.Open or Domain.Enums.TaskStatus.InProgress)
+                ? BadRequest("Task completion requires the completion endpoint.")
+                : null;
         }
 
         [HttpDelete("{id}")]
@@ -246,6 +256,7 @@ namespace FocusUp.Controllers
         }
 
         [HttpPost("{id}/complete")]
+        [ProducesResponseType(typeof(TaskCompleteDto), StatusCodes.Status200OK)]
         public IActionResult CompleteTask(int id)
         {
             if (!TryGetUserId(out int userId))

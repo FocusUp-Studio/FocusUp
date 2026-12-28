@@ -1,6 +1,8 @@
 using FocusUp.Domain.Enums;
 using System;
 using static FocusUp.Domain.Enums.TaskStatus;
+namespace FocusUp.Domain.Models;
+
 public class Task : BaseModel
 {
     public int UserId { get; }

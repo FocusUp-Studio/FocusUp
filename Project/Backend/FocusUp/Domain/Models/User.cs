@@ -1,5 +1,7 @@
 using System;
 
+namespace FocusUp.Domain.Models;
+
 public class User : BaseModel
 {
     public string Username { get; private set; } = string.Empty;

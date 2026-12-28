@@ -1,6 +1,8 @@
 using FocusUp.Domain.Enums;
 using System;
 
+namespace FocusUp.Domain.Models;
+
 public class XpEvent : BaseModel
 {
     public int UserId { get; }

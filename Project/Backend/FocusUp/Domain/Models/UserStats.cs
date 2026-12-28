@@ -1,5 +1,7 @@
 using System;
 
+namespace FocusUp.Domain.Models;
+
 public class UserStats : BaseModel
 {
     public int UserId { get; private set; }
@@ -78,12 +80,6 @@ public class UserStats : BaseModel
         RemoveDuration(durationMin);
         UpdateLastActive(today);
         UpdateDate();
-    }
-
-    private void RemoveXp(int amount)
-    {
-        if (TotalXp > amount)
-            TotalXp -= amount;
     }
 
     private void DecrementTasksDone()

@@ -18,6 +18,7 @@ namespace FocusUp.Controllers
         public CategoriesController(CategoryService categoryService) => _categoryService = categoryService;
 
         [HttpGet("")]
+        [ProducesResponseType(typeof(IEnumerable<CategoryDto>), StatusCodes.Status200OK)]
         public IActionResult GetCategories()
         {
             if (!TryGetUserId(out int userId))
@@ -45,6 +46,7 @@ namespace FocusUp.Controllers
         }
 
         [HttpGet("{id}")]
+        [ProducesResponseType(typeof(CategoryDetailResponse), StatusCodes.Status200OK)]
         public IActionResult GetCategoryById(int id)
         {
             if (!TryGetUserId(out int userId))
@@ -60,7 +62,7 @@ namespace FocusUp.Controllers
                 if (category.UserId != userId)
                     return Forbid();
 
-                return Ok(new { category.Name, category.Color });
+                return Ok(new CategoryDetailResponse(category.Name, category.Color));
             }
             catch (Exception)
             {
@@ -71,11 +73,11 @@ namespace FocusUp.Controllers
         [HttpPost("")]
         public IActionResult CreateCategory([FromBody] CategoryRequest categoryRequest)
         {
-            if (categoryRequest == null)
-                return BadRequest();
-
             if (!TryGetUserId(out int userId))
                 return Unauthorized();
+
+            if (categoryRequest == null)
+                return BadRequest();
 
             if (_categoryService.CategoryExistsByName(userId, categoryRequest.Name))
                 return Conflict();
@@ -100,11 +102,11 @@ namespace FocusUp.Controllers
         [HttpPut("{id}")]
         public IActionResult UpdateCategory(int id, [FromBody] CategoryRequest categoryRequest)
         {
-            if (categoryRequest == null)
-                return BadRequest();
-
             if (!TryGetUserId(out int userId))
                 return Unauthorized();
+
+            if (categoryRequest == null)
+                return BadRequest();
 
             try
             {
@@ -167,7 +169,7 @@ namespace FocusUp.Controllers
             if (string.IsNullOrWhiteSpace(userIdClaim))
                 return false;
 
-            return int.TryParse(userIdClaim, out userId);
+            return int.TryParse(userIdClaim, out userId) && userId > 0;
         }
     }
 }
