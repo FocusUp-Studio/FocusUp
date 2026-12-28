@@ -15,6 +15,10 @@ test('includes actual package notice files, skips absent optional/dev packages, 
       JSON.stringify({ name: 'font-demo', version: '1.2.3', license: 'OFL-1.1' }),
     )
     writeFileSync(join(pkg, 'LICENSE.txt'), 'Copyright Example Authors\nOFL license text\n')
+    // Lexical, locale-independent order, not natural-number or case-insensitive sort.
+    for (const name of ['NOTICE.b', 'NOTICE.B', 'LICENSE.2', 'LICENSE.10']) {
+      writeFileSync(join(pkg, name), 'Public synthetic notice')
+    }
     writeFileSync(
       join(root, 'package-lock.json'),
       JSON.stringify({
@@ -32,6 +36,10 @@ test('includes actual package notice files, skips absent optional/dev packages, 
     const first = readFileSync(output, 'utf8')
     assert.match(first, /font-demo@1\.2\.3/)
     assert.match(first, /Copyright Example Authors/)
+    assert.deepEqual(
+      [...first.matchAll(/^--- (.+) ---$/gm)].map((match) => match[1]),
+      ['LICENSE.10', 'LICENSE.2', 'LICENSE.txt', 'NOTICE.B', 'NOTICE.b'],
+    )
     assert.doesNotMatch(first, /absent-optional|dev-only/)
     collectNotices(root, output)
     assert.equal(readFileSync(output, 'utf8'), first)

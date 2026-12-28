@@ -54,16 +54,26 @@ const prodInfoInd = ref<Productivity[] | null>(null)
 use([CanvasRenderer, LineChart, GridComponent, TooltipComponent, LegendComponent])
 
 const chartDayLength = ref<number>(14)
+const chartError = ref(false)
 
-watchEffect((onCleanup) => {
+watchEffect(async (onCleanup) => {
   const days = chartDayLength.value
   let active = true
   onCleanup(() => {
     active = false
   })
-  getProductivity(days).then((data) => {
-    if (active) prodInfoInd.value = data
-  })
+  chartError.value = false
+  try {
+    const data = await getProductivity(days)
+    if (!active) return
+    prodInfoInd.value = data
+    chartError.value = data === null
+  } catch {
+    // Keep other dashboard cards usable and never surface raw server errors.
+    if (!active) return
+    prodInfoInd.value = null
+    chartError.value = true
+  }
 })
 
 const labels = computed(() => {
@@ -460,6 +470,9 @@ const successRate = computed(() => {
         </div>
       </div>
 
+      <p v-if="chartError" role="alert" class="mt-3 text-sm text-[var(--error-color)]">
+        Die Produktivitätsdaten konnten nicht geladen werden.
+      </p>
       <div class="w-full h-[220px] sm:h-[260px] mt-4">
         <VChart class="h-full w-full" :option="option" autoresize />
       </div>
