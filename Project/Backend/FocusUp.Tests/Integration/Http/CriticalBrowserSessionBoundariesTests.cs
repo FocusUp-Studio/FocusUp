@@ -12,6 +12,7 @@ namespace FocusUp.Tests.Http;
 
 public sealed class CriticalBrowserSessionBoundariesTests
 {
+    private static readonly string[] DuplicateOrigins = ["https://www.focusup.ch", "https://www.focusup.ch"];
     [Fact]
     public async AsyncTask MultipleOriginsAndCrossSiteFetchWithoutOriginCannotMutateCookie()
     {
@@ -24,7 +25,7 @@ public sealed class CriticalBrowserSessionBoundariesTests
         using var client = host.Client();
 
         using var duplicate = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout");
-        duplicate.Headers.TryAddWithoutValidation("Origin", new[] { "https://www.focusup.ch", "https://www.focusup.ch" });
+        duplicate.Headers.TryAddWithoutValidation("Origin", DuplicateOrigins);
         duplicate.Headers.Add("Cookie", cookie);
         duplicate.Headers.Add("X-FocusUp-Request", "1");
         Assert.Equal(HttpStatusCode.Forbidden, (await client.SendAsync(duplicate)).StatusCode);

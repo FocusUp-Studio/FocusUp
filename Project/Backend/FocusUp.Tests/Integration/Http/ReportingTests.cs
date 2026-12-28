@@ -7,6 +7,8 @@ namespace FocusUp.Tests.Http;
 
 public class ReportingTests
 {
+    private static readonly int[] ExpectedCompletedTasks = [0, 2, 0];
+    private static readonly int[] ExpectedXpGained = [0, 30, 0];
     internal static async System.Threading.Tasks.Task<int> CreateTask(HttpClient client, string title)
     {
         var result = await client.PostAsJsonAsync("/api/tasks", new { title, difficulty = "Easy", durationMin = 30 });
@@ -49,8 +51,8 @@ public class ReportingTests
         Assert.Equal(30, summary.GetProperty("totalXp").GetInt32());
         Assert.Equal(60, summary.GetProperty("totalTimeMin").GetInt32());
         var data = await user.GetFromJsonAsync<JsonElement[]>("/api/stats/productivity" + period);
-        Assert.Equal(new[] { 0, 2, 0 }, data!.Select(row => row.GetProperty("completedTasks").GetInt32()));
-        Assert.Equal(new[] { 0, 30, 0 }, data!.Select(row => row.GetProperty("xpGained").GetInt32()));
+        Assert.Equal(ExpectedCompletedTasks, data!.Select(row => row.GetProperty("completedTasks").GetInt32()));
+        Assert.Equal(ExpectedXpGained, data!.Select(row => row.GetProperty("xpGained").GetInt32()));
     }
 
     [Theory]

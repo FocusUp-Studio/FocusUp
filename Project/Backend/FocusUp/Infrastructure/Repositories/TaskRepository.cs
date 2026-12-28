@@ -15,7 +15,7 @@ namespace FocusUp.Infrastructure.Repositories
         public override Task? GetById(int id)
             => GetById(id, _dbConnection.GetConnection(), null);
 
-        internal Task? GetById(int id, SqliteConnection connection, SqliteTransaction? transaction)
+        internal static Task? GetById(int id, SqliteConnection connection, SqliteTransaction? transaction)
         {
             using var cmd = connection.CreateCommand();
             cmd.Transaction = transaction;
@@ -36,7 +36,7 @@ namespace FocusUp.Infrastructure.Repositories
         public List<Task> GetAllByUserId(int userId)
             => GetAllByUserId(userId, _dbConnection.GetConnection(), null);
 
-        internal List<Task> GetAllByUserId(int userId, SqliteConnection connection, SqliteTransaction? transaction)
+        internal static List<Task> GetAllByUserId(int userId, SqliteConnection connection, SqliteTransaction? transaction)
         {
             using var cmd = connection.CreateCommand();
             cmd.Transaction = transaction;

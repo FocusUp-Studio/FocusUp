@@ -110,6 +110,7 @@ public class TaskCompletionServiceTests : IDisposable
     public void Dispose()
     {
         TestDatabaseHelper.Clean();
+        GC.SuppressFinalize(this);
     }
 
     /// <summary>

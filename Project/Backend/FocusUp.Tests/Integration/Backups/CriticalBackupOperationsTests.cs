@@ -15,7 +15,7 @@ public sealed class CriticalBackupOperationsTests : IDisposable
     private string Source => Path.Combine(_root.FullName, "source.sqlite");
     private string Backups => Path.Combine(_root.FullName, "backups");
     private string RestoreRoot => Path.Combine(_root.FullName, "restores");
-    private string Connection(string file) => new SqliteConnectionStringBuilder
+    private static string Connection(string file) => new SqliteConnectionStringBuilder
     {
         DataSource = file,
         Pooling = false,

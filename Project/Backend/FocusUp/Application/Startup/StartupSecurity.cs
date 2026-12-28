@@ -97,21 +97,21 @@ internal static class StartupSecurity
     internal static System.Threading.Tasks.Task AddSecurityHeaders(HttpContext context, bool localEnvironment)
     {
         var headers = context.Response.Headers;
-        headers["X-Content-Type-Options"] = "nosniff";
-        headers["X-Frame-Options"] = "DENY";
+        headers.XContentTypeOptions = "nosniff";
+        headers.XFrameOptions = "DENY";
         headers["Referrer-Policy"] = "no-referrer";
         headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
         if (!localEnvironment)
-            headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
+            headers.StrictTransportSecurity = "max-age=31536000; includeSubDomains";
         if (context.Request.Path.StartsWithSegments("/api"))
         {
-            headers["Cache-Control"] = "no-store";
-            headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'";
+            headers.CacheControl = "no-store";
+            headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'";
         }
         else if (context.Request.Path.StartsWithSegments("/uploads/badges") &&
             string.Equals(Path.GetExtension(context.Request.Path.Value), ".svg", StringComparison.OrdinalIgnoreCase))
         {
-            headers["Content-Security-Policy"] = "default-src 'none'; sandbox; frame-ancestors 'none'";
+            headers.ContentSecurityPolicy = "default-src 'none'; sandbox; frame-ancestors 'none'";
         }
         return System.Threading.Tasks.Task.CompletedTask;
     }

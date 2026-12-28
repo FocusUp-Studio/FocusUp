@@ -164,6 +164,42 @@ public class CriticalPersistenceCoverageTests
     }
 
     [Fact]
+    public void TransactionalRewardsFailSafelyWhenUserStatisticsAreMissing()
+    {
+        var db = TestDatabaseHelper.Db;
+        int owner = TestDatabaseHelper.InsertUser();
+        var stats = new UserStatsRepository(db);
+        var tasks = new TaskRepository(db);
+        var events = new XPEventRepository(db);
+        var awards = new UserBadgeRepository(db);
+        var xp = new XPService(events, stats, new DefaultXpCalculationStrategy());
+        var badges = new BadgeService(stats, new BadgeRepository(db), awards, [], tasks);
+        int taskId = tasks.Insert(CreateTask(owner));
+        var task = tasks.GetById(taskId)!;
+        Assert.False(stats.ExistsByUserId(owner));
+
+        using (var connection = db.CreateOpenConnection())
+        using (var transaction = connection.BeginTransaction())
+        {
+            Assert.Throws<UserStatsNotFoundException>(() =>
+                xp.AwardXP(task, 25, RewardReason.TaskCompleted, connection, transaction));
+            transaction.Rollback();
+        }
+        Assert.Empty(events.GetAllByTaskId(taskId));
+
+        using (var connection = db.CreateOpenConnection())
+        using (var transaction = connection.BeginTransaction())
+        {
+            Assert.Throws<UserStatsNotFoundException>(() =>
+                badges.CheckAndAwardBadges(owner, connection, transaction));
+            transaction.Rollback();
+        }
+        Assert.Empty(awards.GetByUserId(owner));
+        Assert.False(stats.ExistsByUserId(owner));
+        Assert.Equal(TaskStatus.Open, tasks.GetById(taskId)!.Status);
+    }
+
+    [Fact]
     public void HistoricalTaskRewardPreventsReawardEvenWhenStatusIsStillOpen()
     {
         var db = TestDatabaseHelper.Db;

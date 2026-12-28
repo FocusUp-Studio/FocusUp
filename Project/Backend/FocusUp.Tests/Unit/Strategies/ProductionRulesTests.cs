@@ -44,11 +44,13 @@ public class ProductionRulesTests
         Assert.Equal(expected, service.CalculateNewStreak(stats, last.AddDays(days)));
     }
 
-    public static IEnumerable<object[]> BadgeCases()
+    public static TheoryData<BadgeRuleType, int> BadgeCases()
     {
+        var cases = new TheoryData<BadgeRuleType, int>();
         foreach (var type in Enum.GetValues<BadgeRuleType>())
-            foreach (int offset in new[] { -1, 0, 1 })
-                yield return new object[] { type, offset };
+            for (int offset = -1; offset <= 1; offset++)
+                cases.Add(type, offset);
+        return cases;
     }
 
     [Theory, MemberData(nameof(BadgeCases))]

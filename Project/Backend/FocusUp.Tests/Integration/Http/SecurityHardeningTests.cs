@@ -6,7 +6,6 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using FocusUp.Application.Services.Auth;
 using Microsoft.IdentityModel.Tokens;
 using AsyncTask = System.Threading.Tasks.Task;
@@ -90,7 +89,7 @@ public class SecurityHardeningTests
         (await first.PostAsJsonAsync("/api/auth/forgot-password", new { email = "alice@example.test" })).EnsureSuccessStatusCode();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var mail = await host.Mail.Sent.Reader.ReadAsync(timeout.Token);
-        var match = Regex.Match(mail.Body, @"[#]token=([A-Fa-f0-9]+)");
+        var match = PasswordResetMailPattern.Token().Match(mail.Body);
         Assert.True(match.Success);
         var body = new { token = match.Groups[1].Value, newPassword = "Changed-Password123!" };
         (await first.PostAsJsonAsync("/api/auth/reset-password", body)).EnsureSuccessStatusCode();

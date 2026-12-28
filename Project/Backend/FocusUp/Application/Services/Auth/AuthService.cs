@@ -110,7 +110,7 @@ namespace FocusUp.Application.Services.Auth
             token.Length == 86 &&
             token.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
 
-        private string GenerateSecureToken()
+        private static string GenerateSecureToken()
         {
             var randomBytes = new byte[64];
             using var rng = RandomNumberGenerator.Create();
@@ -118,7 +118,7 @@ namespace FocusUp.Application.Services.Auth
             return Base64UrlEncoder.Encode(randomBytes);
         }
 
-        private string HashToken(string token)
+        private static string HashToken(string token)
         {
             var bytes = Encoding.UTF8.GetBytes(token);
             var hash = SHA256.HashData(bytes);

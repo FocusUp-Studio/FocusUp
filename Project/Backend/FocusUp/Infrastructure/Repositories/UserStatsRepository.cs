@@ -41,7 +41,7 @@ namespace FocusUp.Infrastructure.Repositories
             return MapToUserStats(reader);
         }
 
-        internal UserStats? GetByUserId(int userId, SqliteConnection connection, SqliteTransaction transaction)
+        internal static UserStats? GetByUserId(int userId, SqliteConnection connection, SqliteTransaction transaction)
         {
             using var cmd = connection.CreateCommand();
             cmd.Transaction = transaction;
