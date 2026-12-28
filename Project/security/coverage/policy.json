@@ -51,7 +51,8 @@
     },
     "critical_directories": [
       "Application/Services/Auth/",
-      "Application/Strategies/"
+      "Application/Strategies/",
+      "Infrastructure/Health/"
     ],
     "critical_files": [
       "Application/Services/PasswordResetService.cs",
