@@ -269,7 +269,8 @@ async function completeTask() {
     checkedTasks.value = failed
     if (failed.length) {
       localStorage.setItem(selectionKey, JSON.stringify(failed))
-      completionError.value = 'Einige Tasks konnten nicht abgeschlossen werden. Bitte erneut versuchen.'
+      completionError.value =
+        'Einige Tasks konnten nicht abgeschlossen werden. Bitte erneut versuchen.'
     } else {
       localStorage.removeItem(selectionKey)
     }
@@ -340,19 +341,18 @@ function resetFilter() {
 function handleCategoryChange(event: Event) {
   const select = event.target as HTMLSelectElement
 
-  if(select.value === '') {
+  if (select.value === '') {
     changeActiveCategory(0)
     return
   }
 
-  if(select.value === 'new') {
+  if (select.value === 'new') {
     showPopUpCategory.value = true
     select.value = ''
   }
 
-  for (const category of categoriesData.value ?? []){
-    if (category.name === select.value)
-      changeActiveCategory(category.id)
+  for (const category of categoriesData.value ?? []) {
+    if (category.name === select.value) changeActiveCategory(category.id)
   }
 }
 
@@ -584,9 +584,7 @@ const filterAndSort = ref<boolean>(false)
           </section>
 
           <section class="lg:col-span-2 pb-4 lg:pb-0">
-            <div
-              class="flex items-center justify-center w-full base-element"
-            >
+            <div class="flex items-center justify-center w-full base-element">
               <button
                 @click="showPopUpTask = true"
                 class="select-none scale-animation-sm cursor-pointer flex justify-center items-center gap-2 bg-linear-to-r from-[var(--primary-color)] to-[var(--secondary-color)] w-full px-4 py-2 rounded-lg text-[var(--text-color-white)] text-nowrap font-semibold border border-gray-200 text-md"
@@ -697,7 +695,9 @@ const filterAndSort = ref<boolean>(false)
             </div>
           </header>
 
-          <div class="sm:hidden z-999 fixed bottom-0 left-0 m-4 w-[50px] h-[50px] flex items-center justify-center">
+          <div
+            class="sm:hidden z-999 fixed bottom-0 left-0 m-4 w-[50px] h-[50px] flex items-center justify-center"
+          >
             <button
               @click="showPopUpTask = true"
               class="select-none scale-animation-sm cursor-pointer flex justify-center items-center gap-2 bg-linear-to-r from-[var(--primary-color)] to-[var(--secondary-color)] w-full h-full px-4 py-2 rounded-2xl text-[var(--text-color-white)] text-nowrap font-semibold border border-gray-200 text-xl"
@@ -737,7 +737,13 @@ const filterAndSort = ref<boolean>(false)
               class="outline-0 hidden md:flex select-none hover:text-[var(--primary-color)] hover:border-[var(--primary-color)] transition duration-200 border border-[var(--border-color)] cursor-pointer items-center justify-center text-nowrap gap-2 rounded-lg text-[var(--text-color)] bg-[var(--surface-color)] px-4 py-2"
             >
               <option value="">Alle Kategorien</option>
-              <option v-for="category in categoriesData ?? []" :key="category.id" :value="category.name">{{ category.name }}</option>
+              <option
+                v-for="category in categoriesData ?? []"
+                :key="category.id"
+                :value="category.name"
+              >
+                {{ category.name }}
+              </option>
               <option value="new">Neue Kategorie</option>
             </select>
 
@@ -783,7 +789,13 @@ const filterAndSort = ref<boolean>(false)
               class="outline-0 flex select-none hover:text-[var(--primary-color)] hover:border-[var(--primary-color)] transition duration-200 border border-[var(--border-color)] cursor-pointer items-center justify-center text-nowrap gap-2 rounded-lg text-[var(--text-color)] bg-[var(--surface-color)] px-4 py-2"
             >
               <option value="">Alle Kategorien</option>
-              <option v-for="category in categoriesData ?? []" :key="category.id" :value="category.name">{{ category.name }}</option>
+              <option
+                v-for="category in categoriesData ?? []"
+                :key="category.id"
+                :value="category.name"
+              >
+                {{ category.name }}
+              </option>
               <option value="new">Neue Kategorie</option>
             </select>
 
@@ -803,9 +815,7 @@ const filterAndSort = ref<boolean>(false)
 
           <div class="flex flex-col sm:flex-row gap-4 items-center justify-between">
             <!-- View choosing-->
-            <div
-              class="grid grid-cols-3 gap-2 rounded-xl text-sm shrink-0 max-w-[320px]"
-            >
+            <div class="grid grid-cols-3 gap-2 rounded-xl text-sm shrink-0 max-w-[320px]">
               <div
                 @click="changeViewOption(1)"
                 :class="viewOption === 1 ? 'activeView' : ''"
@@ -845,7 +855,7 @@ const filterAndSort = ref<boolean>(false)
               <button
                 v-if="checkedTasks.length > 0"
                 @click="completeTask"
-              :disabled="completing"
+                :disabled="completing"
                 class="scale-animation-sm flex items-center justify-center gap-2 uppercase font-semibold text-sm cursor-pointer base-element w-full text-[var(--text-color-white)] !bg-linear-to-r from-[var(--primary-color)] to-[var(--secondary-color)]"
               >
                 <div class="flex items-center justify-center w-[25px] h-[25px] text-xl">
@@ -854,7 +864,9 @@ const filterAndSort = ref<boolean>(false)
                 <span>Tasks abschliessen</span>
               </button>
 
-              <div class="hidden sm:block base-element text-sm text-[var(--text-color-light)] shrink-0">
+              <div
+                class="hidden sm:block base-element text-sm text-[var(--text-color-light)] shrink-0"
+              >
                 <div class="flex items-center justify-between w-full gap-2">
                   <span>Lv. {{ dashboardData?.level }}</span>
                   <span class="text-[var(--text-color)] font-semibold text-right"

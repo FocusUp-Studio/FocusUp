@@ -54,7 +54,6 @@ describe('API-Client und Sitzung', () => {
     expect(useAuthStore().user).toBeNull()
   })
 
-
   it('führt bei parallelen 401-Antworten nur eine Rotation aus und verwendet das Ergebnis gemeinsam', async () => {
     seedSession()
     const rotation = deferred<Response>()
@@ -97,7 +96,10 @@ describe('API-Client und Sitzung', () => {
   it('dreht bei einer fehlenden Berechtigung 403 keine Sitzung und versucht nicht erneut', async () => {
     seedSession()
     const requests = mockHttp({ 'GET /api/tasks': () => json({}, 403) })
-    await expect(apiFetch('/tasks')).rejects.toMatchObject({ status: 403, message: 'Du hast keine Berechtigung für diese Aktion.' })
+    await expect(apiFetch('/tasks')).rejects.toMatchObject({
+      status: 403,
+      message: 'Du hast keine Berechtigung für diese Aktion.',
+    })
     expect(requests('GET', '/api/tasks')).toHaveLength(1)
     expect(requests('POST', '/api/Auth/refresh')).toHaveLength(0)
     expect(useAuthStore().token).toBe('old-token')
@@ -146,7 +148,9 @@ describe('API-Client und Sitzung', () => {
     seedSession()
     const auth = useAuthStore()
     const version = auth.sessionVersion
-    window.dispatchEvent(new StorageEvent('storage', { key: SESSION_HINT, oldValue: '1', newValue: null }))
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: SESSION_HINT, oldValue: '1', newValue: null }),
+    )
     expect(auth.sessionVersion).toBe(version + 1)
     expect(auth.token).toBeNull()
     expect(auth.user).toBeNull()
@@ -164,12 +168,17 @@ describe('API-Client und Sitzung', () => {
 
   it('versucht nach einem fehlgeschlagenen Login keine Token-Erneuerung', async () => {
     const requests = mockHttp({ 'POST /api/Auth/login': () => json({}, 401) })
-    await expect(loginApi('NoraTest', 'falsch')).rejects.toMatchObject({ status: 401, message: 'E-Mail-Adresse oder Passwort ist falsch.' })
+    await expect(loginApi('NoraTest', 'falsch')).rejects.toMatchObject({
+      status: 401,
+      message: 'E-Mail-Adresse oder Passwort ist falsch.',
+    })
     expect(requests('POST', '/api/Auth/refresh')).toHaveLength(0)
   })
 
   it('leitet Status und neutrale Meldung statt sensibler Antwortdetails weiter', async () => {
-    mockHttp({ 'GET /api/tasks': () => json({ message: 'Interner Stacktrace mit privaten Daten' }, 503) })
+    mockHttp({
+      'GET /api/tasks': () => json({ message: 'Interner Stacktrace mit privaten Daten' }, 503),
+    })
     await expect(apiFetch('/tasks')).rejects.toMatchObject({
       status: 503,
       message: 'Bitte versuche es später erneut.',
@@ -178,6 +187,8 @@ describe('API-Client und Sitzung', () => {
 
   it('zeigt bei fehlerhaftem erfolgreichen JSON keine Rohdaten an', async () => {
     mockHttp({ 'GET /api/tasks': () => new Response('interne private Daten', { status: 200 }) })
-    await expect(apiFetch('/tasks')).rejects.toThrow('Ungültige Serverantwort. Bitte versuche es später erneut.')
+    await expect(apiFetch('/tasks')).rejects.toThrow(
+      'Ungültige Serverantwort. Bitte versuche es später erneut.',
+    )
   })
 })

@@ -10,17 +10,23 @@ test('includes actual package notice files, skips absent optional/dev packages, 
   try {
     const pkg = join(root, 'node_modules', 'font-demo')
     mkdirSync(pkg, { recursive: true })
-    writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: 'font-demo', version: '1.2.3', license: 'OFL-1.1' }))
+    writeFileSync(
+      join(pkg, 'package.json'),
+      JSON.stringify({ name: 'font-demo', version: '1.2.3', license: 'OFL-1.1' }),
+    )
     writeFileSync(join(pkg, 'LICENSE.txt'), 'Copyright Example Authors\nOFL license text\n')
-    writeFileSync(join(root, 'package-lock.json'), JSON.stringify({
-      lockfileVersion: 3,
-      packages: {
-        '': { name: 'focusup' },
-        'node_modules/font-demo': { version: '1.2.3' },
-        'node_modules/absent-optional': { optional: true },
-        'node_modules/dev-only': { dev: true },
-      },
-    }))
+    writeFileSync(
+      join(root, 'package-lock.json'),
+      JSON.stringify({
+        lockfileVersion: 3,
+        packages: {
+          '': { name: 'focusup' },
+          'node_modules/font-demo': { version: '1.2.3' },
+          'node_modules/absent-optional': { optional: true },
+          'node_modules/dev-only': { dev: true },
+        },
+      }),
+    )
     const output = join(root, 'dist', 'THIRD-PARTY-NOTICES.txt')
     assert.equal(collectNotices(root, output), 1)
     const first = readFileSync(output, 'utf8')
@@ -45,21 +51,36 @@ test('never copies a symlink, directory or out-of-package license reference into
     symlinkSync(join(outside, 'LICENSE'), join(pkg, 'LICENSE.txt'))
     symlinkSync(outside, join(pkg, 'elsewhere'), 'dir')
     writeFileSync(join(pkg, 'NOTICE.txt'), 'Public attribution')
-    writeFileSync(join(pkg, 'package.json'), JSON.stringify({
-      name: 'demo', version: '1.0.0', license: 'SEE LICENSE IN elsewhere/LICENSE',
-    }))
-    writeFileSync(join(root, 'package-lock.json'), JSON.stringify({
-      lockfileVersion: 3, packages: { 'node_modules/demo': {} },
-    }))
+    writeFileSync(
+      join(pkg, 'package.json'),
+      JSON.stringify({
+        name: 'demo',
+        version: '1.0.0',
+        license: 'SEE LICENSE IN elsewhere/LICENSE',
+      }),
+    )
+    writeFileSync(
+      join(root, 'package-lock.json'),
+      JSON.stringify({
+        lockfileVersion: 3,
+        packages: { 'node_modules/demo': {} },
+      }),
+    )
     const output = join(root, 'dist', 'THIRD-PARTY-NOTICES.txt')
     assert.equal(collectNotices(root, output), 1)
     const text = readFileSync(output, 'utf8')
     assert.match(text, /Public attribution/)
-    assert.doesNotMatch(text, /SYNTHETIC PRIVATE SENTINEL|--- LICENSE.txt ---|--- NOTICE-directory ---/)
+    assert.doesNotMatch(
+      text,
+      /SYNTHETIC PRIVATE SENTINEL|--- LICENSE.txt ---|--- NOTICE-directory ---/,
+    )
 
     // A symlinked manifest is not trusted, even when it points to valid JSON.
     rmSync(join(pkg, 'package.json'))
-    writeFileSync(join(outside, 'package.json'), JSON.stringify({ name: 'foreign', version: '1.0.0' }))
+    writeFileSync(
+      join(outside, 'package.json'),
+      JSON.stringify({ name: 'foreign', version: '1.0.0' }),
+    )
     symlinkSync(join(outside, 'package.json'), join(pkg, 'package.json'))
     assert.throws(() => collectNotices(root, output), /manifest is missing or unsafe/)
   } finally {

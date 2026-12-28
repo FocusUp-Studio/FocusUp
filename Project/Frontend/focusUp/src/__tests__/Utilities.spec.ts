@@ -57,9 +57,15 @@ describe('Sichere Fehlermeldungen', () => {
   })
 
   it('zeigt ausschliesslich bewusst sichere Clientfehler an', () => {
-    expect(getUserError(new ApiClientError('Keine Verbindung zum Server möglich.'))).toBe('Keine Verbindung zum Server möglich.')
-    expect(getUserError(new Error('Interner Ausnahmefehler mit privaten Daten'))).toBe('Ein unbekannter Fehler ist aufgetreten. Bitte versuche es später erneut.')
-    expect(getUserError(null)).toBe('Ein unbekannter Fehler ist aufgetreten. Bitte versuche es später erneut.')
+    expect(getUserError(new ApiClientError('Keine Verbindung zum Server möglich.'))).toBe(
+      'Keine Verbindung zum Server möglich.',
+    )
+    expect(getUserError(new Error('Interner Ausnahmefehler mit privaten Daten'))).toBe(
+      'Ein unbekannter Fehler ist aufgetreten. Bitte versuche es später erneut.',
+    )
+    expect(getUserError(null)).toBe(
+      'Ein unbekannter Fehler ist aufgetreten. Bitte versuche es später erneut.',
+    )
   })
 })
 

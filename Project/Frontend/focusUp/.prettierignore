@@ -1,0 +1,9 @@
+# Generated dependency lock, build/test results, and third-party assets.
+package-lock.json
+node_modules/
+dist/
+dist-ssr/
+coverage/
+playwright-report/
+test-results/
+public/

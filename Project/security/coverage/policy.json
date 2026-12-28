@@ -89,18 +89,18 @@
       "Program.cs"
     ],
     "unmeasurable_declarations": {
-      "Application/Interfaces/IEmailService.cs": "0eae8b166ccf55aa100bc5b439fa22b44dd2f8d777fab554e3be9073599b2eeb",
-      "Application/Strategies/Interfaces/IBadgeRule.cs": "28b7611ef452fb63cc1c649d178e015df59d66062fc423e0dd14803ccb5ba40f",
-      "Application/Strategies/Interfaces/ILevelStrategy.cs": "cd74818c8b552efb01898162de01b8968da20df1027864e13c7709631adf5cfe",
-      "Application/Strategies/Interfaces/IStreakRuleStrategy.cs": "cb64c8d8d715e59572b12cdc1f63429e4ddad19c4f2b02bfccd7deaa79018e54",
-      "Application/Strategies/Interfaces/IXpCalculationStrategy.cs": "27f157b272826cd989b70a912d020b980664ed8325860bacc3c888a491574e6e",
-      "Domain/Enums/BadgeRarity.cs": "75561a35fbdb1c9446878077014d5479808927152a14f5da7f0d1681b6ea4b95",
-      "Domain/Enums/BadgeRuleType.cs": "2a9058c5b8c959f01ea8c62afbedcb3be3f067784ed7d5396318fffec9852ebf",
-      "Domain/Enums/RewardReason.cs": "53ac7c963474a047fbc56307c283e6170476e7f08f6b3fde62372caf51522c4d",
-      "Domain/Enums/StatsRange.cs": "14dd6ebbbe1383a1c92acee9cbc47d8c9641806ce58457d34bd03fbd2acd1c57",
-      "Domain/Enums/TaskDifficultyType.cs": "6cb3bfad0a8cd2b3a4171eb44cf7a029855f206565c3cc13934f3c0dbeb24b6a",
-      "Domain/Enums/TaskStatus.cs": "ed6d79347ab450344e30df498a29d94ec1e64d40a3d4612c56eaed4e75abb2ce",
-      "Infrastructure/Repositories/IRepository.cs": "e05b2e1d17e20692c2d540e1070b43b415f8251d04369dd567233efa5e7c90ba"
+      "Application/Interfaces/IEmailService.cs": "669a5f93dceccba3d8a31a79514fa12cd2e793b8b9e52c3da479af4fe155bd50",
+      "Application/Strategies/Interfaces/IBadgeRule.cs": "e1327938dd1f1162ca1473d211560c1afcb0f35993336a1f97920b491f27c58f",
+      "Application/Strategies/Interfaces/ILevelStrategy.cs": "396f4a2d41c15e6dee94af9258ce186d5b4c2f65dbe69e4f9a40bde9fcd3d8f7",
+      "Application/Strategies/Interfaces/IStreakRuleStrategy.cs": "1eb1d6cebaebd987bce87a4f5897253a919e5eadbaa459d4bd6d56a39866d883",
+      "Application/Strategies/Interfaces/IXpCalculationStrategy.cs": "990c6e7123fc3fa7d16ef27ceeafdf9963119ad7e1de58a4661348b1e8b6592d",
+      "Domain/Enums/BadgeRarity.cs": "288a0e84b7bb0a95ddc2ddaae7c7f233b75484260d440acea3ed558f9b4c28bb",
+      "Domain/Enums/BadgeRuleType.cs": "fe611d921a0d9b636dd595d17a6fa29e4a0c8f27249c9f5a00fee568760192cf",
+      "Domain/Enums/RewardReason.cs": "b542d39b96f8a01c4b85ab8510f65058caa471d9611d20e2472727f8acd89076",
+      "Domain/Enums/StatsRange.cs": "d6e6ffa24a96513b20207c198e6996449f8cb751aa0309aba7955fa33dc710e4",
+      "Domain/Enums/TaskDifficultyType.cs": "0152893464e428de3526c2e8f6b8902611561989b113d90fde2eaf0e59b9f9c5",
+      "Domain/Enums/TaskStatus.cs": "a06d5030d456c7333a2569ed2828a2eeb62de614d9a9ff62d2b1a293a0901cbc",
+      "Infrastructure/Repositories/IRepository.cs": "64cb3dee25d874ce42383332f0b322b170f3bd2896b9ff42a20a43e00406e6a1"
     }
   }
 }

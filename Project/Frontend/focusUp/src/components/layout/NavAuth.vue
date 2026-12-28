@@ -31,13 +31,7 @@ const isMenuOpen = ref(false)
         @click="isMenuOpen = !isMenuOpen"
         class="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-[var(--hover-light-color)] transition"
       >
-        <i
-          :class="
-            isMenuOpen
-              ? 'fa-solid fa-xmark text-lg'
-              : 'fa-solid fa-bars text-lg'
-          "
-        ></i>
+        <i :class="isMenuOpen ? 'fa-solid fa-xmark text-lg' : 'fa-solid fa-bars text-lg'"></i>
       </button>
 
       <!-- Logo centered -->
@@ -60,35 +54,19 @@ const isMenuOpen = ref(false)
         class="md:hidden border-t border-[var(--border-color)] bg-[var(--surface-color)]"
       >
         <div class="flex flex-col p-3 gap-2">
-          <RouterLink
-            @click="isMenuOpen = false"
-            to="/dashboard"
-            class="mobile-link"
-          >
+          <RouterLink @click="isMenuOpen = false" to="/dashboard" class="mobile-link">
             Dashboard
           </RouterLink>
 
-          <RouterLink
-            @click="isMenuOpen = false"
-            to="/tasks"
-            class="mobile-link"
-          >
+          <RouterLink @click="isMenuOpen = false" to="/tasks" class="mobile-link">
             Tasks
           </RouterLink>
 
-          <RouterLink
-            @click="isMenuOpen = false"
-            to="/stats"
-            class="mobile-link"
-          >
+          <RouterLink @click="isMenuOpen = false" to="/stats" class="mobile-link">
             Stats
           </RouterLink>
 
-          <RouterLink
-            @click="isMenuOpen = false"
-            to="/profile"
-            class="mobile-link"
-          >
+          <RouterLink @click="isMenuOpen = false" to="/profile" class="mobile-link">
             Profil
           </RouterLink>
         </div>

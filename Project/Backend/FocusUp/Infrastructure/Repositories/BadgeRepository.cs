@@ -21,7 +21,7 @@ namespace FocusUp.Infrastructure.Repositories
 
             using var reader = cmd.ExecuteReader();
 
-            if(!reader.Read())
+            if (!reader.Read())
                 return null;
 
             return MapToBadge(reader);
@@ -111,11 +111,11 @@ namespace FocusUp.Infrastructure.Repositories
             using var cmd = connection.CreateCommand();
 
             cmd.CommandText = $"SELECT 1 FROM {_tableName} WHERE name = @name";
-            cmd.Parameters.AddWithValue ("@name", name);
+            cmd.Parameters.AddWithValue("@name", name);
 
             using var reader = cmd.ExecuteReader();
 
-            if(reader.Read())
+            if (reader.Read())
                 return true;
             return false;
         }

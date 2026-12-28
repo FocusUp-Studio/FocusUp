@@ -11,14 +11,18 @@ const proxy = {
 // The API target remains the isolated E2E host, never the production API.
 const nginxConfig = readFileSync(new URL('./nginx.conf', import.meta.url), 'utf8')
 const productionHeaders = Object.fromEntries(
-  [...nginxConfig.matchAll(/^\s*add_header\s+(\S+)\s+"([^"]+)"\s+always;/gm)]
-    .map(([, name, value]) => [name, value]),
+  [...nginxConfig.matchAll(/^\s*add_header\s+(\S+)\s+"([^"]+)"\s+always;/gm)].map(
+    ([, name, value]) => [name, value],
+  ),
 )
 if (!productionHeaders['Content-Security-Policy']) {
   throw new Error('Production content security policy is missing')
 }
 
-export default mergeConfig(config, defineConfig({
-  server: { proxy },
-  preview: { proxy, headers: productionHeaders },
-}))
+export default mergeConfig(
+  config,
+  defineConfig({
+    server: { proxy },
+    preview: { proxy, headers: productionHeaders },
+  }),
+)

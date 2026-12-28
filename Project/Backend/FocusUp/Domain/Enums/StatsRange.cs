@@ -4,7 +4,7 @@ namespace FocusUp.Domain.Enums
 {
     public enum StatsRange
     {
-        week, 
+        week,
         month,
         year
     }

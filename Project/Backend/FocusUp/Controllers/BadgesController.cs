@@ -27,7 +27,8 @@ namespace FocusUp.Controllers
             try
             {
                 var badges = _badgeService.GetAvailableBadges().Select(b =>
-                    new BadgesDto{
+                    new BadgesDto
+                    {
                         Id = b.Id,
                         Name = b.Name,
                         Description = b.Description,
@@ -103,7 +104,8 @@ namespace FocusUp.Controllers
                 );
 
                 return Ok(badges);
-            }catch (Exception)
+            }
+            catch (Exception)
             {
                 return StatusCode(500, "An unexpected error has occurred.");
             }
@@ -123,7 +125,7 @@ namespace FocusUp.Controllers
                     return NotFound();
 
                 bool hasBadge = _badgeService.HasBadge(userId, badge.Id);
-                return Ok( new { badge.Id, badge.Name, badge.Description, badge.RuleType, badge.RuleValue, badge.Rarity, badge.PrimaryColor, badge.SecondaryColor, badge.CreatedAt, hasBadge });
+                return Ok(new { badge.Id, badge.Name, badge.Description, badge.RuleType, badge.RuleValue, badge.Rarity, badge.PrimaryColor, badge.SecondaryColor, badge.CreatedAt, hasBadge });
             }
             catch (Exception)
             {

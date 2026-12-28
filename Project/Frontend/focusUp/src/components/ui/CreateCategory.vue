@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import PopUpWindow from '@/components/ui/PopUpWindow.vue'
 import { ref } from 'vue'
-import type { CreateCategoryType} from '@/types/createCategoryType.ts'
+import type { CreateCategoryType } from '@/types/createCategoryType.ts'
 
 const props = defineProps<{
-  isShown: boolean,
+  isShown: boolean
 }>()
 
 const emit = defineEmits<{
@@ -58,8 +58,11 @@ const colors = [
 </script>
 
 <template>
-  <PopUpWindow title="Erstelle eine neue Kategorie" @cancel="cancel" :style="props.isShown ? '' : 'display: none' ">
-
+  <PopUpWindow
+    title="Erstelle eine neue Kategorie"
+    @cancel="cancel"
+    :style="props.isShown ? '' : 'display: none'"
+  >
     <!-- Inputs-->
     <form @submit.prevent="submit" class="w-full flex flex-col gap-4 sm:gap-5 mt-4 sm:mt-6">
       <div class="flex items-start justify-center flex-col gap-1.5">
@@ -111,7 +114,9 @@ const colors = [
       <div class="h-0.5 bg-[var(--hover-light-color)] w-full"></div>
 
       <!-- submit & cancel-->
-      <div class="w-full flex flex-col-reverse sm:flex-row justify-end items-stretch sm:items-center gap-2 sm:gap-3">
+      <div
+        class="w-full flex flex-col-reverse sm:flex-row justify-end items-stretch sm:items-center gap-2 sm:gap-3"
+      >
         <button
           type="button"
           @click="cancel"
