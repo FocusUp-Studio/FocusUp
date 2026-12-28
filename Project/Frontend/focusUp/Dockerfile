@@ -1,35 +1,27 @@
-# Gleiche Basis
-FROM node:20-alpine AS base
-
+# Node 24 matches current CI and remains supported.
+FROM node:24-alpine AS base
 WORKDIR /app
-
 COPY package*.json ./
 COPY scripts/ ./scripts/
+RUN CI=true npm ci
 
-RUN npm ci
-
-# Development build
 FROM base AS development
-
 COPY . ./
-
 EXPOSE 5173
-
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
 
-# Production build
 FROM base AS build
+COPY . ./
+# Public build-time URL only. Never pass a credential via a VITE_ build argument.
+ARG VITE_API_URL
+# Keep this allowlist synchronized with nginx.conf connect-src.
+RUN test "$VITE_API_URL" = "https://focusup-api.up.railway.app" || \
+    (echo "Set VITE_API_URL to the reviewed HTTPS Railway API origin." >&2; exit 1)
+RUN VITE_API_URL="$VITE_API_URL" npm run build && node scripts/collect-license-notices.mjs
 
-COPY . .
-
-RUN npm run build
-
-# Production server
-FROM nginx:alpine AS production
-
+# Preserve the current port 80 contract for Railway and Compose.
+FROM nginx:stable-alpine AS production
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
-
 EXPOSE 80
-
 CMD ["nginx", "-g", "daemon off;"]

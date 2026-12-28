@@ -1,15 +1,20 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0-preview
-
-WORKDIR /app
-
-COPY Backend/FocusUp/*.csproj ./
-RUN dotnet restore
-
+# Build context: Project (see Documentation/DocumentationPhases/16_deployment_documentation.md).
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY Backend/FocusUp/FocusUp.csproj ./
+RUN dotnet restore FocusUp.csproj
 COPY Backend/FocusUp/. ./
-COPY Database /app/database
+RUN dotnet publish FocusUp.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false
 
-RUN dotnet publish -c Release -o out
-
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS production
+WORKDIR /app
+COPY --from=build /app/publish ./
+# DatabaseMigrationRunner expects these files; never copy a database or backups.
+COPY Database/create.sql ./database/create.sql
+COPY Database/migrations/*.sql ./database/migrations/
+ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
-
-CMD ["dotnet", "out/FocusUp.dll"]
+RUN mkdir -p /app/Data && chown app:app /app/Data
+# Railway volumes must be writable by the application account before deployment.
+USER app
+ENTRYPOINT ["dotnet", "FocusUp.dll"]

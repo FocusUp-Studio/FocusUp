@@ -1,0 +1,33 @@
+# Only runtime source, build inputs and migration files are required.
+# This file applies to Dockerfile.railway with the Project context.
+*
+!Backend/
+!Backend/FocusUp/
+!Backend/FocusUp/**
+!Database/
+!Database/create.sql
+!Database/migrations/
+!Database/migrations/*.sql
+Backend/FocusUp/.vs/
+Backend/FocusUp/.idea/
+Backend/FocusUp/.vscode/
+Backend/FocusUp/bin/
+Backend/FocusUp/obj/
+Backend/FocusUp/publish/
+Backend/FocusUp/dist/
+Backend/FocusUp/**/*.user
+Backend/FocusUp/**/*.suo
+Backend/FocusUp/**/*.tmp
+**/.git
+**/.env
+**/.env.*
+**/appsettings.json
+**/appsettings.*.json
+**/*.pfx
+**/*.p12
+**/*.pem
+**/*.key
+**/*.db
+**/*.db-*
+**/*.sqlite*
+**/*.log
