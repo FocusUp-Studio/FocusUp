@@ -46,99 +46,106 @@ const filter = reactive({
   toDate: selectedToDate,
 })
 
-watch(filter, () => {
-  isActive.value = ''
-})
+watch(
+  filter,
+  () => {
+    isActive.value = ''
+  },
+  { flush: 'sync' },
+)
 
-function onSubmit(): void {
-  let filteredTasks: Task[] = props.tasks
-  const now = new Date()
-  const isDueToday = (task: Task) =>
-    task.dueDate?.toDateString() === now.toDateString() && !task.completedAt
+function dueToday(task: Task, now: Date) {
+  return task.dueDate?.toDateString() === now.toDateString() && !task.completedAt
+}
 
-  if (isActive.value !== '') {
-    if (isActive.value === 'today') {
-      filteredTasks = filteredTasks.filter(isDueToday)
-    } else if (isActive.value === 'highXp') {
-      filteredTasks = filteredTasks.filter((t) => {
-        return t.xp >= 100
-      })
-    } else if (isActive.value === 'lowXp') {
-      filteredTasks = filteredTasks.filter((t) => {
-        return t.xp <= 30
-      })
-    } else if (isActive.value === 'shortTasks') {
-      filteredTasks = filteredTasks.filter((t) => {
-        return t.durationMin <= 15
-      })
-    }
-
-    emit('submit', filteredTasks)
-    return
+function matchesQuickFilter(task: Task, active: string, now: Date) {
+  switch (active) {
+    case 'today':
+      return dueToday(task, now)
+    case 'highXp':
+      return task.xp >= 100
+    case 'lowXp':
+      return task.xp <= 30
+    case 'shortTasks':
+      return task.durationMin <= 15
+    default:
+      return true
   }
+}
 
-  if (selectedStatus.value !== null) {
-    filteredTasks = filteredTasks.filter((t) => status[t.status] === selectedStatus.value)
+function matchesDuration(task: Task, length: string | null) {
+  switch (length) {
+    case '<30':
+      return task.durationMin < 30
+    case '30-60':
+      return task.durationMin >= 30 && task.durationMin <= 60
+    case '>60':
+      return task.durationMin > 60
+    default:
+      return true
   }
-  if (selectedDifficulty.value !== null) {
-    filteredTasks = filteredTasks.filter(
-      (t) => difficulty[t.difficulty]?.toLowerCase() === selectedDifficulty.value,
-    )
-  }
+}
 
-  if (selectedCategory.value !== null) {
-    filteredTasks = filteredTasks.filter((t) => t.categoryId === Number(selectedCategory.value))
-  }
-
-  if (selectedLength.value !== null) {
-    if (selectedLength.value === '<30')
-      filteredTasks = filteredTasks.filter((t) => t.durationMin < 30)
-    if (selectedLength.value === '30-60')
-      filteredTasks = filteredTasks.filter((t) => t.durationMin >= 30 && t.durationMin <= 60)
-    if (selectedLength.value === '>60')
-      filteredTasks = filteredTasks.filter((t) => t.durationMin > 60)
-  }
-
-  if (selectedDueDate.value !== null) {
-    if (selectedDueDate.value === 'overdue')
-      filteredTasks = filteredTasks.filter((t) => {
-        if (t.dueDate === null || t.dueDate === undefined) return false
-        return t.dueDate <= now && t.completedAt === undefined
-      })
-
-    if (selectedDueDate.value === 'today') {
-      filteredTasks = filteredTasks.filter(isDueToday)
-    }
-
-    if (selectedDueDate.value === 'week') {
+function matchesDueDate(task: Task, selection: string | null, now: Date) {
+  switch (selection) {
+    case 'overdue':
+      return !!task.dueDate && task.dueDate <= now && task.completedAt === undefined
+    case 'today':
+      return dueToday(task, now)
+    case 'week': {
       const weekStart = new Date(now)
       weekStart.setHours(0, 0, 0, 0)
       weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7))
       const nextWeekStart = new Date(weekStart)
       nextWeekStart.setDate(nextWeekStart.getDate() + 7)
-
-      filteredTasks = filteredTasks.filter((t) => {
-        return t.dueDate && t.dueDate >= weekStart && t.dueDate < nextWeekStart && !t.completedAt
-      })
+      return (
+        !!task.dueDate &&
+        task.dueDate >= weekStart &&
+        task.dueDate < nextWeekStart &&
+        !task.completedAt
+      )
     }
+    default:
+      return true
   }
+}
 
-  if (selectedFromDate.value !== null && selectedToDate.value !== null) {
-    const fromDate = new Date(`${selectedFromDate.value}T00:00:00`)
-    const endDate = new Date(`${selectedToDate.value}T00:00:00`)
-    endDate.setDate(endDate.getDate() + 1)
+function matchesRange(task: Task) {
+  if (selectedFromDate.value === null || selectedToDate.value === null) return true
+  const fromDate = new Date(`${selectedFromDate.value}T00:00:00`)
+  const endDate = new Date(`${selectedToDate.value}T00:00:00`)
+  endDate.setDate(endDate.getDate() + 1)
+  return !!task.dueDate && task.dueDate >= fromDate && task.dueDate < endDate
+}
 
-    filteredTasks = filteredTasks.filter((t) => {
-      return t.dueDate && t.dueDate >= fromDate && t.dueDate < endDate
-    })
-  }
+function matchesExtendedFilters(task: Task, now: Date) {
+  if (selectedStatus.value !== null && status[task.status] !== selectedStatus.value) return false
+  if (
+    selectedDifficulty.value !== null &&
+    difficulty[task.difficulty]?.toLowerCase() !== selectedDifficulty.value
+  )
+    return false
+  if (selectedCategory.value !== null && task.categoryId !== Number(selectedCategory.value))
+    return false
+  return (
+    matchesDuration(task, selectedLength.value) &&
+    matchesDueDate(task, selectedDueDate.value, now) &&
+    matchesRange(task)
+  )
+}
 
+function onSubmit(): void {
+  const now = new Date()
+  const active = isActive.value
+  const filteredTasks = active
+    ? props.tasks.filter((task) => matchesQuickFilter(task, active, now))
+    : props.tasks.filter((task) => matchesExtendedFilters(task, now))
   emit('submit', filteredTasks)
 }
 
 function selectQuickFilter(value: string) {
-  isActive.value = value
   resetFilters()
+  isActive.value = value
 }
 
 function resetFilters() {

@@ -61,7 +61,7 @@ watchEffect((onCleanup) => {
   onCleanup(() => {
     active = false
   })
-  void getProductivity(days).then((data) => {
+  getProductivity(days).then((data) => {
     if (active) prodInfoInd.value = data
   })
 })
@@ -433,13 +433,6 @@ const successRate = computed(() => {
             <div class="w-[10px] h-[10px] rounded-full bg-[var(--primary-color)] shrink-0"></div>
             <span>Tasks erledigt</span>
           </div>
-
-          <!--          <div class="flex items-center justify-start gap-2">-->
-          <!--            <div-->
-          <!--              class="w-[10px] h-[10px] rounded-full bg-[var(&#45;&#45;primary-color-light)] shrink-0"-->
-          <!--            ></div>-->
-          <!--            <span>Ziel</span>-->
-          <!--          </div>-->
 
           <div class="flex items-center justify-start sm:justify-end gap-1.5">
             <button

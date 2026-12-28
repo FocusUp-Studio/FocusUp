@@ -205,6 +205,7 @@ onMounted(() => {
               <input
                 class="input-hover-default bg-[var(--background-color)] w-full rounded-lg px-4 py-2 border border-gray-200 outline-[var(--primary-color)]"
                 id="password"
+                name="password"
                 :type="showPassword() ? 'text' : 'password'"
                 placeholder="••••••••"
                 required

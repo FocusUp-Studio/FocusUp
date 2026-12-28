@@ -222,7 +222,7 @@ const checkedTasks = ref<number[]>([])
 function changeCheckedTasks(taskId: number) {
   getCheckedTasks()
 
-  if (checkedTasks.value.some((t) => t === taskId))
+  if (checkedTasks.value.includes(taskId))
     checkedTasks.value = checkedTasks.value.filter((t) => t !== taskId)
   else checkedTasks.value.push(taskId)
 
@@ -236,7 +236,7 @@ function getCheckedTasks() {
 }
 
 function isTaskChecked(taskId: number) {
-  return checkedTasks.value.some((t) => t === taskId)
+  return checkedTasks.value.includes(taskId)
 }
 
 const isTaskCompleteHandlerVisible = ref<boolean>(false)
@@ -611,23 +611,6 @@ const filterAndSort = ref<boolean>(false)
               </div>
             </div>
 
-            <!-- Task Details-->
-            <!--          <div class="base-element mt-4">-->
-            <!--            <span class="uppercase text-[var(&#45;&#45;text-color-light)] text-sm font-semibold"-->
-            <!--              >Task Details</span-->
-            <!--            >-->
-            <!--            <div-->
-            <!--              class="h-[150px] mt-2 flex justify-center items-center w-full rounded-lg text-[var(&#45;&#45;text-color-light)]"-->
-            <!--            >-->
-            <!--              <div-->
-            <!--                class="flex flex-col justify-center items-center text-center gap-3 h-full w-1/3 text-[var(&#45;&#45;text-color-light)]"-->
-            <!--              >-->
-            <!--                <i class="fa-solid fa-list text-2xl"></i>-->
-            <!--                <span class="text-xs leading-5">Task auswählen für Details</span>-->
-            <!--              </div>-->
-            <!--            </div>-->
-            <!--          </div>-->
-
             <!-- Today Insights-->
             <div class="base-element mt-4">
               <span class="uppercase text-[var(--text-color-light)] text-sm font-semibold"
@@ -672,10 +655,7 @@ const filterAndSort = ref<boolean>(false)
         <section class="flex flex-col gap-4">
           <header class="sm:flex hidden items-center justify-between gap-5">
             <div>
-              <h1 class="font-bold text-3xl tracking-wide">
-                Meine Tasks
-                <!--                <span class="text-[var(&#45;&#45;primary-color)]"> {{ props.userName }}</span>-->
-              </h1>
+              <h1 class="font-bold text-3xl tracking-wide">Meine Tasks</h1>
             </div>
             <div class="flex gap-2 items-center justify-center">
               <div

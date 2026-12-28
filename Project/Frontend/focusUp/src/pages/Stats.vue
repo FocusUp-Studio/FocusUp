@@ -474,17 +474,6 @@ onMounted(async () => {
       subtitle="Sehe deine Statistiken ein und untersuche deine Stärken"
     />
 
-    <!--    <section class="flex items-center justify-start h-full gap-3">-->
-    <!--      <div-->
-    <!--        class="hover:border-[var(&#45;&#45;primary-color)] hover:text-[var(&#45;&#45;primary-color)] transition duration-200 cursor-pointer text-md flex justify-center items-center gap-2 text-[var(&#45;&#45;text-color-light)] border border-gray-300 rounded-lg px-3 py-2"-->
-    <!--      >-->
-    <!--        <div class="flex justify-center items-center">-->
-    <!--          <i class="fa-solid fa-arrow-up-from-bracket"></i>-->
-    <!--        </div>-->
-    <!--        <span>Export</span>-->
-    <!--      </div>-->
-    <!--    </section>-->
-
     <section>
       <span class="subtitle">Übersicht</span>
 
@@ -752,16 +741,15 @@ onMounted(async () => {
         >
           Keine Aktivitätsdaten vorhanden.
         </p>
-        <div
-          class="mt-3 w-full overflow-x-auto"
-          role="region"
+        <section
+          class="heatmap-scroll mt-3 w-full overflow-x-auto"
           aria-label="Aktivitäts-Heatmap"
           tabindex="0"
         >
           <div class="h-[260px] min-w-[520px] sm:h-[320px]">
             <VChart class="h-full w-full" :option="optionHeatmap" autoresize />
           </div>
-        </div>
+        </section>
       </div>
     </section>
 
@@ -862,6 +850,10 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.heatmap-scroll {
+  margin-bottom: 0;
+}
+
 .active {
   background: var(--primary-color);
   border: 1px solid var(--primary-color);

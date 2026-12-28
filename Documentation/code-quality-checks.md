@@ -77,3 +77,14 @@ Check-Namen erfordern.
 Coverage-Messung und die zusätzlichen Grenzwerte aus Abschnitt 6.1 werden
 in einer separaten Phase eingeführt. Performance-, SonarQube-, Accessibility-
 und Mutationstests sind nicht Bestandteil dieser Formatierungsphase.
+
+## Git-Hook-Installation
+
+Der npm-Prepare-Schritt verwendet ausschliesslich feste Git-Systempfade und niemals
+ein Git-Programm aus dem npm- oder Repository-PATH. Unterstützt werden typische
+Linux-/macOS-Systeminstallationen und Git for Windows unter Program Files. Bei
+abweichenden oder portablen Installationen wird die automatische Einrichtung
+übersprungen. Aus der eigenen vertrauenswürdigen Git-Shell kann der Hook manuell
+mit `git config --local core.hooksPath .githooks` konfiguriert werden; vorhandene
+Hook-Konfiguration vorher prüfen. CI testet die Installationslogik ohne echten
+Git-Konfigurationszugriff.

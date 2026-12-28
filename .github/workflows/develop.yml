@@ -77,6 +77,9 @@ jobs:
           cache-dependency-path: Project/Frontend/focusUp/package-lock.json
       - run: npm ci
         working-directory: Project/Frontend/focusUp
+      - name: Test Git hook installer
+        working-directory: Project/Frontend/focusUp
+        run: node --test scripts/install-git-hooks.test.mjs
       - name: Check Prettier formatting (read-only)
         run: make format-check-front
       - name: Check ESLint and Oxlint (read-only)

@@ -20,19 +20,19 @@ const route = useRoute()
 const fragment = new URLSearchParams(route.hash.slice(1))
 const fragmentTokens = fragment.getAll('token')
 const queryToken = route.query.token
-const candidate =
-  fragmentTokens.length === 1 && queryToken === undefined
-    ? fragmentTokens[0]
-    : fragmentTokens.length === 0 && typeof queryToken === 'string'
-      ? queryToken
-      : ''
+let candidate = ''
+if (fragmentTokens.length === 1 && queryToken === undefined) {
+  candidate = fragmentTokens[0] ?? ''
+} else if (fragmentTokens.length === 0 && typeof queryToken === 'string') {
+  candidate = queryToken
+}
 const token = candidate && /^[A-Fa-f0-9]{64}$/.test(candidate) ? candidate : ''
 const router = useRouter()
 
 // A reset token is only needed in this page's memory. Replacing the current
 // history entry prevents accidental re-sharing from the address bar.
-onMounted(() => {
-  if ('token' in route.query || fragment.has('token')) void router.replace({ path: route.path })
+onMounted(async () => {
+  if ('token' in route.query || fragment.has('token')) await router.replace({ path: route.path })
 })
 
 const isPasswordVisible = ref<boolean>(false)
@@ -124,6 +124,7 @@ async function sendPasswordReset() {
               <input
                 class="input-hover-default bg-[var(--background-color)] w-full rounded-lg px-4 py-2 border border-[var(--border-color)] outline-[var(--primary-color)]"
                 id="password"
+                name="password"
                 :type="showPassword() ? 'text' : 'password'"
                 placeholder="••••••••"
                 required
@@ -162,11 +163,12 @@ async function sendPasswordReset() {
                 class="flex items-center justify-start gap-1 text-[var(--text-color-light)] text-xs uppercase"
               >
                 <i class="fa-regular fa-circle-check"></i>
-                <label class="font-semibold" for="password">Bestätige Passwort</label>
+                <label class="font-semibold" for="reset-password-confirm">Bestätige Passwort</label>
               </div>
               <input
                 class="input-hover-default bg-[var(--background-color)] w-full rounded-lg px-4 py-2 border border-[var(--border-color)] outline-[var(--primary-color)]"
-                id="password"
+                id="reset-password-confirm"
+                name="passwordConfirm"
                 :type="showConfirmPassword() ? 'text' : 'password'"
                 placeholder="••••••••"
                 required

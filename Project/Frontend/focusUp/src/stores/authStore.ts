@@ -104,8 +104,8 @@ export const useAuthStore = defineStore('auth', () => {
       clearSession(false)
     }
   }
-  window.addEventListener('storage', onStorage)
-  onScopeDispose(() => window.removeEventListener('storage', onStorage))
+  globalThis.addEventListener('storage', onStorage)
+  onScopeDispose(() => globalThis.removeEventListener('storage', onStorage))
 
   async function login(usernameOrEmail: string, password: string) {
     clearSession()
